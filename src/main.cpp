@@ -41,9 +41,6 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
                      &QCoreApplication::quit);
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
-    // EXPERIMENT #74: keep scene graph and GL context over background.
-    view->setPersistentSceneGraph(true);
-    view->setPersistentOpenGLContext(true);
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
     return QGuiApplication::exec();
