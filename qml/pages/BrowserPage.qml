@@ -130,7 +130,6 @@ WebViewPage {
 
     // Notification-allowed pages stay awake.
     function suspendPages() {
-        return // EXPERIMENT #74: pages never suspended.
         for (var i = 0; i < webViews.count; ++i) {
             var loader = webViews.itemAt(i)
             if (loader && loader.item && !NotificationPermissions.isAllowed(String(loader.item.url))) {
@@ -450,7 +449,7 @@ WebViewPage {
 
             objectName: "webView"
             // Active until pages sleep: Sailfish Gecko pauses media of inactive (hidden) documents.
-            active: isCurrent && !browserPage.linkPreviewShown
+            active: isCurrent && !PageActivity.asleep && !browserPage.linkPreviewShown
                     && (browserPage.status === PageStatus.Active
                         || browserPage.status === PageStatus.Deactivating)
             // Link preview holds engine's single picture.
