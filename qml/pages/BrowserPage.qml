@@ -122,9 +122,7 @@ WebViewPage {
 
     // Capture on leaving so cover is fresh. Named so load tests can call without window manager.
     function applicationStateChanged(state) {
-        if (state !== Qt.ApplicationActive) {
-            captureCurrent()
-        }
+        // EXPERIMENT #74: no leave-time grab.
         PageActivity.background = state !== Qt.ApplicationActive
     }
 
