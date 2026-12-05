@@ -8153,6 +8153,25 @@ void tst_qmlload::pagesSleepOutOfSight()
     const auto setState = [page](Qt::ApplicationState state) {
         QMetaObject::invokeMethod(page, "applicationStateChanged", Q_ARG(QVariant, state));
     };
+    // Page's own reloads held while asleep (#75): hold before view sleeps, release after it
+    // wakes, so no reload runs in sleeping view.
+    const QHash<QString, QString> sleepEvents{
+        {EngineMessages().holdRefreshMessage(), QStringLiteral("hold")},
+        {EngineMessages().releaseRefreshMessage(), QStringLiteral("release")},
+        {QStringLiteral("suspendView"), QStringLiteral("suspendView")},
+        {QStringLiteral("resumeView"), QStringLiteral("resumeView")}};
+    const auto sleeps = [&sleepEvents](QObject *view) {
+        QStringList order;
+        for (const QString &event : view->property("events").toStringList()) {
+            if (sleepEvents.contains(event)) {
+                order << sleepEvents.value(event);
+            }
+        }
+        return order.join(QLatin1Char(' '));
+    };
+    const QString script = EngineMessages().refreshScriptUrl();
+    QCOMPARE(front->property("frameScripts").toStringList().count(script), 1);
+    QCOMPARE(behind->property("frameScripts").toStringList().count(script), 1);
 
     const QStringList topics =
         activity->topics() +
@@ -8171,15 +8190,20 @@ void tst_qmlload::pagesSleepOutOfSight()
     QCOMPARE(calls(front, "suspendView"), 1);
     QCOMPARE(calls(behind, "suspendView"), 1);
     QVERIFY(front->property("suspended").toBool());
+    QCOMPARE(sleeps(front), QStringLiteral("hold suspendView"));
+    QCOMPARE(sleeps(behind), QStringLiteral("hold suspendView"));
 
+    // Reload ends while asleep: engine restarts queued refreshes at load end, held again.
     front->setProperty("loading", true);
     front->setProperty("loading", false);
     QCOMPARE(calls(front, "suspendView"), 3);
+    QCOMPARE(sleeps(front), QStringLiteral("hold suspendView hold suspendView hold suspendView"));
 
     setState(Qt::ApplicationActive);
     QVERIFY(!activity->asleep());
     QVERIFY(front->property("active").toBool());
     QCOMPARE(calls(front, "resumeView"), 1);
+    QVERIFY(sleeps(front).endsWith(QLatin1String("suspendView resumeView release")));
     QVERIFY(!front->property("suspended").toBool());
     QCOMPARE(calls(behind, "resumeView"), 0);
     QVERIFY(behind->property("suspended").toBool());
@@ -8191,6 +8215,7 @@ void tst_qmlload::pagesSleepOutOfSight()
     m_core->tabs()->activateTabById(firstTab);
     QVERIFY(behind->property("active").toBool());
     QCOMPARE(calls(behind, "resumeView"), 1);
+    QCOMPARE(sleeps(behind), QStringLiteral("hold suspendView resumeView release"));
     QVERIFY(!behind->property("suspended").toBool());
     front->setProperty("loading", true);
     front->setProperty("loading", false);
@@ -8210,6 +8235,7 @@ void tst_qmlload::pagesSleepOutOfSight()
     QVERIFY(front->property("active").toBool());
     QCOMPARE(calls(front, "suspendView"), 3);
     QCOMPARE(calls(behind, "suspendView"), 1);
+    QVERIFY(sleeps(front).endsWith(QLatin1String("resumeView release")));
     setState(Qt::ApplicationActive);
 }
 

@@ -27,6 +27,9 @@ class EngineMessages : public QObject
     Q_PROPERTY(QString findResultMessage READ findResultMessage CONSTANT)
     Q_PROPERTY(QString searchOfferedMessage READ searchOfferedMessage CONSTANT)
     Q_PROPERTY(QString contextMenuMessage READ contextMenuMessage CONSTANT)
+    Q_PROPERTY(QString refreshScriptUrl READ refreshScriptUrl CONSTANT)
+    Q_PROPERTY(QString holdRefreshMessage READ holdRefreshMessage CONSTANT)
+    Q_PROPERTY(QString releaseRefreshMessage READ releaseRefreshMessage CONSTANT)
 
 public:
     explicit EngineMessages(QObject *parent = nullptr);
@@ -67,6 +70,15 @@ public:
 
     // Platform WebView already listens, no registration needed.
     QString contextMenuMessage() const;
+
+    // Frame script: page's own reloads (meta refresh, Refresh header) wait while held.
+    // suspendView() stops page timers, not docShell refresh timers: reload in suspended view
+    // leaves frozen old document alive for good, 1 per reload (#75). Hold before suspend,
+    // release after resume.
+    QString refreshScriptUrl() const;
+    QString refreshScript() const;
+    QString holdRefreshMessage() const;
+    QString releaseRefreshMessage() const;
 
     // All keys present. link "" for javascript:; kind "page", "app" (isExternalUrl) or "".
     Q_INVOKABLE static QVariantMap linkTarget(const QVariant &data);
