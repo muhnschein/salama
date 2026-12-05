@@ -8156,8 +8156,10 @@ void tst_qmlload::pagesSleepOutOfSight()
     // Page's own reloads held while asleep (#75): hold before view sleeps, release after it
     // wakes, so no reload runs in sleeping view.
     const QHash<QString, QString> sleepEvents{
-        {EngineMessages().holdRefreshMessage(), QStringLiteral("hold")},
-        {EngineMessages().releaseRefreshMessage(), QStringLiteral("release")},
+        {EngineMessages().refreshMessage() + QStringLiteral(" {\"hold\":true}"),
+         QStringLiteral("hold")},
+        {EngineMessages().refreshMessage() + QStringLiteral(" {\"hold\":false}"),
+         QStringLiteral("release")},
         {QStringLiteral("suspendView"), QStringLiteral("suspendView")},
         {QStringLiteral("resumeView"), QStringLiteral("resumeView")}};
     const auto sleeps = [&sleepEvents](QObject *view) {

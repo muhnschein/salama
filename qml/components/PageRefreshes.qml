@@ -11,11 +11,11 @@ QtObject {
     property Item view
 
     function hold() {
-        view.sendAsyncMessage(EngineMessages.holdRefreshMessage, {})
+        view.sendAsyncMessage(EngineMessages.refreshMessage, { "hold": true })
     }
 
     function release() {
-        view.sendAsyncMessage(EngineMessages.releaseRefreshMessage, {})
+        view.sendAsyncMessage(EngineMessages.refreshMessage, { "hold": false })
     }
 
     // qtmozembed holds frame script until view made.

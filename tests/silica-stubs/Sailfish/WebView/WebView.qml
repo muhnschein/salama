@@ -54,7 +54,7 @@ Item {
     }
 
     property var calls: []
-    // Calls and sent messages in one order, for what must come before what.
+    // Calls and sent messages (name, data as JSON) in one order, for what must come before what.
     property var events: []
     property string lastScript
     // Every script run: page asked several things on load, lastScript keeps only last.
@@ -151,7 +151,7 @@ Item {
         var list = messages
         list.push({ "name": name, "data": data })
         messages = list
-        log(name)
+        log(name + " " + JSON.stringify(data))
     }
 
     function addMessageListener(name) {

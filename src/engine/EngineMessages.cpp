@@ -48,18 +48,20 @@ QString shownAddress(const QString &address)
     return SearchSettings::displayAddress(address) + rest;
 }
 
-const QString HoldRefreshMessage = QStringLiteral("salama:refresh-hold");
-const QString ReleaseRefreshMessage = QStringLiteral("salama:refresh-release");
+const QString RefreshMessage = QStringLiteral("salama:refresh");
 
 // nsIDocShell suspend/resumeRefreshURIs cover child frames too. Second hold no-op: timers
 // already parked.
 const char *const RefreshScriptTemplate = R"((function () {
     "use strict";
-    addMessageListener("%1", function () {
-        try { docShell.suspendRefreshURIs(); } catch (e) {}
-    });
-    addMessageListener("%2", function () {
-        try { docShell.resumeRefreshURIs(); } catch (e) {}
+    addMessageListener("%1", function (message) {
+        try {
+            if (message.data.hold) {
+                docShell.suspendRefreshURIs();
+            } else {
+                docShell.resumeRefreshURIs();
+            }
+        } catch (e) {}
     });
 })();
 )";
@@ -273,22 +275,13 @@ QString EngineMessages::contextMenuMessage() const
 QString EngineMessages::refreshScriptUrl() const
 {
     return QStringLiteral("data:application/javascript;charset=utf-8,") +
-           QString::fromLatin1(QUrl::toPercentEncoding(refreshScript()));
+           QString::fromLatin1(QUrl::toPercentEncoding(
+               QString::fromUtf8(RefreshScriptTemplate).arg(RefreshMessage)));
 }
 
-QString EngineMessages::refreshScript() const
+QString EngineMessages::refreshMessage() const
 {
-    return QString::fromUtf8(RefreshScriptTemplate).arg(HoldRefreshMessage, ReleaseRefreshMessage);
-}
-
-QString EngineMessages::holdRefreshMessage() const
-{
-    return HoldRefreshMessage;
-}
-
-QString EngineMessages::releaseRefreshMessage() const
-{
-    return ReleaseRefreshMessage;
+    return RefreshMessage;
 }
 
 QVariantMap EngineMessages::linkTarget(const QVariant &data)
