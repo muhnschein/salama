@@ -6,6 +6,7 @@
 #include "settings/Settings.h"
 #include "settings/SitePermissionSettings.h"
 
+#include <QJSEngine>
 #include <QtTest>
 
 using Salama::DohSettings;
@@ -76,6 +77,7 @@ class tst_enginemessages : public QObject
 
 private slots:
     void constants();
+    void refreshScript();
     void defaultFavicon_data();
     void defaultFavicon();
     void resolveFavicon_data();
@@ -123,6 +125,55 @@ void tst_enginemessages::constants()
     QVERIFY(!messages.viewportScript().contains(QStringLiteral("function")));
     QCOMPARE(messages.findMessage(), QStringLiteral("embedui:find"));
     QCOMPARE(messages.findResultMessage(), QStringLiteral("embed:find"));
+    QCOMPARE(messages.refreshMessage(), QStringLiteral("salama:refresh"));
+}
+
+// Frame script run against fake frame: hold parks docShell's refresh timers, release restarts
+// them. Engine without the calls, or message without data: no throw.
+void tst_enginemessages::refreshScript()
+{
+    EngineMessages messages;
+    const QString url = messages.refreshScriptUrl();
+    QVERIFY(url.startsWith(QLatin1String("data:application/javascript;charset=utf-8,")));
+    // Raw newline or quote ends URL early in engine's loader.
+    QVERIFY(!url.contains(QLatin1Char('\n')));
+    QVERIFY(!url.contains(QLatin1Char('"')));
+    const QString script =
+        QUrl::fromPercentEncoding(url.mid(url.indexOf(QLatin1Char(',')) + 1).toLatin1());
+
+    QJSEngine engine;
+    QVERIFY(!engine
+                 .evaluate(QStringLiteral(
+                     "var listeners = {}, calls = [];"
+                     "var docShell = {"
+                     "  suspendRefreshURIs: function () { calls.push('suspend'); },"
+                     "  resumeRefreshURIs: function () { calls.push('resume'); }"
+                     "};"
+                     "function addMessageListener(name, listener) { listeners[name] = listener; }"))
+                 .isError());
+    const QJSValue loaded = engine.evaluate(script);
+    QVERIFY2(!loaded.isError(), qPrintable(loaded.toString()));
+    const auto run = [&engine](const QString &code) {
+        const QJSValue result = engine.evaluate(code);
+        return result.isError() ? QStringLiteral("threw: ") + result.toString() : QString();
+    };
+    const auto calls = [&engine]() {
+        return engine.evaluate(QStringLiteral("calls.join(',')")).toString();
+    };
+
+    QCOMPARE(engine.evaluate(QStringLiteral("Object.keys(listeners).join(',')")).toString(),
+             QStringLiteral("salama:refresh"));
+    QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({data: {hold: true}})")), QString());
+    QCOMPARE(calls(), QStringLiteral("suspend"));
+    QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({data: {hold: false}})")), QString());
+    QCOMPARE(calls(), QStringLiteral("suspend,resume"));
+    QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({})")), QString());
+    QCOMPARE(calls(), QStringLiteral("suspend,resume"));
+
+    run(QStringLiteral("docShell = {}"));
+    QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({data: {hold: true}})")), QString());
+    QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({data: {hold: false}})")), QString());
+    QCOMPARE(calls(), QStringLiteral("suspend,resume"));
 }
 
 void tst_enginemessages::searchOffered()

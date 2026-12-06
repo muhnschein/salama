@@ -486,6 +486,7 @@ WebViewPage {
 
             function suspend() {
                 suspended = true
+                refreshes.hold()
                 suspendView()
             }
 
@@ -493,6 +494,7 @@ WebViewPage {
                 if (suspended) {
                     suspended = false
                     resumeView()
+                    refreshes.release()
                 }
             }
 
@@ -523,6 +525,7 @@ WebViewPage {
             property PageViewport viewport: PageViewport { view: webView }
             property PageSearchLink searches: PageSearchLink { view: webView }
             property PageHistoryLink history: PageHistoryLink { view: webView }
+            property PageRefreshes refreshes: PageRefreshes { view: webView }
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
             // Engine shows asked address at once, unresolved (qtmozembed's pending url): typed
@@ -548,6 +551,7 @@ WebViewPage {
                 // Doc arriving while asleep arrives awake (redirect, reload): re-suspend. Only
                 // while asleep: suspending after return stops shared window drawing.
                 if (suspended && PageActivity.asleep) {
+                    refreshes.hold()
                     suspendView()
                 }
                 if (loading) {

@@ -48,6 +48,24 @@ QString shownAddress(const QString &address)
     return SearchSettings::displayAddress(address) + rest;
 }
 
+const QString RefreshMessage = QStringLiteral("salama:refresh");
+
+// nsIDocShell suspend/resumeRefreshURIs cover child frames too. Second hold no-op: timers
+// already parked.
+const char *const RefreshScriptTemplate = R"((function () {
+    "use strict";
+    addMessageListener("%1", function (message) {
+        try {
+            if (message.data.hold) {
+                docShell.suspendRefreshURIs();
+            } else {
+                docShell.resumeRefreshURIs();
+            }
+        } catch (e) {}
+    });
+})();
+)";
+
 const int FindFound = 0;
 const int FindWrapped = 2;
 
@@ -252,6 +270,18 @@ QVariantMap EngineMessages::searchOffered(const QVariant &data)
 QString EngineMessages::contextMenuMessage() const
 {
     return QStringLiteral("Content:ContextMenu");
+}
+
+QString EngineMessages::refreshScriptUrl() const
+{
+    return QStringLiteral("data:application/javascript;charset=utf-8,") +
+           QString::fromLatin1(QUrl::toPercentEncoding(
+               QString::fromUtf8(RefreshScriptTemplate).arg(RefreshMessage)));
+}
+
+QString EngineMessages::refreshMessage() const
+{
+    return RefreshMessage;
 }
 
 QVariantMap EngineMessages::linkTarget(const QVariant &data)
