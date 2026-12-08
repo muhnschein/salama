@@ -10,11 +10,15 @@
 
 namespace Salama {
 
+// [X-Sailjail] Org.App (ExecDBus name); X-Maemo-Service, -Object-Path, -Method.
+const char *const ShareReceiver::ServiceName = "io.github.muhnschein.salama";
+const char *const ShareReceiver::OpenPath = "/open";
+const char *const ShareReceiver::OpenInterface = "io.github.muhnschein.salama";
+
 namespace {
 
-// Must match harbour-salama.desktop [X-Sailjail] Org.App (ExecDBus name) and X-Share-Methods.
-const char *const ServiceName = "io.github.muhnschein.salama";
-const char *const ObjectPath = "/share/link";
+// Share sheet's fixed path for X-Share-Methods=link.
+const char *const SharePath = "/share/link";
 
 // Adaptor needed: plain-object slot has no interface name -> caller gets UnknownInterface.
 class ShareAdaptor : public QDBusAbstractAdaptor
@@ -39,6 +43,28 @@ private:
     ShareReceiver *m_receiver;
 };
 
+class OpenAdaptor : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.muhnschein.salama")
+
+public:
+    OpenAdaptor(QObject *target, ShareReceiver *receiver)
+        : QDBusAbstractAdaptor(target)
+        , m_receiver(receiver)
+    {
+    }
+
+public slots:
+    void openUrl(const QStringList &urls)
+    {
+        m_receiver->open(urls);
+    }
+
+private:
+    ShareReceiver *m_receiver;
+};
+
 } // namespace
 
 ShareReceiver::ShareReceiver(QObject *parent)
@@ -54,32 +80,63 @@ bool ShareReceiver::registerService()
     }
     auto *target = new QObject(this);
     new ShareAdaptor(target, this);
-    // Object before name: claiming name releases launching call, must find target.
-    return bus.registerObject(QLatin1String(ObjectPath), target) &&
+    // Objects before name: claiming name releases launching call, must find target.
+    return bus.registerObject(QLatin1String(SharePath), target) &&
+           bus.registerObject(QLatin1String(OpenPath), openTarget()) &&
            bus.registerService(QLatin1String(ServiceName));
+}
+
+QObject *ShareReceiver::openTarget()
+{
+    if (!m_openTarget) {
+        m_openTarget = new QObject(this);
+        new OpenAdaptor(m_openTarget, this);
+    }
+    return m_openTarget;
 }
 
 void ShareReceiver::setReady()
 {
     m_ready = true;
-    if (!m_pending.isEmpty()) {
-        const QString url = m_pending;
-        m_pending.clear();
+    const QStringList pending = m_pending;
+    m_pending.clear();
+    for (const QString &url : pending) {
         emit linkShared(url);
+    }
+}
+
+void ShareReceiver::open(const QStringList &urls)
+{
+    if (urls.isEmpty()) {
+        // Before ready: window not up yet, shows itself.
+        if (m_ready) {
+            emit raiseRequested();
+        }
+        return;
+    }
+    for (const QString &text : urls) {
+        const QString url = linkUrl(text);
+        if (!url.isEmpty()) {
+            deliver(url);
+        }
     }
 }
 
 void ShareReceiver::receive(const QVariantMap &arguments)
 {
     const QString url = sharedUrl(arguments);
-    if (url.isEmpty()) {
-        return;
+    if (!url.isEmpty()) {
+        deliver(url);
     }
+}
+
+void ShareReceiver::deliver(const QString &url)
+{
     // Return fast even before window: share sheet times out slow callees.
     if (m_ready) {
         emit linkShared(url);
     } else {
-        m_pending = url;
+        m_pending.append(url);
     }
 }
 
@@ -103,7 +160,12 @@ QString ShareReceiver::sharedUrl(const QVariantMap &arguments)
                                                    : data.toString())
                    .trimmed();
     }
-    const QUrl url(text, QUrl::StrictMode);
+    return linkUrl(text);
+}
+
+QString ShareReceiver::linkUrl(const QString &text)
+{
+    const QUrl url(text.trimmed(), QUrl::StrictMode);
     const QString scheme = url.scheme().toLower();
     if (!url.isValid() || url.host().isEmpty() ||
         (scheme != QLatin1String("http") && scheme != QLatin1String("https"))) {
