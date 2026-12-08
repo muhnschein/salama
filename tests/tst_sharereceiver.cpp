@@ -3,8 +3,13 @@
 #include "share/ShareReceiver.h"
 
 #include <QDBusAbstractAdaptor>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QFile>
+#include <QProcess>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QtTest>
 
 using Salama::ShareReceiver;
@@ -28,6 +33,7 @@ private slots:
     void openWithoutUrlsRaises();
     void openAdaptorAnswersDesktopMethod();
     void desktopFileNamesMatch();
+    void busCallsReachReceiver();
 };
 
 namespace {
@@ -251,6 +257,68 @@ void tst_sharereceiver::desktopFileNamesMatch()
              QString::fromLatin1(ShareReceiver::OpenPath));
     QCOMPARE(entry.value(QStringLiteral("X-Maemo-Method")),
              QString::fromLatin1(ShareReceiver::OpenInterface) + QStringLiteral(".openUrl"));
+}
+
+// Calls as lipstick makes them, over private bus: proves paths registered, signatures
+// (as, a{sv}) match what callers send. Missing dbus-daemon: SKIP locally, FAIL in CI.
+void tst_sharereceiver::busCallsReachReceiver()
+{
+    const QString daemon = QStandardPaths::findExecutable(QStringLiteral("dbus-daemon"));
+    if (daemon.isEmpty()) {
+        if (qgetenv("PACKAGING_LINT_STRICT") == "1") {
+            QFAIL("dbus-daemon required in CI (PACKAGING_LINT_STRICT=1)");
+        }
+        // QSKIP's empty variadic trips clang-tidy (Qt 5 macro).
+        QTest::qSkip("dbus-daemon missing", __FILE__, __LINE__);
+        return;
+    }
+    QProcess bus;
+    bus.start(daemon, {QStringLiteral("--session"), QStringLiteral("--nofork"),
+                       QStringLiteral("--print-address=1")});
+    QVERIFY(bus.waitForStarted());
+    QTRY_VERIFY(bus.canReadLine());
+    const QString address = QString::fromUtf8(bus.readLine()).trimmed();
+    {
+        QDBusConnection server =
+            QDBusConnection::connectToBus(address, QStringLiteral("salama-test-server"));
+        QDBusConnection client =
+            QDBusConnection::connectToBus(address, QStringLiteral("salama-test-client"));
+        ShareReceiver receiver;
+        receiver.setReady();
+        QSignalSpy links(&receiver, &ShareReceiver::linkShared);
+        QSignalSpy raises(&receiver, &ShareReceiver::raiseRequested);
+        QVERIFY(receiver.registerService(server));
+
+        QDBusMessage open = QDBusMessage::createMethodCall(
+            QLatin1String(ShareReceiver::ServiceName), QLatin1String(ShareReceiver::OpenPath),
+            QLatin1String(ShareReceiver::OpenInterface), QStringLiteral("openUrl"));
+        open << QStringList{QStringLiteral("https://chooser.example/")};
+        client.asyncCall(open);
+        QVERIFY(links.wait());
+        QCOMPARE(links.takeFirst().first().toString(), QStringLiteral("https://chooser.example/"));
+
+        QDBusMessage launch = QDBusMessage::createMethodCall(
+            QLatin1String(ShareReceiver::ServiceName), QLatin1String(ShareReceiver::OpenPath),
+            QLatin1String(ShareReceiver::OpenInterface), QStringLiteral("openUrl"));
+        launch << QStringList{};
+        client.asyncCall(launch);
+        QVERIFY(raises.wait());
+
+        QDBusMessage share = QDBusMessage::createMethodCall(
+            QLatin1String(ShareReceiver::ServiceName), QStringLiteral("/share/link"),
+            QStringLiteral("org.sailfishos.share"), QStringLiteral("share"));
+        share << browserShare(QStringLiteral("https://shared.example/"));
+        client.asyncCall(share);
+        QVERIFY(links.wait());
+        QCOMPARE(links.takeFirst().first().toString(), QStringLiteral("https://shared.example/"));
+
+        ShareReceiver second;
+        QVERIFY(!second.registerService(client));
+    }
+    QDBusConnection::disconnectFromBus(QStringLiteral("salama-test-server"));
+    QDBusConnection::disconnectFromBus(QStringLiteral("salama-test-client"));
+    bus.kill();
+    bus.waitForFinished();
 }
 
 QTEST_GUILESS_MAIN(tst_sharereceiver)

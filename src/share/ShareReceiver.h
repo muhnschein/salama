@@ -2,6 +2,7 @@
 // Copyright (c) 2026 salama contributors
 #pragma once
 
+#include <QDBusConnection>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -29,6 +30,7 @@ public:
 
     // False if no session bus (host tests) or name taken.
     bool registerService();
+    bool registerService(QDBusConnection bus);
 
     Q_INVOKABLE void setReady();
 

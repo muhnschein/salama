@@ -4,7 +4,6 @@
 
 #include <QDBusAbstractAdaptor>
 #include <QDBusArgument>
-#include <QDBusConnection>
 #include <QUrl>
 #include <QVariantList>
 
@@ -74,7 +73,11 @@ ShareReceiver::ShareReceiver(QObject *parent)
 
 bool ShareReceiver::registerService()
 {
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    return registerService(QDBusConnection::sessionBus());
+}
+
+bool ShareReceiver::registerService(QDBusConnection bus)
+{
     if (!bus.isConnected()) {
         return false;
     }
