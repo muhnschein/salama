@@ -22,7 +22,8 @@ EXTENSIONS = {
 }
 
 SPDX = re.compile(r"^(//|#) SPDX-License-Identifier: [\w.+-]+( OR [\w.+-]+)*$")
-COPYRIGHT = re.compile(r"^// Copyright \(c\) \d{4}\S*( - \d{4})? .+|^// [\w-]+/[\w./{},-]+(, [\w./{},-]+)*$")
+COPYRIGHT = re.compile(r"// Copyright \(c\) \d{4}\S*( - \d{4})? .+")
+SOURCE_PATHS = re.compile(r"// [\w-]+/[\w./{},-]+(, [\w./{},-]+)*")
 SPDX_PREFIX = re.compile(r"^(// SPDX-License-Identifier: [\w.+-]+)\s")
 NOSONAR = re.compile(r"^// NOSONAR(\([\w:,]+\))?")
 LUPDATE = re.compile(r"^//: ")
@@ -290,9 +291,13 @@ def header_line(text, start):
     return line == 0 or (line == 1 and text.startswith(("#!", "<?xml")))
 
 
+def notice(line):
+    return COPYRIGHT.fullmatch(line) is not None or SOURCE_PATHS.fullmatch(line) is not None
+
+
 def in_header(text, start):
     above = text[:start].split("\n")[:-1]
-    return bool(above) and SPDX.match(above[0]) is not None and all(COPYRIGHT.fullmatch(line) for line in above[1:])
+    return bool(above) and SPDX.match(above[0]) is not None and all(notice(line) for line in above[1:])
 
 
 def base_allowed(path, text, start, end):
@@ -301,7 +306,7 @@ def base_allowed(path, text, start, end):
         return True
     if header_line(text, start) and SPDX.match(body):
         return True
-    if COPYRIGHT.fullmatch(body) and in_header(text, start):
+    if notice(body) and in_header(text, start):
         return True
     lang = language(path)
     if lang == "sh" and SHELLCHECK.fullmatch(body):

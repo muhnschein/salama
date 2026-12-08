@@ -4,6 +4,9 @@ import unittest
 
 import no_comments as nc
 
+CPP = "a.cpp"
+NOTE = "# note"
+
 
 def found(path, text):
     return [text[s:e] for s, e in nc.offences(path, text)]
@@ -12,11 +15,11 @@ def found(path, text):
 class Cpp(unittest.TestCase):
     def test_line_and_block_comments_found(self):
         text = "/// item\nvoid f() {} // tail\n/* a\n b */\nint g;\n"
-        self.assertEqual(found("a.cpp", text), ["/// item", "// tail", "/* a\n b */"])
+        self.assertEqual(found(CPP, text), ["/// item", "// tail", "/* a\n b */"])
 
     def test_strings_raw_strings_and_digit_separators_hide_nothing(self):
         text = 'auto a = "//"; auto b = R"x(/* ")x"; int n = 1\'000; char c = \'/\'; // yes\n'
-        self.assertEqual(found("a.cpp", text), ["// yes"])
+        self.assertEqual(found(CPP, text), ["// yes"])
 
     def test_preprocessor_is_code(self):
         self.assertEqual(found("a.h", "#pragma once\n#include <QString>\n"), [])
@@ -41,7 +44,7 @@ class Cpp(unittest.TestCase):
 
     def test_spdx_only_on_first_line(self):
         text = "// SPDX-License-Identifier: MPL-2.0\n// SPDX-License-Identifier: MIT\n"
-        self.assertEqual(found("a.cpp", text), ["// SPDX-License-Identifier: MIT"])
+        self.assertEqual(found(CPP, text), ["// SPDX-License-Identifier: MIT"])
 
     def test_nosonar_with_rule_kept_explained_one_found(self):
         text = "a(); // NOSONAR\nb(); // NOSONAR(cpp:S3642)\nc(); // NOSONAR(cpp:S3642) why\n"
@@ -49,7 +52,7 @@ class Cpp(unittest.TestCase):
 
     def test_translator_comment_kept(self):
         text = '//: Menu entry\nQString s = tr("Copy"); // why\n'
-        self.assertEqual(found("a.cpp", text), ["// why"])
+        self.assertEqual(found(CPP, text), ["// why"])
 
 
 class Qml(unittest.TestCase):
@@ -108,11 +111,11 @@ class Hash(unittest.TestCase):
         self.assertEqual(found("tests/split-test.cmake", "# x\n"), ["# x"])
 
     def test_makefile(self):
-        self.assertEqual(found("Makefile", "a:\n\techo $$# x\n# note\n"), ["# note"])
+        self.assertEqual(found("Makefile", "a:\n\techo $$# x\n# note\n"), [NOTE])
 
     def test_full_line_formats(self):
-        self.assertEqual(found("x.spec", "Name: a\n# note\nURL: b#c\n"), ["# note"])
-        self.assertEqual(found("qmldir", "# note\nmodule A\n"), ["# note"])
+        self.assertEqual(found("x.spec", "Name: a\n# note\nURL: b#c\n"), [NOTE])
+        self.assertEqual(found("qmldir", "# note\nmodule A\n"), [NOTE])
 
     def test_xml(self):
         self.assertEqual(found("a.qrc", "<RCC>\n<!-- why -->\n<qresource/>\n</RCC>\n"), ["<!-- why -->"])
@@ -125,20 +128,20 @@ class Hash(unittest.TestCase):
 class Strip(unittest.TestCase):
     def test_comment_lines_go_without_leaving_gaps(self):
         text = "void a() {\n    // why\n    b();\n}\n\n// about c\n\nvoid c() {} // tail\n"
-        self.assertEqual(nc.strip("a.cpp", text), "void a() {\n    b();\n}\n\nvoid c() {}\n")
+        self.assertEqual(nc.strip(CPP, text), "void a() {\n    b();\n}\n\nvoid c() {}\n")
 
     def test_no_blank_line_left_at_block_edges(self):
-        self.assertEqual(nc.strip("a.cpp", "void a() {\n    // x\n\n    b();\n}\n"), "void a() {\n    b();\n}\n")
-        self.assertEqual(nc.strip("a.cpp", "void a() {\n    b();\n\n    // x\n}\n"), "void a() {\n    b();\n}\n")
+        self.assertEqual(nc.strip(CPP, "void a() {\n    // x\n\n    b();\n}\n"), "void a() {\n    b();\n}\n")
+        self.assertEqual(nc.strip(CPP, "void a() {\n    b();\n\n    // x\n}\n"), "void a() {\n    b();\n}\n")
 
     def test_blank_lines_away_from_comments_stay(self):
-        self.assertEqual(nc.strip("a.cpp", "void a() {\n\n    b(); // x\n}\n"), "void a() {\n\n    b();\n}\n")
+        self.assertEqual(nc.strip(CPP, "void a() {\n\n    b(); // x\n}\n"), "void a() {\n\n    b();\n}\n")
 
     def test_trailing_blank_lines_collapse(self):
-        self.assertEqual(nc.strip("a.cpp", "x(); // c\n\n\n"), "x();\n")
+        self.assertEqual(nc.strip(CPP, "x(); // c\n\n\n"), "x();\n")
 
     def test_block_comment_with_code_after_it(self):
-        self.assertEqual(nc.strip("a.cpp", "x(/* one */);\n/* two\n   lines */ y();\n"), "x();\n y();\n")
+        self.assertEqual(nc.strip(CPP, "x(/* one */);\n/* two\n   lines */ y();\n"), "x();\n y();\n")
 
     def test_header_line_keeps_only_spdx(self):
         text = "// SPDX-License-Identifier: MPL-2.0 Says what.\n// More.\nimport QtQuick 2.6\n"
@@ -153,7 +156,7 @@ class Strip(unittest.TestCase):
 
     def test_stripped_text_passes_check(self):
         text = "// SPDX-License-Identifier: MPL-2.0\n/// doc\nvoid f() {\n    // x\n}\n"
-        self.assertEqual(found("a.cpp", nc.strip("a.cpp", text)), [])
+        self.assertEqual(found(CPP, nc.strip(CPP, text)), [])
 
 
 class Scope(unittest.TestCase):
