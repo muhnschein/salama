@@ -6,7 +6,8 @@ How to work on Salama. What it is: `README.md`, `SCOPE.md`, `docs/`. Read `SCOPE
 
 - Don't know how to proceed → say "I don't know", stop, ask. Mark guesses as guesses. Unknown beats confident wrong.
 - Bugs: find root cause, state it. Symptom fix ≠ fix.
-- Good return on cost. No gold-plating, no unasked refactors.
+- Measure twice, cut once. YAGNI: fight scope creep; meet user's intent minimally, realistically. Good return on cost; no gold-plating, no unasked refactors.
+- Rule here fights task → say so loudly, get user's sign-off before breaking it.
 - Options → lay them out, recommend one with reasons. Implement nothing until user clearly picks.
 - Engine is platform's (SCOPE.md §1, §3). Feature not doable through APIs Sailfish OS exposes → say so, drop or defer. Never patch, bundle or work around Gecko.
 
@@ -22,7 +23,9 @@ In this order; later step only once earlier ones hold:
 6. Device: dispatch `.github/workflows/rpm.yml` on PR branch; run RPM on test phone (see "Device tests"); give user artifact link and evidence.
 7. With RPM: outline briefly what merging this PR risks and how you mitigated it.
 
-PR opens as draft on first push. Mark ready for review only once steps 1–7 hold and their evidence is in PR body.
+PR opens as draft on first push. Mark ready for review only once steps 1–7 hold and their evidence is posted (visual: project thread; text: PR body).
+
+No phone run when change can't show on phone: docs, comments, CI, build scripts (RPM contents unchanged), tests only. Steps 6–7 skipped; PR says why.
 
 Feature reachable from several places (page menu, tab view, long-press sheet, cover, settings, share sheet) → all of them.
 
@@ -35,9 +38,11 @@ User tests RPM on phone; that test judges feel, lag, transitions. Say exactly wh
 - Build in: `install_artifact muhnschein/salama RUN_ID harbour-salama` (rpm.yml run on PR branch) or `install_rpm URL SHA256` (release). Same run as `launch`: harness refuses build it didn't install.
 - Every run starts from named state, `state.txt` records it plus RPM: `clean` (`reset`), `fixture:NAME`, `upgrade:FROM` (release FROM plus data, then build over it; required when change touches stored data or settings).
 - Footprint check (`fs_mark`, `footprint harbour-salama`): file written outside known dirs → add to harness `apps/harbour-salama.dirs` or fail run.
-- Before/after: same start state, same steps. Motion or timing change: launch with `FRAMELOG`, report `frames`. Never measure frames while recording.
+- Before/after: same start state, same steps, one `local/run.sh` run (both builds, one `launch` each).
+- Build already passed same steps → cite that run, no rerun. Run stopped on own script mistake → fix from its shots, rerun only failed steps.
+- Motion or timing change: launch with `FRAMELOG`, report `frames`. Never measure frames while recording.
 - `text` (harness keyboard) closes address field: no page loads via address bar yet (harness `apps/salama.md` "Typing").
-- Evidence: only files from the harness's `local/publish.sh` output, as written (crops, GIFs, charts made from them OK); never type identifiers in. Harness proves function and frame timing; feel, lag, transitions stay user's call on device.
+- Evidence: only files from the harness's `local/publish.sh` output, as written (crops, GIFs, charts made from them OK); never type identifiers in. No passwords, login links, QR codes. Harness proves function and frame timing; feel, lag, transitions stay user's call on device.
 
 ## Local checks
 
@@ -46,8 +51,16 @@ User tests RPM on phone; that test judges feel, lag, transitions. Say exactly wh
 - Iterating → run only what change touches: `cd build && ctest -R 'tst_qmlload\.tabs'`. Before every push: full `make check`. CI runs everything (docs-only PR: `packaging-lint` only).
 - Local failure → rerun on untouched `main` before calling it environment.
 - Gates catch device-only breakage (Qt 5.6 QML on Qt 5.15 host, Harbour rules, `Sailfish.WebView` placement, delegate roles); reasons in BUILDING.md, SCOPE.md §6. Gate red → fix code, never loosen gate or add waiver unasked.
-- Tests wait on signals or conditions (`QTRY_*`, `QSignalSpy::wait`), not fixed sleeps or wall-clock asserts (those flake on loaded runners).
 - New dependency: Harbour allowed list only (`ci/harbour/`), must earn its keep. Row in `docs/HARBOUR.md` saying why, same PR. Same for any new Sailjail permission.
+
+## New tests
+
+Every added or changed test, before push:
+
+- Honest: fails when behaviour its name claims breaks; "Done means" step 3 proves it. No assert that cannot fail: tautology, check of own setup, assert in branch or loop that may not run, discarded result, timeout read as answer (`QTRY_*` timed out ≠ condition false).
+- Waits on signal or condition only (`QTRY_*`, `QSignalSpy::wait`). No sleep, `QTest::qWait(N)`, wall-clock assert. Timeout = hang guard: seconds for work of milliseconds. Fixed wait only for "nothing happens", where no event exists; test name says so.
+- Waits for event only step under test makes. Not one an earlier step also makes, not one that may come twice.
+- Parallel-safe: passes alone and under `make test` (`ctest -j`). Own temp dir; no fixed port or path, shared HOME/XDG, env or cwd change shared with other tests, global state across tests.
 
 ## UI and words
 
@@ -73,14 +86,15 @@ User tests RPM on phone; that test judges feel, lag, transitions. Say exactly wh
 - Commit and PR titles: Conventional Commits, plain language, ≤ 72 chars, say outcome: `feat(history): group pages by date`. Types `feat` `fix` `perf` `refactor` `test` `docs` `ci` `build` `chore`; scope = app area or subsystem (`tabs`, `history`, `downloads`, `reader`, `settings`, `cover`, `rpm`, …). Issue number in parentheses when there is one. Body says why, plain prose; brief, to the point.
 - PR body: the problem in a sentence or two, then how you fixed it. End with the model and harness that did the work.
 - Final diff: no debug logging, no `TEMPORARY` workflow steps, no leftovers.
-- Evidence shown in PR body, not just described:
+- Evidence shown, not just described (visual: files in project thread; text: PR body):
   - UI → before/after device screenshots.
-  - Transitions, motion, feel, lag → before/after GIF (preferred: plays inline; mp4 by URL shows as link only) or mp4. GIF from harness mp4 via `ffmpeg`.
+  - Transitions, motion, feel, lag → before/after GIF or mp4. GIF from harness mp4 via `ffmpeg`.
   - Performance → before/after chart (image), numbers in table beside it. Frame timing from separate `frames` run: recording slows compositor.
   - Non-visual proof (tests, mutations, logs) → text.
-- Evidence on GitHub, never in tree: published harness files and ones made from them (GIFs, charts) pushed to orphan branch `evidence/pr-N`, embedded by URL, deleted after merge.
+- Evidence never on GitHub: no `evidence/` branches, no uploads to PR, no assets in `main` or PR branch.
 - Flaky test → find and fix cause. Never add retries (`make test` runs none by design: pass on second try = defect). Never re-run CI until green and call it done. Never skip test or loosen assert. One re-run OK only for infra failure before any test ran (runner lost, apt mirror timeout); say so.
 - Merge only on user's explicit go. Merge commit, not squash/rebase.
+- Before asking for merge go: `main` moved since PR's last green run → merge `main` in, CI green again. Each PR green alone ≠ merge green.
 
 ## Releases
 
