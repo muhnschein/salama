@@ -7710,12 +7710,20 @@ void tst_qmlload::coverShowsWhatPlays()
 
 namespace {
 
-// Cover action picture is named file, for stub small icon size + dark ambience, readable by
-// home screen.
+// Cover action picture is named own file, for stub small icon size + dark ambience, readable
+// by home screen, URL stamped with drawing (tst_settings checks stamp's value).
 bool drawnFrom(const QUrl &picture, const QString &file)
 {
-    return picture.toString().endsWith(QStringLiteral("art/cover/") + file) &&
-           QFile::exists(picture.toLocalFile());
+    return picture.adjusted(QUrl::RemoveQuery)
+               .toString()
+               .endsWith(QStringLiteral("art/cover/") + file) &&
+           picture.hasQuery() && QFile::exists(picture.toLocalFile());
+}
+
+// Cover action picture is platform's cover icon: theme draws it, size and ink.
+bool themed(const QUrl &picture, const QString &icon)
+{
+    return picture.toString() == QStringLiteral("image://theme/") + icon;
 }
 
 // Cover preview action glyphs, left to right.
@@ -7845,7 +7853,7 @@ void tst_qmlload::quickActionLists()
     const QString quick = QStringLiteral("quickCoverAction");
 
     QCOMPARE(enabled(), QStringList{QStringLiteral("quickCoverActions")});
-    QVERIFY(drawnFrom(picture(quick), QStringLiteral("search-32-white.png")));
+    QVERIFY(themed(picture(quick), QStringLiteral("icon-cover-search")));
     const QList<QPair<CoverSettings::QuickAction, QString>> glyphs{
         {CoverSettings::QuickActionBookmarks, QStringLiteral("bookmarks")},
         {CoverSettings::QuickActionDownloads, QStringLiteral("downloads")},
@@ -7903,12 +7911,11 @@ void tst_qmlload::quickActionChoice()
     };
 
     QCOMPARE(previewGlyphs(preview), QStringList{QStringLiteral("search")});
-    QVERIFY(drawnFrom(
+    QVERIFY(themed(
         findObjects(preview, QStringLiteral("previewAction")).first()->property("source").toUrl(),
-        QStringLiteral("search-32-white.png")));
-    QVERIFY(
-        drawnFrom(glyphOf(find(QStringLiteral("quickAction-search")))->property("source").toUrl(),
-                  QStringLiteral("search-32-white.png")));
+        QStringLiteral("icon-cover-search")));
+    QVERIFY(themed(glyphOf(find(QStringLiteral("quickAction-search")))->property("source").toUrl(),
+                   QStringLiteral("icon-cover-search")));
     QVERIFY(glyphOf(find(QStringLiteral("quickAction-search")))->property("highlighted").toBool());
     QVERIFY(!icons->property("visible").toBool());
 
@@ -7936,8 +7943,11 @@ void tst_qmlload::quickActionChoice()
         QCOMPARE(textIn(item, QStringLiteral("quickActionName")), choice.name);
         QCOMPARE(glyphOf(item)->property("visible").toBool(), !choice.glyph.isEmpty());
         if (!choice.glyph.isEmpty()) {
-            QVERIFY(drawnFrom(glyphOf(item)->property("source").toUrl(),
-                              choice.glyph + QStringLiteral("-32-white.png")));
+            const QUrl drawn = glyphOf(item)->property("source").toUrl();
+            QVERIFY2(choice.glyph == QStringLiteral("search")
+                         ? themed(drawn, QStringLiteral("icon-cover-search"))
+                         : drawnFrom(drawn, choice.glyph + QStringLiteral("-32-white.png")),
+                     qPrintable(drawn.toString()));
         }
         click(item);
         QCOMPARE(settings->quickAction(), int(choice.action));
@@ -7994,11 +8004,14 @@ void tst_qmlload::quickActionChoice()
     for (const QString &name : settings->quickActionIcons()) {
         QObject *cell = find(QStringLiteral("quickActionIcon-") + name);
         QVERIFY2(cell != nullptr, qPrintable(name));
-        QVERIFY(drawnFrom(findObjects(cell, QStringLiteral("quickActionIconImage"))
-                              .first()
-                              ->property("source")
-                              .toUrl(),
-                          name + QStringLiteral("-32-white.png")));
+        const QUrl drawn = findObjects(cell, QStringLiteral("quickActionIconImage"))
+                               .first()
+                               ->property("source")
+                               .toUrl();
+        QVERIFY2(name == QStringLiteral("star")
+                     ? themed(drawn, QStringLiteral("icon-cover-favorite"))
+                     : drawnFrom(drawn, name + QStringLiteral("-32-white.png")),
+                 qPrintable(drawn.toString()));
         QCOMPARE(cell->property("highlighted").toBool(), name == QStringLiteral("globe"));
     }
     QCOMPARE(previewGlyphs(preview), QStringList{QStringLiteral("globe")});
@@ -8393,8 +8406,8 @@ void tst_qmlload::mediaControls()
     QCOMPARE(mute->property("width").toReal(), qreal(48));
     QVERIFY(!quickActions->property("enabled").toBool());
     QVERIFY(mediaActions->property("enabled").toBool());
-    QVERIFY(coverIcon().toString().endsWith(QLatin1String("art/cover/speaker-on-32-white.png")));
-    QVERIFY2(QFile::exists(coverIcon().toLocalFile()), qPrintable(coverIcon().toString()));
+    QVERIFY2(drawnFrom(coverIcon(), QStringLiteral("speaker-on-32-white.png")),
+             qPrintable(coverIcon().toString()));
 
     QTRY_COMPARE(regionOf(mute), QStringLiteral("mute"));
     QVERIFY(centred(host));
@@ -8413,8 +8426,8 @@ void tst_qmlload::mediaControls()
     QVERIFY(front->property("lastScript").toString().contains(QLatin1String("muted = true,")));
     QCOMPARE(tabs->mediaState(second), TabModel::MediaPaused);
     QVERIFY(icon(mute).endsWith(QLatin1String("icon-m-speaker-mute")));
-    QVERIFY(coverIcon().toString().endsWith(QLatin1String("speaker-mute-32-white.png")));
-    QVERIFY(QFile::exists(coverIcon().toLocalFile()));
+    QVERIFY2(drawnFrom(coverIcon(), QStringLiteral("speaker-mute-32-white.png")),
+             qPrintable(coverIcon().toString()));
     front->setProperty("scriptResult", QStringLiteral("playing"));
     tapBar(QStringLiteral("mute"));
     QVERIFY(!tabs->isMuted(second));

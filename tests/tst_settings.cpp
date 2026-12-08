@@ -9,6 +9,7 @@
 #include "settings/SettingsSections.h"
 #include "settings/StartPageSettings.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -18,7 +19,10 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QUrl>
 #include <QtTest>
+
+#include <algorithm>
 
 using Salama::CoverSettings;
 using Salama::DohSettings;
@@ -56,8 +60,9 @@ private slots:
     void quickActionIcon();
     void coverIconPath_data();
     void coverIconPath();
-    void coverIconPathNamesTheSpeakers();
-    void coverIconPathNamesEveryGlyph();
+    void coverIconSourceDrawsEveryGlyph();
+    void ownCoverIconsAreAsBoldAsPlatforms();
+    void coverIconUrlsCarryDrawingStamp();
     void artworkShowsLauncherBolt();
     void startPage();
     void retiresTheHomePage();
@@ -662,10 +667,10 @@ void tst_settings::coverIconPath_data()
     QTest::addColumn<bool>("onDark");
     QTest::addColumn<QString>("expected");
 
-    QTest::newRow("exact") << QStringLiteral("search") << qreal(48) << true
-                           << QStringLiteral("art/cover/search-48-white.png");
-    QTest::newRow("black") << QStringLiteral("star") << qreal(40) << false
-                           << QStringLiteral("art/cover/star-40-black.png");
+    QTest::newRow("exact") << QStringLiteral("news") << qreal(48) << true
+                           << QStringLiteral("art/cover/news-48-white.png");
+    QTest::newRow("black") << QStringLiteral("shop") << qreal(40) << false
+                           << QStringLiteral("art/cover/shop-40-black.png");
     QTest::newRow("down") << QStringLiteral("globe") << qreal(51.9) << true
                           << QStringLiteral("art/cover/globe-48-white.png");
     QTest::newRow("up") << QStringLiteral("globe") << qreal(52.1) << true
@@ -692,37 +697,78 @@ void tst_settings::coverIconPath()
     QCOMPARE(CoverSettings::iconPath(name, size, onDark), expected);
 }
 
-void tst_settings::coverIconPathNamesTheSpeakers()
+namespace {
+
+// Platform's cover icon set (icon-cover-*, sailfish-content-graphics-default 1.4.6 on SFOS
+// 5.2.0.22, as piirit lists it). Name outside it: home screen draws nothing.
+const QStringList &platformCoverIcons()
 {
-    const QDir source(QStringLiteral(SALAMA_SOURCE_DIR));
-    for (const QString &name : {QStringLiteral("speaker-on"), QStringLiteral("speaker-mute")}) {
-        for (int size = 32; size <= 64; size += 8) {
-            for (const bool onDark : {true, false}) {
-                const QString path = CoverSettings::iconPath(name, size, onDark);
-                QVERIFY2(QFileInfo::exists(source.absoluteFilePath(path)), qPrintable(path));
-            }
-        }
-    }
+    static const QStringList names{
+        QStringLiteral("alarm"),         QStringLiteral("answer"),    QStringLiteral("backup"),
+        QStringLiteral("camera"),        QStringLiteral("cancel"),    QStringLiteral("dialer"),
+        QStringLiteral("favorite"),      QStringLiteral("hangup"),    QStringLiteral("location"),
+        QStringLiteral("message"),       QStringLiteral("mute"),      QStringLiteral("new"),
+        QStringLiteral("next"),          QStringLiteral("next-song"), QStringLiteral("pause"),
+        QStringLiteral("people"),        QStringLiteral("play"),      QStringLiteral("previous"),
+        QStringLiteral("previous-song"), QStringLiteral("record"),    QStringLiteral("refresh"),
+        QStringLiteral("reject"),        QStringLiteral("search"),    QStringLiteral("shuffle"),
+        QStringLiteral("subview"),       QStringLiteral("sync"),      QStringLiteral("timer"),
+        QStringLiteral("transfers"),     QStringLiteral("unmute"),
+    };
+    return names;
 }
 
-// Every quick action glyph (per kind + bookmark-assignable) at coverIconPath(), every size,
-// both inks, black != white: icons/render.sh derives black by rewriting white's one colour
-// spelling; other white spelling would yield white twice.
-void tst_settings::coverIconPathNamesEveryGlyph()
+// Every glyph cover can wear: per kind, bookmark-assignable, speakers.
+QStringList coverGlyphs(Sections &settings)
+{
+    return QStringList{QStringLiteral("search"),     QStringLiteral("bookmarks"),
+                       QStringLiteral("downloads"),  QStringLiteral("history"),
+                       QStringLiteral("speaker-on"), QStringLiteral("speaker-mute")} +
+           settings.cover()->quickActionIcons();
+}
+
+} // namespace
+
+// Every glyph, every size, both inks: platform's icon where it has one (search, star; no own
+// drawing kept for those), else own file under base, black != white: icons/render.sh derives
+// black by rewriting white's one colour spelling; other white spelling would yield white
+// twice. Every own drawing worn by some glyph.
+void tst_settings::coverIconSourceDrawsEveryGlyph()
 {
     QTemporaryDir dir;
     Sections settings(dir.path() + QStringLiteral("/salama.conf"));
     const QDir source(QStringLiteral(SALAMA_SOURCE_DIR));
-    const QStringList names = QStringList{QStringLiteral("search"), QStringLiteral("bookmarks"),
-                                          QStringLiteral("downloads"), QStringLiteral("history")} +
-                              settings.cover()->quickActionIcons();
-    QCOMPARE(names.count(), 12);
+    const QString base = QUrl::fromLocalFile(source.absolutePath() + QLatin1Char('/')).toString();
+    const QStringList names = coverGlyphs(settings);
+    QCOMPARE(names.count(), 14);
     const auto contents = [&source](const QString &path) {
         QFile file(source.absoluteFilePath(path));
         return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
     };
+    QStringList themed;
+    QStringList own;
     for (const QString &name : names) {
+        const QString theme = CoverSettings::iconSource(name, 32, true, base);
+        if (theme.startsWith(QStringLiteral("image://theme/icon-cover-"))) {
+            themed.append(name + QLatin1Char('=') + theme.mid(14));
+            QVERIFY2(platformCoverIcons().contains(theme.mid(25)), qPrintable(theme));
+            QVERIFY2(!source.exists(QStringLiteral("icons/cover/%1.svg").arg(name)),
+                     qPrintable(name));
+            for (int size = 32; size <= 64; size += 8) {
+                QCOMPARE(CoverSettings::iconSource(name, size, true, base), theme);
+                QCOMPARE(CoverSettings::iconSource(name, size, false, base), theme);
+            }
+            continue;
+        }
+        own.append(name);
+        QVERIFY2(source.exists(QStringLiteral("icons/cover/%1.svg").arg(name)), qPrintable(name));
         for (int size = 32; size <= 64; size += 8) {
+            for (const bool onDark : {true, false}) {
+                const QUrl url(CoverSettings::iconSource(name, size, onDark, base));
+                const QString path = CoverSettings::iconPath(name, size, onDark);
+                QCOMPARE(url.adjusted(QUrl::RemoveQuery).toString(), base + path);
+                QVERIFY2(url.hasQuery(), qPrintable(url.toString()));
+            }
             const QString white = CoverSettings::iconPath(name, size, true);
             const QString black = CoverSettings::iconPath(name, size, false);
             QVERIFY2(white.endsWith(QStringLiteral("-%1-white.png").arg(size)), qPrintable(white));
@@ -733,6 +779,72 @@ void tst_settings::coverIconPathNamesEveryGlyph()
             QVERIFY2(!blackFile.isEmpty(), qPrintable(black));
             QVERIFY2(whiteFile != blackFile, qPrintable(black));
         }
+    }
+    QCOMPARE(themed, QStringList({QStringLiteral("search=icon-cover-search"),
+                                  QStringLiteral("star=icon-cover-favorite")}));
+    QStringList drawings = QDir(source.absoluteFilePath(QStringLiteral("icons/cover")))
+                               .entryList({QStringLiteral("*.svg")}, QDir::Files, QDir::Name);
+    drawings.replaceInStrings(QStringLiteral(".svg"), QString());
+    own.sort();
+    QCOMPARE(drawings, own);
+}
+
+// Own cover icons as bold as platform's icon-cover-* (filled shapes, ~5 px rings at 32), at
+// Theme.iconSizeSmall 32 (ratio 1): 32 unit square, any line at least 4 px, second tones only
+// platform's 0.4 or Lautta's 0.6. Old outline set (2.5 px lines) fails here. Look itself:
+// device, by eye.
+void tst_settings::ownCoverIconsAreAsBoldAsPlatforms()
+{
+    const QDir icons(QStringLiteral(SALAMA_SOURCE_DIR "/icons/cover"));
+    const QStringList files = icons.entryList({QStringLiteral("*.svg")}, QDir::Files, QDir::Name);
+    QCOMPARE(files.count(), 12);
+    const QRegularExpression width(QStringLiteral("stroke-width=\"([^\"]*)\""));
+    const QRegularExpression tone(QStringLiteral("opacity=\"([^\"]*)\""));
+    int lines = 0;
+    int tones = 0;
+    for (const QString &name : files) {
+        QFile file(icons.absoluteFilePath(name));
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(name));
+        const QString text = QString::fromUtf8(file.readAll());
+        QVERIFY2(text.contains(QStringLiteral("viewBox=\"0 0 32 32\"")), qPrintable(name));
+        for (auto match = width.globalMatch(text); match.hasNext();) {
+            bool number = false;
+            const qreal pixels = match.next().captured(1).toDouble(&number);
+            QVERIFY2(number && pixels >= 4,
+                     qPrintable(name + QLatin1Char(' ') + QString::number(pixels)));
+            ++lines;
+        }
+        for (auto match = tone.globalMatch(text); match.hasNext();) {
+            const QString value = match.next().captured(1);
+            QVERIFY2(value == QStringLiteral("0.4") || value == QStringLiteral("0.6"),
+                     qPrintable(name + QLatin1Char(' ') + value));
+            ++tones;
+        }
+    }
+    // Both rules met something: not vacuous.
+    QVERIFY(lines > 0);
+    QVERIFY(tones > 0);
+}
+
+// Home screen caches cover pictures by URL till it restarts: own icon URLs carry hash of
+// committed icon PNGs (icons/render.sh writes it), so redrawn icons reach screen after update.
+// Stale stamp = PNGs redrawn without render.sh, or stamp hand-edited.
+void tst_settings::coverIconUrlsCarryDrawingStamp()
+{
+    QDir pictures(QStringLiteral(SALAMA_SOURCE_DIR "/art/cover"));
+    QStringList files = pictures.entryList({QStringLiteral("*-*.png")}, QDir::Files);
+    std::sort(files.begin(), files.end());
+    QVERIFY(files.count() >= 100);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    for (const QString &name : files) {
+        QFile file(pictures.absoluteFilePath(name));
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(name));
+        hash.addData(file.readAll());
+    }
+    const QString stamp = QString::fromLatin1(hash.result().toHex().left(12));
+    for (const QString &name : {QStringLiteral("globe"), QStringLiteral("speaker-on")}) {
+        const QUrl url(CoverSettings::iconSource(name, 40, false, QStringLiteral("file:///app/")));
+        QCOMPARE(url.query(), stamp);
     }
 }
 

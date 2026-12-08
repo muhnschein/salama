@@ -53,8 +53,8 @@ Page {
     }
 
     function iconSource(name) {
-        return Qt.resolvedUrl("../../" + CoverSettings.iconPath(name, Theme.iconSizeSmall,
-                                                                 coverSettingsPage.onDark))
+        return CoverSettings.iconSource(name, Theme.iconSizeSmall, coverSettingsPage.onDark,
+                                        Qt.resolvedUrl("../../"))
     }
 
     objectName: "coverSettingsPage"
