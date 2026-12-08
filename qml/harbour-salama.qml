@@ -98,6 +98,7 @@ ApplicationWindow {
     Connections {
         target: ShareReceiver
         onLinkShared: window.openSharedLink(url)
+        onRaiseRequested: window.activate()
     }
 
     Component.onCompleted: ShareReceiver.setReady()

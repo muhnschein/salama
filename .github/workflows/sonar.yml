@@ -68,7 +68,7 @@ jobs:
             qtbase5-dev qtbase5-dev-tools qtdeclarative5-dev qtdeclarative5-dev-tools \
             qttools5-dev-tools libqt5sql5-sqlite \
             qml-module-qtquick2 qml-module-qtqml qml-module-qtquick-window2 qml-module-qttest \
-            gcovr shellcheck desktop-file-utils rpm file
+            gcovr shellcheck desktop-file-utils rpm file dbus-daemon
 
       - name: make sonar-reports
         run: make sonar-reports

@@ -56,6 +56,12 @@ None.
 `ExecDBus=harbour-salama` lets system start browser for share sheet call on D-Bus name
 `io.github.muhnschein.salama`. Desktop file's one share method, `link`, takes `text/x-url`
 only; answered via `QtDBus` (on validator list).
+`MimeType=x-scheme-handler/http;https` puts Salama in lipstick's link chooser; it calls
+`X-Maemo-Service`/`-Object-Path`/`-Method` (same name, `openUrl(as)`), as Jolla's browser
+does. Icon launch takes same call, no urls. Validator checks neither key; needs no
+permission. SFOS has no default browser: one handler opens straight, several ask each time.
+App can't set default: only `xdg-open` reads `~/.local/share/applications/mimeapps.list`,
+outside sandbox.
 
 `OrganizationName=io.github.muhnschein`, `ApplicationName=salama` define writable data,
 cache, config dirs; nothing else stored elsewhere except downloads. Sharing needs no

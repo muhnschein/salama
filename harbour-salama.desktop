@@ -46,6 +46,13 @@ Comment[zh_TW]=網頁瀏覽器
 Icon=harbour-salama
 Exec=harbour-salama
 X-Nemo-Application-Type=silica-qt5
+# Web links from other apps: lipstick lists Salama in its "Choose an app" sheet, calls
+# Method with urls on Service (ExecDBus starts browser). Icon launch makes same call, no urls.
+# No default on SFOS: one handler opens straight, several ask each time.
+MimeType=x-scheme-handler/http;x-scheme-handler/https;
+X-Maemo-Service=io.github.muhnschein.salama
+X-Maemo-Object-Path=/open
+X-Maemo-Method=io.github.muhnschein.salama.openUrl
 # Share sheet offers browser for links only (text/x-url), not plain text. Sheet calls
 # /share/link at service ExecDBus starts (src/share/ShareReceiver.h).
 X-Share-Methods=link
