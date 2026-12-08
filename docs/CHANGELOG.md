@@ -10,7 +10,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ### Changed
 - New app icon: yellow bolt on an indigo drop, flat. The cover's dotted bolt and the tutorial's first card follow it. New tagline: "A better web browser for Sailfish OS"
-- Quick action icons on the cover match the stock apps: search and star are the system's own, the rest are redrawn in the same bold, filled style instead of thin outlines
+- Quick action icons on the cover match the stock apps: search and star are the system's own, the rest are redrawn in the same bold, filled style instead of thin outlines. In cover settings, the icons for "Open a bookmark" now sit right under it
 
 ### Fixed
 - Taps no longer turn slow after Salama has run a long time with a self-refreshing page open, such as a dashboard. Pages no longer reload themselves while Salama is in the background; they catch up when you come back (#75)

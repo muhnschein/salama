@@ -7388,8 +7388,8 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(notification(3, QStringLiteral("value")), QStringLiteral("cache"));
 }
 
-// Cover quick action: row per action with glyph, under cover preview showing it. Entry names
-// action in choice wording.
+// Cover quick action: row per action with glyph, under cover preview showing it; bookmark's
+// icon picker right under its row (as piirit). Entry names action in choice wording.
 void tst_qmlload::coverSettingsPage()
 {
     openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -7400,11 +7400,11 @@ void tst_qmlload::coverSettingsPage()
 
     QObject *preview = find(QStringLiteral("coverPreview"));
     const QStringList layout{
-        QStringLiteral("coverPreview"),         QStringLiteral("#Quick action"),
-        QStringLiteral("quickActionExplained"), QStringLiteral("quickAction-none"),
-        QStringLiteral("quickAction-search"),   QStringLiteral("quickAction-bookmarks"),
-        QStringLiteral("quickAction-bookmark"), QStringLiteral("quickAction-downloads"),
-        QStringLiteral("quickAction-history"),  QStringLiteral("quickActionIconPicker"),
+        QStringLiteral("coverPreview"),          QStringLiteral("#Quick action"),
+        QStringLiteral("quickActionExplained"),  QStringLiteral("quickAction-none"),
+        QStringLiteral("quickAction-search"),    QStringLiteral("quickAction-bookmarks"),
+        QStringLiteral("quickAction-bookmark"),  QStringLiteral("quickActionIconPicker"),
+        QStringLiteral("quickAction-downloads"), QStringLiteral("quickAction-history"),
     };
     QCOMPARE(columnOf(preview), layout);
 
@@ -8001,6 +8001,12 @@ void tst_qmlload::quickActionChoice()
              evaluate(page, QStringLiteral("Theme.itemSizeMedium")));
 
     QVERIFY(icons->property("visible").toBool());
+    // Icons only, no heading over them (as piirit). Place under its row: coverSettingsPage.
+    auto *pickerItem = qobject_cast<QQuickItem *>(icons);
+    for (QQuickItem *child : pickerItem->childItems()) {
+        QCOMPARE(child->objectName(), QStringLiteral("quickActionIcons"));
+    }
+    QVERIFY(!pickerItem->childItems().isEmpty());
     for (const QString &name : settings->quickActionIcons()) {
         QObject *cell = find(QStringLiteral("quickActionIcon-") + name);
         QVERIFY2(cell != nullptr, qPrintable(name));

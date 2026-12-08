@@ -52,6 +52,16 @@ Page {
         })
     }
 
+    // Rows in order; split round bookmark's icon picker.
+    readonly property var actions: [
+        { "action": CoverSettings.QuickActionNone, "key": "none" },
+        { "action": CoverSettings.QuickActionSearch, "key": "search" },
+        { "action": CoverSettings.QuickActionBookmarks, "key": "bookmarks" },
+        { "action": CoverSettings.QuickActionBookmark, "key": "bookmark" },
+        { "action": CoverSettings.QuickActionDownloads, "key": "downloads" },
+        { "action": CoverSettings.QuickActionHistory, "key": "history" }
+    ]
+
     function iconSource(name) {
         return CoverSettings.iconSource(name, Theme.iconSizeSmall, coverSettingsPage.onDark,
                                         Qt.resolvedUrl("../../"))
@@ -59,6 +69,89 @@ Page {
 
     objectName: "coverSettingsPage"
     allowedOrientations: Orientation.Portrait
+
+    Component {
+        id: actionRowComponent
+
+        BackgroundItem {
+            id: actionRow
+
+            readonly property int action: modelData.action
+            readonly property bool chosen: CoverSettings.quickAction === action
+            readonly property bool lit: chosen || highlighted
+            readonly property string rowGlyph: coverSettingsPage.glyphOf(action)
+            readonly property string detail: action === CoverSettings.QuickActionBookmark
+                                             && coverSettingsPage.bookmarkPicked
+                                             ? coverSettingsPage.names.quickActionValue(
+                                                   action, coverSettingsPage.bookmarkId,
+                                                   coverSettingsPage.bookmarkTitle)
+                                             : ""
+
+            objectName: "quickAction-" + modelData.key
+            width: column.width
+            height: detail.length > 0 ? Theme.itemSizeMedium : Theme.itemSizeSmall
+            onClicked: coverSettingsPage.choose(action)
+
+            Item {
+                id: glyphSlot
+
+                x: Theme.horizontalPageMargin
+                width: Theme.iconSizeMedium
+                height: parent.height
+
+                Icon {
+                    objectName: "quickActionGlyph"
+                    anchors.centerIn: parent
+                    visible: actionRow.rowGlyph.length > 0
+                    width: Theme.iconSizeSmall
+                    height: width
+                    source: actionRow.rowGlyph.length > 0
+                            ? coverSettingsPage.iconSource(actionRow.rowGlyph) : ""
+                    highlighted: actionRow.lit
+                }
+
+                // Dot keeps place for no-action row.
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: actionRow.rowGlyph.length === 0
+                    width: Theme.paddingSmall
+                    height: width
+                    radius: width / 2
+                    color: actionRow.lit ? Theme.highlightColor : Theme.primaryColor
+                }
+            }
+
+            Column {
+                anchors {
+                    left: glyphSlot.right
+                    right: parent.right
+                    leftMargin: Theme.paddingMedium
+                    rightMargin: Theme.horizontalPageMargin
+                    verticalCenter: parent.verticalCenter
+                }
+
+                Label {
+                    objectName: "quickActionName"
+                    width: parent.width
+                    text: coverSettingsPage.names.quickAction(actionRow.action)
+                    truncationMode: TruncationMode.Fade
+                    color: actionRow.lit ? Theme.highlightColor : Theme.primaryColor
+                }
+
+                Label {
+                    objectName: "quickActionDetail"
+                    width: parent.width
+                    visible: text.length > 0
+                    text: actionRow.detail
+                    textFormat: Text.PlainText
+                    truncationMode: TruncationMode.Fade
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: actionRow.lit ? Theme.secondaryHighlightColor
+                                         : Theme.secondaryColor
+                }
+            }
+        }
+    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -104,111 +197,18 @@ Page {
             }
 
             Repeater {
-                model: [
-                    { "action": CoverSettings.QuickActionNone, "key": "none" },
-                    { "action": CoverSettings.QuickActionSearch, "key": "search" },
-                    { "action": CoverSettings.QuickActionBookmarks, "key": "bookmarks" },
-                    { "action": CoverSettings.QuickActionBookmark, "key": "bookmark" },
-                    { "action": CoverSettings.QuickActionDownloads, "key": "downloads" },
-                    { "action": CoverSettings.QuickActionHistory, "key": "history" }
-                ]
-
-                BackgroundItem {
-                    id: actionRow
-
-                    readonly property int action: modelData.action
-                    readonly property bool chosen: CoverSettings.quickAction === action
-                    readonly property bool lit: chosen || highlighted
-                    readonly property string rowGlyph: coverSettingsPage.glyphOf(action)
-                    readonly property string detail: action === CoverSettings.QuickActionBookmark
-                                                     && coverSettingsPage.bookmarkPicked
-                                                     ? coverSettingsPage.names.quickActionValue(
-                                                           action, coverSettingsPage.bookmarkId,
-                                                           coverSettingsPage.bookmarkTitle)
-                                                     : ""
-
-                    objectName: "quickAction-" + modelData.key
-                    width: column.width
-                    height: detail.length > 0 ? Theme.itemSizeMedium : Theme.itemSizeSmall
-                    onClicked: coverSettingsPage.choose(action)
-
-                    Item {
-                        id: glyphSlot
-
-                        x: Theme.horizontalPageMargin
-                        width: Theme.iconSizeMedium
-                        height: parent.height
-
-                        Icon {
-                            objectName: "quickActionGlyph"
-                            anchors.centerIn: parent
-                            visible: actionRow.rowGlyph.length > 0
-                            width: Theme.iconSizeSmall
-                            height: width
-                            source: actionRow.rowGlyph.length > 0
-                                    ? coverSettingsPage.iconSource(actionRow.rowGlyph) : ""
-                            highlighted: actionRow.lit
-                        }
-
-                        // Dot keeps place for no-action row.
-                        Rectangle {
-                            anchors.centerIn: parent
-                            visible: actionRow.rowGlyph.length === 0
-                            width: Theme.paddingSmall
-                            height: width
-                            radius: width / 2
-                            color: actionRow.lit ? Theme.highlightColor : Theme.primaryColor
-                        }
-                    }
-
-                    Column {
-                        anchors {
-                            left: glyphSlot.right
-                            right: parent.right
-                            leftMargin: Theme.paddingMedium
-                            rightMargin: Theme.horizontalPageMargin
-                            verticalCenter: parent.verticalCenter
-                        }
-
-                        Label {
-                            objectName: "quickActionName"
-                            width: parent.width
-                            text: coverSettingsPage.names.quickAction(actionRow.action)
-                            truncationMode: TruncationMode.Fade
-                            color: actionRow.lit ? Theme.highlightColor : Theme.primaryColor
-                        }
-
-                        Label {
-                            objectName: "quickActionDetail"
-                            width: parent.width
-                            visible: text.length > 0
-                            text: actionRow.detail
-                            textFormat: Text.PlainText
-                            truncationMode: TruncationMode.Fade
-                            font.pixelSize: Theme.fontSizeExtraSmall
-                            color: actionRow.lit ? Theme.secondaryHighlightColor
-                                                 : Theme.secondaryColor
-                        }
-                    }
-                }
+                model: coverSettingsPage.actions.slice(0, 4)
+                delegate: actionRowComponent
             }
 
-            // Same files cover uses, so pick = what's seen.
+            // Right under its row, no heading (as piirit): first icon under row's glyph. Same
+            // files cover uses, so pick = what's seen.
             Column {
                 objectName: "quickActionIconPicker"
-                x: Theme.horizontalPageMargin
+                x: Theme.horizontalPageMargin + (Theme.iconSizeMedium - Theme.itemSizeSmall) / 2
                 width: parent.width - 2 * x
                 visible: CoverSettings.quickAction === CoverSettings.QuickActionBookmark
-                topPadding: Theme.paddingMedium
-                spacing: Theme.paddingSmall
-
-                Label {
-                    width: parent.width
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    color: Theme.secondaryColor
-                    //: Over the glyphs a bookmark's quick action can wear on the cover
-                    text: qsTr("Its icon on the cover")
-                }
+                bottomPadding: Theme.paddingMedium
 
                 Grid {
                     id: icons
@@ -240,6 +240,11 @@ Page {
                         }
                     }
                 }
+            }
+
+            Repeater {
+                model: coverSettingsPage.actions.slice(4)
+                delegate: actionRowComponent
             }
         }
 

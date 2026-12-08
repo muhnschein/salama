@@ -322,11 +322,6 @@
         <extracomment>The cover is the app&apos;s picture on the Sailfish home screen while it runs in the background; a quick action is an icon on it that a tap does something with. The mute button is the playing tab&apos;s own.</extracomment>
         <translation>Kaas avakuval pakub üht toimingut. Kui mõnel kaardil midagi mängib, on toimingu kõrval selle kaardi vaigistusnupp.</translation>
     </message>
-    <message>
-        <source>Its icon on the cover</source>
-        <extracomment>Over the glyphs a bookmark&apos;s quick action can wear on the cover</extracomment>
-        <translation>Selle ikoon kaanel</translation>
-    </message>
 </context>
 <context>
     <name>DateSectionHeader</name>
