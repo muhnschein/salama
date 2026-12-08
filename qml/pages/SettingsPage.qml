@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Every row opens page, names no value: no tap here changes anything. Switches, choices one
-// level down beside what they belong with.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
@@ -20,7 +18,6 @@ Page {
         anchors.fill: parent
         contentHeight: column.height
 
-        // Help, not setting: pulley, as Silica apps keep it.
         PullDownMenu {
             objectName: "settingsPulley"
 
@@ -75,7 +72,6 @@ Page {
                 onClicked: settingsPage.open("CoverSettingsPage.qml")
             }
 
-            // What browser keeps for you, not protection: beside browsing rows.
             SettingsEntry {
                 objectName: "historySettingsEntry"
                 iconSource: "image://theme/icon-m-history"

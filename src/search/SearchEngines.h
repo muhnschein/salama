@@ -14,7 +14,6 @@ namespace Salama {
 QString defaultSearchEngine();
 QString withoutWww(const QString &host);
 
-// Built-in + site-offered engines. Selection lives in SearchSettings.
 class SearchEngines : public SettingsSection
 {
     Q_OBJECT
@@ -36,9 +35,7 @@ public:
     struct Results
     {
         QString host;
-        // Or path prefix before words when words in path.
         QString path;
-        // Empty when words in path.
         QString parameter;
         QString pathSuffix;
     };
@@ -48,21 +45,17 @@ public:
     QString keyAt(int index) const;
     QString templateAt(int index) const;
 
-    // href = OpenSearch description url.
     Q_INVOKABLE bool offerEngine(const QString &title, const QString &href, const QString &host);
-    // False keeps offer.
     Q_INVOKABLE bool addFoundEngine(const QString &href, const QString &description);
     Q_INVOKABLE void forgetFoundEngine(const QString &href);
     Q_INVOKABLE void removeAddedEngine(const QString &key);
     Q_INVOKABLE void removeAddedEngines();
 
-    // Start page treats searches as not sites.
     bool isSearchUrl(const QString &url) const;
 
 signals:
     void enginesChanged();
     void foundChanged();
-    // Emitted before enginesChanged() so selection settles first.
     void engineAdded(const QString &key);
 
 private:
@@ -94,4 +87,4 @@ private:
     QVector<Results> m_results;
 };
 
-} // namespace Salama
+}

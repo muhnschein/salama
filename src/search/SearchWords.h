@@ -6,9 +6,6 @@
 #include <QStringList>
 
 namespace Salama {
-
-// Every word in any field: "news helsinki" finds "Helsinki news". Qt::CaseInsensitive folds
-// Unicode ("äly" finds "Älypuhelin"); SQLite LIKE is ASCII only, so not used.
 class SearchWords
 {
 public:
@@ -19,15 +16,13 @@ public:
 
     bool matches(const QStringList &fields) const;
 
-    // First typed word only. Word boundary = after non-alnum. False if empty.
     bool prefixes(const QString &text) const;
     bool prefixesAWordOf(const QString &text) const;
 
-    // StyledText; page text fully escaped.
     QString marked(const QString &text) const;
 
 private:
     QStringList m_words;
 };
 
-} // namespace Salama
+}

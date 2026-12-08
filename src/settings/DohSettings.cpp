@@ -15,20 +15,17 @@ const char *const ExceptionsKey = "dohExceptions";
 
 const char *const HttpsPrefix = "https://";
 
-// Quad9 first, Salama's default (user's pick: non-profit, no logging of addresses); then
-// Firefox Android's two: Gecko default (network.trr.default_provider_uri) + NextDNS.
 const char *const Quad9Url = "https://dns.quad9.net/dns-query";
 const char *const CloudflareUrl = "https://mozilla.cloudflare-dns.com/dns-query";
 const char *const NextDnsUrl = "https://firefox.dns.nextdns.io/";
 
-} // namespace
+}
 
 DohSettings::DohSettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
 {
 }
 
-// Increased by default: user's pick; Firefox ships Off/Default here.
 int DohSettings::protection() const
 {
     return choice(ProtectionKey, ProtectionIncreased, ProtectionOff, ProtectionMax);
@@ -83,7 +80,6 @@ QVariantList DohSettings::providers() const
 
 int DohSettings::providerProblem(const QString &url)
 {
-    // Prefix check before parse, as Firefox Android: else "https:/host" passes.
     if (!url.startsWith(QLatin1String(HttpsPrefix))) {
         return ProviderNotHttps;
     }
@@ -103,7 +99,6 @@ QString DohSettings::domainOf(const QString &text)
     const int scheme = typed.indexOf(QLatin1String("://"));
     const QString rest = scheme < 0 ? typed : typed.mid(scheme + 3);
     const QUrl parsed(QLatin1String(HttpsPrefix) + rest, QUrl::StrictMode);
-    // QUrl lowercases host, matching engine.
     return parsed.isValid() ? parsed.host() : QString();
 }
 
@@ -149,4 +144,4 @@ void DohSettings::removeAllExceptions()
     }
 }
 
-} // namespace Salama
+}

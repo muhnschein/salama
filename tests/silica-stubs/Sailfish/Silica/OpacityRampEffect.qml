@@ -1,4 +1,3 @@
-// Stub: Silica shader fade toward edge(s). Draws nothing; keeps settings, sits over source.
 import QtQuick 2.6
 
 Item {

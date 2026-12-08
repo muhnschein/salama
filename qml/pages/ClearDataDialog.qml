@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Only asks. Caller (HistorySettingsPage.qml) clears under one remorse.
-// Range reaches history and downloads only; rest cleared whole.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -9,7 +7,6 @@ import harbour.salama 1.0
 Dialog {
     id: dialog
 
-    // HistoryModel.ClearRange: list index = value.
     property alias range: rangeCombo.currentIndex
     property alias clearTabs: tabsSwitch.checked
     property alias clearHistory: historySwitch.checked
@@ -20,7 +17,6 @@ Dialog {
     allowedOrientations: Orientation.Portrait
     canAccept: clearTabs || clearHistory || clearSiteData || clearCache
 
-    // Closed tabs go only with everything. Counts reread on history change.
     readonly property double since: HistoryModel.rangeStart(range)
     readonly property int pages: (HistoryModel.pageCount, HistoryModel.countSince(since))
     readonly property int downloads: (DownloadModel.count, DownloadModel.countSince(since))

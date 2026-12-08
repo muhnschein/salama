@@ -50,8 +50,6 @@ QString shownAddress(const QString &address)
 
 const QString RefreshMessage = QStringLiteral("salama:refresh");
 
-// nsIDocShell suspend/resumeRefreshURIs cover child frames too. Second hold no-op: timers
-// already parked.
 const char *const RefreshScriptTemplate = R"((function () {
     "use strict";
     addMessageListener("%1", function (message) {
@@ -69,7 +67,6 @@ const char *const RefreshScriptTemplate = R"((function () {
 const int FindFound = 0;
 const int FindWrapped = 2;
 
-// Tracking protection's while on, Site permissions' while off.
 const char *const CookieBehavior = "network.cookie.cookieBehavior";
 
 struct TrackingPreference
@@ -80,12 +77,8 @@ struct TrackingPreference
     QVariant strict;
 };
 
-// Standard = Firefox defaults; Strict = ContentBlockingPrefs.sys.mjs features. Unknown names
-// inert.
 const QVector<TrackingPreference> &trackingPreferences()
 {
-    // Annotate = mark tracker (cookie behaviour 5 reads it); block = cancel. Exception features
-    // go last: "major" = site breaks, "minor" = missing embed.
     static const QString standardAnnotation =
         QStringLiteral("trackers,social-trackers,fingerprinters,cryptominers,email-trackers");
     static const QString strictAnnotation =
@@ -98,7 +91,6 @@ const QVector<TrackingPreference> &trackingPreferences()
                        "major-exceptions");
 
     static const QVector<TrackingPreference> preferences{
-        // Total Cookie Protection. At Off, reader's cookie choice replaces 0.
         {CookieBehavior, 0, 5, 5},
         {"privacy.trackingprotection.content.annotation.enabled", false, true, true},
         {"privacy.trackingprotection.content.annotation.engines", QString(), standardAnnotation,
@@ -107,20 +99,18 @@ const QVector<TrackingPreference> &trackingPreferences()
         {"privacy.trackingprotection.content.protection.engines", QString(), standardBlocking,
          strictBlocking},
         {"privacy.annotate_channels.strict_list.enabled", false, false, true},
-        // Strict keeps only outright-breakage allow-list.
         {"privacy.trackingprotection.allow_list.baseline.enabled", true, true, true},
         {"privacy.trackingprotection.allow_list.convenience.enabled", true, true, false},
         {"privacy.fingerprintingProtection", false, false, true},
         {"privacy.query_stripping.enabled", false, false, true},
         {"network.http.referer.disallowCrossSiteRelaxingDefault.top_navigation", false, false,
          true},
-        // MODE_ENABLED 1; MODE_ENABLED_DRY_RUN 3 = off per Firefox.
         {"privacy.bounceTrackingProtection.mode", 3, 3, 1},
     };
     return preferences;
 }
 
-} // namespace
+}
 
 EngineMessages::EngineMessages(QObject *parent)
     : QObject(parent)
@@ -187,7 +177,6 @@ QString EngineMessages::themeColor(const QString &value)
 
     QColor color;
     if (text.startsWith(QLatin1String("rgb"), Qt::CaseInsensitive)) {
-        // First three numbers = channels; alpha dropped.
         const QRegularExpression number(QStringLiteral("\\d+"));
         QRegularExpressionMatchIterator matches = number.globalMatch(text);
         QList<int> channels;
@@ -198,7 +187,6 @@ QString EngineMessages::themeColor(const QString &value)
             color = QColor(channels.at(0), channels.at(1), channels.at(2));
         }
     } else if (text.startsWith(QLatin1Char('#')) && text.length() == 9) {
-        // CSS #rrggbbaa; QColor would read as #aarrggbb.
         color = QColor(text.left(7));
     } else if (QColor::isValidColor(text)) {
         color = QColor(text);
@@ -256,7 +244,6 @@ QVariantMap EngineMessages::searchOffered(const QVariant &data)
     const QVariantMap message = data.toMap();
     const QVariantMap engine = message.value(QStringLiteral("engine")).toMap();
     const QString href = engine.value(QStringLiteral("href")).toString();
-    // Page host, not description's: descriptions may live elsewhere.
     const QUrl page(message.value(QStringLiteral("url")).toString(), QUrl::TolerantMode);
     const QString host =
         SearchSettings::displayAddress(page.host().isEmpty() ? href : page.toString());
@@ -369,7 +356,6 @@ QVariantList EngineMessages::trackingProtectionPreferences(int level, int cookie
 QVariantList EngineMessages::sitePermissionPreferences(bool popupsAllowed, bool locationBlocked,
                                                        bool cameraBlocked, bool microphoneBlocked)
 {
-    // 0 ask, 2 deny. Location has two engine names, both set.
     const auto asking = [](const char *name, bool blocked) {
         return QVariantMap{
             {QStringLiteral("name"), QLatin1String(name)},
@@ -428,7 +414,6 @@ QVariantList EngineMessages::httpsOnlyPreferences(bool httpsOnly)
 QVariantList EngineMessages::dohPreferences(int protection, const QString &provider,
                                             const QStringList &exceptions)
 {
-    // MODE_TRROFF, MODE_TRRFIRST, MODE_TRRONLY.
     int mode = 5;
     if (protection == DohSettings::ProtectionIncreased) {
         mode = 2;
@@ -443,4 +428,4 @@ QVariantList EngineMessages::dohPreferences(int protection, const QString &provi
                         {QStringLiteral("value"), mode}}};
 }
 
-} // namespace Salama
+}

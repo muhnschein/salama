@@ -1,25 +1,18 @@
 #!/bin/bash
-# QML rules (SCOPE.md §6) host Qt accepts silently:
-#  * qmllint clean (SKIP if missing, unless PACKAGING_LINT_STRICT=1)
-#  * no console.* in shipped QML
-#  * Theme values, never pixel counts
-#  * Qt 5.6 only: import versions, no ES2015+, no Qt 5.7+ QML syntax
-#  * user-visible strings translatable
-#  * file ≤ 400 lines unless in SIZE_WAIVERS, never > 600; TODO/FIXME needs issue
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STRICT=${PACKAGING_LINT_STRICT:-0}
 FAILED=0
 
-fail() { # check-id location message
+fail() {
     local id=$1 location=$2 message=$3
     printf 'ERROR [%s] [%s] %s\n' "$id" "$location" "$message"
     FAILED=1
     return 0
 }
 
-skip() { # tool
+skip() {
     local tool=$1
     if [[ $STRICT == 1 ]]; then
         fail tool-missing "$tool" "required in CI (PACKAGING_LINT_STRICT=1)"
@@ -30,13 +23,12 @@ skip() { # tool
 }
 
 mapfile -t FILES < <(find "$ROOT/qml" -name '*.qml' | sort)
-rel() { # path
+rel() {
     local path=$1
     echo "${path#"$ROOT"/}"
     return 0
 }
 
-# 1. qmllint
 if command -v qmllint >/dev/null 2>&1; then
     for file in "${FILES[@]}"; do
         qmllint "$file" >/dev/null 2>&1 || fail qmllint "$(rel "$file")" "$(qmllint "$file" 2>&1 | head -1)"
@@ -45,12 +37,10 @@ else
     skip qmllint
 fi
 
-# 2. console
 while read -r hit; do
     fail console "${hit%%:*}" "console call in shipped QML: ${hit#*:}"
 done < <(grep -nE '\bconsole\.' "${FILES[@]}" | sed "s|^$ROOT/||")
 
-# 3. Qt 5.6 import versions (non-Qt modules are checked by ci/harbour-check.sh)
 while read -r hit; do
     file=${hit%%:*}
     line=${hit#*:}
@@ -75,12 +65,10 @@ while read -r hit; do
             fail qt56-import "$file" "$module is not available on the device"
             ;;
         *)
-            # Other modules: ci/harbour-check.sh.
             ;;
     esac
 done < <(grep -nE '^\s*import\s+Qt' "${FILES[@]}" | sed "s|^$ROOT/||")
 
-# 4. Syntax device engine rejects (ES2015+, QML from Qt 5.7 on)
 declare -A NEWER=(
     ['\blet\b']='ES2015 let'
     ['\bconst\b']='ES2015 const'
@@ -104,7 +92,6 @@ for pattern in "${!NEWER[@]}"; do
     done < <(grep -nE "$pattern" "${FILES[@]}" | sed "s|^$ROOT/||")
 done
 
-# 5. Theme values, never pixel counts (0 and 1 are not sizes)
 SIZE_PROPS='(width|height|x|y|spacing|radius|padding|leftPadding|rightPadding|topPadding|bottomPadding|contentWidth|contentHeight|implicitWidth|implicitHeight|font\.pixelSize|(anchors\.)?(margins|leftMargin|rightMargin|topMargin|bottomMargin))'
 while read -r hit; do
     value=$(sed -E 's/.*:\s*//' <<<"${hit#*:*:}")
@@ -112,16 +99,12 @@ while read -r hit; do
     fail pixel-count "${hit%%:*}" "size bound to a pixel count, use Theme values: ${hit#*:}"
 done < <(grep -nE "^\s*$SIZE_PROPS\s*:\s*-?[0-9]+(\.[0-9]+)?\s*$" "${FILES[@]}" | sed "s|^$ROOT/||")
 
-# 6. Translatable strings: user-visible text properties must go through qsTr
 TEXT_PROPS='(text|title|label|placeholderText|description|hintText|acceptText|cancelText)'
 while read -r hit; do
     fail untranslated "${hit%%:*}" "user-visible string is not translatable: ${hit#*:}"
 done < <(grep -nE "^\s*$TEXT_PROPS\s*:\s*\"[^\"]+\"\s*$" "${FILES[@]}" | sed "s|^$ROOT/||")
 
-# 7. File size. Cap 400. Waiver: path in SIZE_WAIVERS with reason; hard ceiling 600.
 declare -A SIZE_WAIVERS=(
-    # Only file allowed to import Sailfish.WebView (SCOPE.md §5); per-tab WebView
-    # component can't move out.
     ['qml/pages/BrowserPage.qml']=1
 )
 for file in "${FILES[@]}"; do
@@ -136,7 +119,6 @@ for file in "${FILES[@]}"; do
         "$lines lines; over $limit -- SCOPE.md §6 (SIZE_WAIVERS lifts 400, nothing lifts 600)"
 done
 
-# 8. TODO without issue number, shipped sources and tests
 while read -r hit; do
     fail todo "${hit%%:*}" "TODO/FIXME must reference an issue as TODO(#123): ${hit#*:}"
 done < <(grep -rnE '\b(TODO|FIXME|XXX)\b' "$ROOT/src" "$ROOT/qml" "$ROOT/tests" "$ROOT/docs" 2>/dev/null | grep -vE '(TODO|FIXME|XXX)\(#[0-9]+\)' | sed "s|^$ROOT/||")

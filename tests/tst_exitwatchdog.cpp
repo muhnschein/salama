@@ -9,17 +9,14 @@
 using Salama::ExitWatchdog;
 
 namespace {
-
-// Short to wait out; "nothing yet" waits are few timeouts long.
 const int Timeout = 20;
 
-// Qt emits it only inside exec(), which test never enters.
 void closeLastWindow()
 {
     emit qGuiApp->lastWindowClosed();
 }
 
-} // namespace
+}
 
 class tst_exitwatchdog : public QObject
 {
@@ -34,7 +31,6 @@ private slots:
 
 void tst_exitwatchdog::waitsPastPluginShutdown()
 {
-    // Earlier quit would cut short plugin's own wait for engine.
     QVERIFY(ExitWatchdog::DefaultTimeout > ExitWatchdog::PluginShutdownLimit);
 }
 
@@ -50,7 +46,6 @@ void tst_exitwatchdog::expiresAfterLastWindowClosed()
     ExitWatchdog watchdog(qGuiApp, Timeout);
     QSignalSpy expired(&watchdog, &ExitWatchdog::expired);
     closeLastWindow();
-    // Plugin gets its turn first.
     QCOMPARE(expired.count(), 0);
     QVERIFY(expired.wait());
     QCOMPARE(expired.count(), 1);

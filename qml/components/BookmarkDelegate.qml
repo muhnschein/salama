@@ -12,7 +12,6 @@ ListItem {
 
     objectName: "bookmarkDelegate"
     contentHeight: Theme.itemSizeMedium
-    // Built on hold, not with each row: ContextMenu per row stalled list's first frame.
     menu: Component {
         ContextMenu {
             MenuItem {

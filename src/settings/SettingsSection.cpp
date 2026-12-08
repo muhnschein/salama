@@ -56,4 +56,4 @@ bool SettingsSection::setChoice(const char *key, int chosen, int initially, int 
     return true;
 }
 
-} // namespace Salama
+}

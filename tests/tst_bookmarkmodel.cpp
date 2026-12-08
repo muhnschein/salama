@@ -35,7 +35,7 @@ QVariant role(const BookmarkModel &model, int row, int role)
     return model.data(model.index(row, 0), role);
 }
 
-} // namespace
+}
 
 void tst_bookmarkmodel::addAndRoles()
 {
@@ -188,7 +188,6 @@ void tst_bookmarkmodel::persistence()
     QCOMPARE(role(model, 1, roleId(BookmarkModel::Role::Title)).toString(), QStringLiteral("Y"));
 }
 
-// Every change bumps revision, so QML binding reading it re-asks invokable.
 void tst_bookmarkmodel::revisionCountsEveryChange()
 {
     QTemporaryDir dir;
@@ -227,7 +226,6 @@ void tst_bookmarkmodel::revisionCountsEveryChange()
     QCOMPARE(model.revision(), revision);
 }
 
-// Id as quick action keeps it; id by url finds it again after remove + re-add.
 void tst_bookmarkmodel::byId()
 {
     QTemporaryDir dir;
@@ -296,7 +294,6 @@ void tst_bookmarkmodel::matching()
     QVERIFY(model.matching(QStringLiteral("news tampere")).isEmpty());
 }
 
-// Raw rows for address bar: stored title, not displayed.
 void tst_bookmarkmodel::rowsInMemory()
 {
     QTemporaryDir dir;
@@ -314,7 +311,6 @@ void tst_bookmarkmodel::rowsInMemory()
     QCOMPARE(model.bookmarks().at(1).id, b);
     QVERIFY(model.bookmarks().at(1).title.isEmpty());
 
-    // Added time, ms, second precision.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     const qint64 created = model.bookmarks().at(0).created;
     QCOMPARE(created % 1000, qint64(0));

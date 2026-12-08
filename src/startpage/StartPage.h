@@ -15,7 +15,6 @@ namespace Salama {
 class SearchEngines;
 class Storage;
 
-// Search result pages excluded, else engine tops list.
 class StartPage : public QObject
 {
     Q_OBJECT
@@ -28,7 +27,6 @@ public:
     static const int BookmarkLimit = 8;
     static const int RecentPageLimit = 5;
 
-    // `engines` must outlive this.
     StartPage(const Storage &storage, const SearchEngines &engines, QObject *parent = nullptr);
 
     SiteListModel *topSites();
@@ -36,8 +34,6 @@ public:
     SiteListModel *recentPages();
 
     Q_INVOKABLE void refresh();
-    // Shown view counts itself in while it lives: history and bookmark changes re-read only
-    // while counted in, else once on next watch(). Page load changes history 3+ times.
     Q_INVOKABLE void watch();
     Q_INVOKABLE void unwatch();
     void sourceChanged();
@@ -58,4 +54,4 @@ private:
     bool m_stale = false;
 };
 
-} // namespace Salama
+}

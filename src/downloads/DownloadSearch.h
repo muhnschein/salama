@@ -11,23 +11,17 @@
 #include <QString>
 
 namespace Salama {
-
-// Downloads page's rows: name or address holds every word, as in address bar. In progress
-// first, then model's order. Rows differ from DownloadModel's: act by id (DownloadModel.rowOf).
 class DownloadSearch : public QSortFilterProxyModel
 {
     Q_OBJECT
-    // QObject: Qt 5.6 QML passes models so. Non-DownloadModel refused.
     Q_PROPERTY(QObject *downloads READ downloads WRITE setDownloads NOTIFY downloadsChanged)
     Q_PROPERTY(QString searchTerm READ searchTerm WRITE setSearchTerm NOTIFY searchTermChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
 
 public:
-    // Beyond DownloadModel's. StyledText, escaped: search term's words in <b>.
     enum class Role
     {
         MarkedName = roleId(DownloadModel::Role::DateGroup) + 1,
-        // SearchSettings::displayAddress of url, as row shows it.
         MarkedHost
     };
 
@@ -58,4 +52,4 @@ private:
     int m_count = 0;
 };
 
-} // namespace Salama
+}

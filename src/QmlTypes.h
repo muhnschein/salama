@@ -6,7 +6,6 @@ namespace Salama {
 
 class Core;
 
-// Re-call with other Core OK (tests); registration once per process.
 void registerQmlTypes(Core *core);
 
-} // namespace Salama
+}

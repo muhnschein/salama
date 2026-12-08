@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Modelled on sailfish-browser apps/storage/tab.h (Copyright (c) 2013 Jolla Ltd., MPL-2.0),
-// only fields WebView doesn't keep per view.
+// Copyright (c) 2013 Jolla Ltd.: sailfish-browser apps/storage/tab.h
 #pragma once
 
 #include <QString>
@@ -16,7 +14,6 @@ struct Tab
     QString title;
     QString favicon;
     QString thumbnail;
-    // Activation counter, not time: order only. 0 = not fronted since DB written.
     qint64 lastActive = 0;
     int groupId = 0;
 
@@ -38,7 +35,6 @@ struct Tab
     }
 };
 
-// Empty name -> UI names by content ("3 tabs"). First group = default, never removed.
 struct TabGroup
 {
     int id = 0;
@@ -66,7 +62,6 @@ struct ClosedTab
     QString url;
     QString title;
     QString favicon;
-    // ms since epoch.
     qint64 closedAt = 0;
 
     friend bool operator==(const ClosedTab &lhs, const ClosedTab &rhs)
@@ -81,4 +76,4 @@ struct ClosedTab
     }
 };
 
-} // namespace Salama
+}

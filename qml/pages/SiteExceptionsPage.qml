@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Tracking kind: off-list only -> one heading, no blocked, no change.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -61,7 +60,6 @@ Page {
             }
         }
 
-        // Model order: allowed, blocked, ask-each-time.
         section.property: "decision"
         section.delegate: SectionHeader {
             objectName: "siteExceptionSection"
@@ -74,7 +72,6 @@ Page {
             width: ListView.view.width
             kind: exceptionsPage.kind
             listOnly: exceptionsPage.listOnly
-            // Held outside row, which menu change may remove or move.
             origin: model.origin
             host: model.host
             decision: model.decision

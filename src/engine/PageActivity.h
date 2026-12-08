@@ -11,10 +11,6 @@
 #include <QVariant>
 
 namespace Salama {
-
-// When pages may sleep out of sight (engine only slows background scripts). Stays awake while
-// sound plays: next track or call needs scripts. "media-decoder-info" comes from Sailfish
-// gecko-dev patch 0056; owner = decoder address.
 class PageActivity : public QObject
 {
     Q_OBJECT
@@ -26,7 +22,6 @@ class PageActivity : public QObject
     Q_PROPERTY(int soundGraceDelay READ soundGraceDelay CONSTANT)
 
 public:
-    // 1 s: dialogs/peeks hide app briefly. 5 s: next track needs buffering time on mobile.
     static constexpr int DefaultSettleDelay = 1000;
     static constexpr int DefaultSoundGraceDelay = 5000;
 
@@ -49,7 +44,6 @@ signals:
     void backgroundChanged();
     void audibleChanged();
     void asleepChanged();
-    // Engine doesn't say which page.
     void playStateChanged();
 
 private:
@@ -70,4 +64,4 @@ private:
     QSet<QString> m_playing;
 };
 
-} // namespace Salama
+}

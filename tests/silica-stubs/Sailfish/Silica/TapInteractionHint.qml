@@ -1,4 +1,3 @@
-// Stub: Silica tap hint. Draws nothing; keeps settings and running state per start/restart/stop.
 import QtQuick 2.6
 
 Item {

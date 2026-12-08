@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Prove ci/core-backtraces.sh turns a test's core into a readable backtrace.
-#
-# Real core of a real binary (gdb writes it, stopped at its first
-# instruction), named as ci.yml's `kernel.core_pattern` names it. Needs gdb:
-# missing = SKIP locally, FAIL with PACKAGING_LINT_STRICT=1 (CI).
 set -u
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -23,7 +18,6 @@ cases=0
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# check <why> <command...>: passes when command does.
 check() {
     local why=$1
     shift
@@ -37,7 +31,6 @@ check() {
     return 0
 }
 
-# Binary of our own, so "gone" can be made true.
 exe="$work/bin/crasher"
 mkdir -p "$work/bin"
 cp "$(command -v sleep)" "$exe"
@@ -65,7 +58,6 @@ check "a core: its stack is kept beside it" grep -q '^#0 ' "$core.txt"
 check "a core: its binary is copied beside it, path read from the name" \
     cmp -s "$exe" "$one/crasher"
 
-# Rerun over kept results: `.txt` and copied binary are not cores.
 out=$("$script" "$one" 2>&1)
 check "rerun: only the core is read" \
     test "$(grep -c '^core-backtraces: core\.' <<<"$out")" -eq 1

@@ -64,12 +64,9 @@ void TabModel::load()
     }
     const int storedActive = m_persistence->loadActiveTabId();
     m_activeTabId = indexOf(storedActive) >= 0 ? storedActive : m_tabs.first().id;
-    // Pre-schema-3 DB has no stamps; this gives first.
     stampActive();
 }
 
-// Missing group created unnamed, not tab moved: pre-schema-4 DB has all tabs in group 1, no
-// group table.
 void TabModel::ensureGroups()
 {
     for (const TabGroup &group : m_groups) {
@@ -344,7 +341,6 @@ void TabModel::moveTab(int from, int to)
         return;
     }
     const int groupRow = m_groupTabs->rowOf(m_tabs.at(from).id);
-    // beginMoveRows wants row block lands *before*: dest + 1 when moving down.
     const int destination = to > from ? to + 1 : to;
     if (!beginMoveRows(QModelIndex(), from, from, QModelIndex(), destination)) {
         return;
@@ -361,7 +357,6 @@ void TabModel::moveTab(int from, int to)
     emit activeTabChanged();
 }
 
-// Previous in group, else next, else most recent anywhere. 0 if last tab.
 int TabModel::successorOf(int index) const
 {
     const Tab &closing = m_tabs.at(index);
@@ -438,7 +433,6 @@ void TabModel::closeTab(int index)
     refreshLive();
     m_closedTabs->record(closing);
 
-    // Last: listeners may open replacement, re-entering model.
     emit tabClosed(closing.id);
     emit countChanged();
     emit recentTabsChanged();
@@ -551,7 +545,6 @@ void TabModel::request(int tabId, const QString &url)
         return;
     }
     const int index = indexOf(tabId);
-    // Same address: restored tab's page, or asked again; nothing new to visit.
     if (index < 0 || m_tabs.at(index).url == url) {
         return;
     }
@@ -651,7 +644,6 @@ QString TabModel::thumbnailPath(int tabId)
         qWarning() << "TabModel: cannot create preview directory" << m_thumbnailDirectory;
         return {};
     }
-    // Counter + clock: two grabs in same ms differ.
     return dir.absoluteFilePath(QStringLiteral("tab-%1-%2-%3.jpg")
                                     .arg(tabId)
                                     .arg(QDateTime::currentMSecsSinceEpoch())
@@ -715,7 +707,6 @@ TabModel::MediaState TabModel::shownMediaState(int tabId) const
 void TabModel::setMediaState(int tabId, MediaState state)
 {
     const int index = indexOf(tabId);
-    // Late answer for unloaded page: ignore.
     if (index < 0 || mediaState(tabId) == state ||
         (state != NoMedia && !m_liveIds.contains(tabId))) {
         return;
@@ -772,7 +763,6 @@ void TabModel::setMuted(int tabId, bool muted)
 
 void TabModel::discardThumbnail(const QString &path) const
 {
-    // Only deletes own files: stray DB value can't delete elsewhere.
     if (path.isEmpty() || m_thumbnailDirectory.isEmpty()) {
         return;
     }
@@ -892,7 +882,6 @@ bool TabModel::removeGroup(int groupId)
     if (index < 0 || groupId == defaultGroupId()) {
         return false;
     }
-    // Switch group first: closing may close active; replacement must not open in dying group.
     if (groupId == m_currentGroupId) {
         setCurrentGroupId(m_groups.at(index - 1).id);
     }
@@ -935,7 +924,6 @@ bool TabModel::moveTabToGroup(int tabId, int groupId)
         m_groupModel->changed(groupIndexOf(group), TabGroupModel::Role::Previews);
     }
     emit groupsChanged();
-    // Active tab always in current group.
     if (tab.id == m_activeTabId) {
         setCurrentGroupId(groupId);
     }
@@ -997,8 +985,6 @@ bool TabModel::moveGroup(int from, int to)
 
 QStringList TabModel::groupThumbnails(int groupId, int limit) const
 {
-    // Sort copy: model order is grid/persisted order. stable_sort keeps never-fronted tabs in grid
-    // order.
     QList<const Tab *> ordered;
     for (const Tab &tab : m_tabs) {
         if (tab.groupId == groupId) {
@@ -1041,7 +1027,6 @@ QSet<int> TabModel::liveSet() const
     std::stable_sort(ordered.begin(), ordered.end(), [](const Tab *one, const Tab *other) {
         return one->lastActive > other->lastActive;
     });
-    // Start-page tab: live but not counted, holds no page.
     QSet<int> live;
     int pages = 0;
     for (const Tab *tab : ordered) {
@@ -1091,7 +1076,6 @@ TabGroupModel *TabModel::groupModel() const
     return m_groupModel;
 }
 
-// Kept apart from setCurrentGroupId()/setActiveTab(): calling each other cycled.
 void TabModel::setActiveTab(int tabId)
 {
     if (tabId == m_activeTabId) {
@@ -1142,4 +1126,4 @@ void TabModel::persist(const Tab &tab) const
     }
 }
 
-} // namespace Salama
+}

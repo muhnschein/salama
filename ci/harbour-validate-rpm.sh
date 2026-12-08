@@ -1,12 +1,4 @@
 #!/bin/bash
-# Run Jolla's validator on built RPM, judge against ci/harbour/waivers.conf.
-# Authority ci/harbour-check.sh stands in for: only built package shows generated
-# Requires/Provides, stripped symbols, real file modes. Runs in rpm.yml.
-#
-# Usage: ci/harbour-validate-rpm.sh <rpm>
-#
-# Validator fetched at ci/harbour/UPSTREAM commit so vendored rules match its code.
-# HARBOUR_VALIDATOR points at existing checkout instead.
 set -uo pipefail
 shopt -s extglob
 
@@ -34,7 +26,6 @@ if [[ ! -x $VALIDATOR/rpmvalidation.sh ]]; then
         && git -C "$VALIDATOR" checkout -q FETCH_HEAD; } || fail "could not fetch the validator at $commit"
 fi
 
-# Vendored rules must equal validator's, else checks disagree.
 for conf in "$ROOT"/ci/harbour/*.conf; do
     name=$(basename "$conf")
     [[ $name == waivers.conf ]] && continue
@@ -44,15 +35,11 @@ done
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
-# BATCHERBATCHERBATCHER: `KIND|subject|message` lines, no colour, `=Section` markers,
-# `!END!` verdict. Exits non-zero on warnings too, so markers decide.
 BATCHERBATCHERBATCHER=1 "$VALIDATOR/rpmvalidation.sh" -g "$VALIDATOR" "$rpm" >"$log" 2>&1 || true
 cat "$log"
 grep -q '^!END!' "$log" || fail "the validator produced no verdict"
 
-# Same format as ci/harbour-check.sh: `<check-id> <subject-glob> <message-glob>`;
-# validator findings use `rpm-<section>` (e.g. rpm-requires).
-waived() { # id subject message
+waived() {
     local id=$1 subject=$2 message=$3 entry wid wsubject wmessage
     [[ -f $WAIVERS ]] || return 1
     while IFS= read -r entry; do

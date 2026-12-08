@@ -8,8 +8,6 @@
 class QSettings;
 
 namespace Salama {
-
-// File borrowed, must outlive section.
 class SettingsSection : public QObject
 {
 protected:
@@ -22,7 +20,6 @@ protected:
     bool flag(const char *key, bool initially = true) const;
     bool setFlag(const char *key, bool on, bool initially = true);
 
-    // Outside [first, last] (user-edited file) reads `initially`; set refused.
     int choice(const char *key, int initially, int first, int last) const;
     bool setChoice(const char *key, int chosen, int initially, int first, int last);
 
@@ -30,4 +27,4 @@ private:
     QSettings &m_file;
 };
 
-} // namespace Salama
+}

@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Backtrace each test process that died by signal: crash on loaded runner,
-# not on laptop, needs no rerun to read.
-#
-# ci.yml points `kernel.core_pattern` at `<dir>/core.%p.%E`: %E is the crashed
-# binary's path, `/` written `!`. Each core gets its binary copied beside it
-# (core alone can't be read later) and `<core>.txt`, all threads' stacks, also
-# printed to the log. gdb fetched only here: green runs never pay for it.
-#
-#   ci/core-backtraces.sh <dir>
 set -euo pipefail
 
 dir=${1:?usage: ci/core-backtraces.sh <dir>}
@@ -27,7 +18,6 @@ fi
 
 for core in "${cores[@]}"; do
     name=${core##*/}
-    # core.<pid>.<path, ! for />
     exe=${name#core.*.}
     exe=${exe//!//}
     echo "core-backtraces: $name, from $exe"

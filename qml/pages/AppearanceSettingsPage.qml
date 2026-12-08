@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// How pages and bar look; Firefox's Customize, sailfish-browser's Appearance. Controls write
-// live; no Save.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -28,7 +26,6 @@ Page {
                 title: qsTr("Appearance")
             }
 
-            // Index = stored value.
             SettingsComboBox {
                 objectName: "websiteColorsCombo"
                 iconSource: "image://theme/icon-m-night"

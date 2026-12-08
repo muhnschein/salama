@@ -24,8 +24,6 @@ QVariantMap backEntry(const QVariant &index, const QString &address,
             {QStringLiteral("title"), title}};
 }
 
-// Single quotes: double ones in raw string throw moc off. Frame script globals: docShell over
-// five-entry session history at index 3, messages kept.
 const char *const FakeFrame = R"(
 var listeners = {}, sent = [], went = [], broken = false;
 var Components = { interfaces: { nsIWebNavigation: 'nsIWebNavigation' } };
@@ -53,7 +51,7 @@ function addMessageListener(name, listener) { listeners[name] = listener; }
 function sendAsyncMessage(name, data) { sent.push({ name: name, data: data }); }
 )";
 
-} // namespace
+}
 
 class tst_tabhistory : public QObject
 {
@@ -100,7 +98,6 @@ void tst_tabhistory::entries()
     QCOMPARE(m_history->resultMessage(), QStringLiteral("salama:tabhistory-result"));
     QCOMPARE(m_history->goMessage(), QStringLiteral("salama:tabhistory-go"));
 
-    // Reader view's own entry shows article address.
     const QString reader =
         QStringLiteral("data:text/html;charset=utf-8,") +
         QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral(
@@ -150,7 +147,6 @@ void tst_tabhistory::rejects()
     QVERIFY(entriesOf({backEntry(1e12, page)}).isEmpty());
     QVERIFY(entriesOf({backEntry(1, QString())}).isEmpty());
     QVERIFY(entriesOf({backEntry(1, QStringLiteral("no scheme"))}).isEmpty());
-    // Out of order: later entry not older than one before, dropped.
     const QVariantList ordered =
         entriesOf({backEntry(3, page), backEntry(3, page), backEntry(5, page), backEntry(1, page)});
     QCOMPARE(ordered.count(), 2);
@@ -176,7 +172,6 @@ void tst_tabhistory::script()
         return sent;
     };
 
-    // Entries before current, newest first; current and forward left out.
     js(QStringLiteral("listeners['salama:tabhistory']({})"));
     QVariantMap sent = answer();
     QCOMPARE(sent.value(QStringLiteral("name")).toString(), m_history->resultMessage());
@@ -200,7 +195,6 @@ void tst_tabhistory::script()
     QCOMPARE(entries.first().toMap().value(QStringLiteral("index")).toInt(), 39);
     js(QStringLiteral("list.index = 3"));
 
-    // Go only to entry still listed there, only backwards.
     const QString go =
         QStringLiteral("listeners['salama:tabhistory-go']({ data: { index: %1, address: '%2' } })");
     js(go.arg(1).arg(QStringLiteral("https://b.example/")));
@@ -210,7 +204,6 @@ void tst_tabhistory::script()
     js(go.arg(-1).arg(QStringLiteral("https://a.example/")));
     QCOMPARE(js(QStringLiteral("went.join()")).toString(), QStringLiteral("1"));
 
-    // History held in parent process: empty answer, go ignored, nothing thrown at engine.
     js(QStringLiteral("broken = true"));
     QVERIFY(!js(QStringLiteral("listeners['salama:tabhistory']({})")).isError());
     QVERIFY(answer()
@@ -223,7 +216,6 @@ void tst_tabhistory::script()
     QCOMPARE(js(QStringLiteral("went.join()")).toString(), QStringLiteral("1"));
 }
 
-// Row icon from History; none for page not there or without one.
 void tst_tabhistory::favicons()
 {
     HistoryModel history(*m_storage);
@@ -231,7 +223,6 @@ void tst_tabhistory::favicons()
     history.updateFavicon(QStringLiteral("https://a.example/"),
                           QStringLiteral("https://a.example/icon.png"));
     history.visit(QStringLiteral("https://b.example/"));
-    // Reader view entry: article's icon.
     const QString reader = QStringLiteral("data:text/html;charset=utf-8,") +
                            QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral(
                                "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
@@ -248,8 +239,6 @@ void tst_tabhistory::favicons()
     QVERIFY(entries.at(2).toMap().value(QStringLiteral("favicon")).toString().isEmpty());
 }
 
-// Page without own icon (script-made address, never loaded): site's latest. Other sites,
-// look-alike hosts, no-host addresses get none.
 void tst_tabhistory::siteFavicons()
 {
     HistoryModel history(*m_storage);
@@ -275,7 +264,6 @@ void tst_tabhistory::siteFavicons()
     QCOMPARE(icon(QStringLiteral("about:blank")), QVariant(QString()));
 }
 
-// Broken database: rows still listed, no icon.
 void tst_tabhistory::faviconsWithoutDatabase()
 {
     QSqlQuery(m_storage->database()).exec(QStringLiteral("DROP TABLE browser_history"));

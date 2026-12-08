@@ -8,7 +8,6 @@ Item {
     id: media
 
     property bool heard
-    /// Any may be empty.
     property string title
     property string artist
     property string artwork
@@ -26,7 +25,6 @@ Item {
 
     objectName: "coverMedia"
 
-    // Capped so words don't hit cover actions.
     Item {
         id: frame
 
@@ -45,7 +43,6 @@ Item {
 
             objectName: "coverMediaArtwork"
             anchors.fill: parent
-            // Decoded once at widest shown size.
             sourceSize.width: media.width
             fillMode: Image.PreserveAspectCrop
             smooth: true

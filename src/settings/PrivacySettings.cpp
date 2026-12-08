@@ -10,13 +10,12 @@ const char *const TrackingProtectionKey = "trackingProtection";
 const char *const RememberHistoryKey = "rememberHistory";
 const char *const ClearHistoryOnCloseKey = "clearHistoryOnClose";
 const char *const BlockNotificationRequestsKey = "blockNotificationRequests";
-// Read once to seed GPC, then removed.
 const char *const DoNotTrackKey = "doNotTrack";
 const char *const GlobalPrivacyControlKey = "globalPrivacyControl";
 const char *const JavascriptKey = "javascript";
 const char *const HttpsOnlyKey = "httpsOnly";
 
-} // namespace
+}
 
 PrivacySettings::PrivacySettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -80,7 +79,6 @@ void PrivacySettings::setBlockNotificationRequests(bool on)
     }
 }
 
-// GPC and HTTPS-Only on by default: user's pick, stricter than Firefox (off there).
 bool PrivacySettings::globalPrivacyControl() const
 {
     return flag(GlobalPrivacyControlKey, true);
@@ -117,4 +115,4 @@ void PrivacySettings::setHttpsOnly(bool on)
     }
 }
 
-} // namespace Salama
+}

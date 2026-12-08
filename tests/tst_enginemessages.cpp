@@ -58,8 +58,6 @@ QStringList trackingNames(int level)
     return names;
 }
 
-// Manual split for empty list: Qt 5.6 lacks Qt::SkipEmptyParts, host Qt deprecates
-// QString::SkipEmptyParts.
 QStringList features(const QVariant &engines)
 {
     const QString list = engines.toString();
@@ -69,7 +67,7 @@ QStringList features(const QVariant &engines)
 const char *const ContentBlocking = "privacy.trackingprotection.content.protection.engines";
 const char *const ContentAnnotation = "privacy.trackingprotection.content.annotation.engines";
 
-} // namespace
+}
 
 class tst_enginemessages : public QObject
 {
@@ -112,8 +110,6 @@ void tst_enginemessages::constants()
     QCOMPARE(messages.clearPrivateDataTopic(), QStringLiteral("clear-private-data"));
     QCOMPARE(messages.cookiesAndSiteDataPayload(), QStringLiteral("cookies-and-site-data"));
     QCOMPARE(messages.cachePayload(), QStringLiteral("cache"));
-    // Engine wraps script in function (embedhelper.js: new content.Function(script)), so script
-    // is function body and must return; bare expression gives callback undefined.
     QVERIFY(messages.faviconScript().contains(QStringLiteral("icon")));
     QVERIFY(messages.faviconScript().contains(QStringLiteral("return ")));
     QVERIFY(!messages.faviconScript().contains(QStringLiteral("function")));
@@ -128,14 +124,11 @@ void tst_enginemessages::constants()
     QCOMPARE(messages.refreshMessage(), QStringLiteral("salama:refresh"));
 }
 
-// Frame script run against fake frame: hold parks docShell's refresh timers, release restarts
-// them. Engine without the calls, or message without data: no throw.
 void tst_enginemessages::refreshScript()
 {
     EngineMessages messages;
     const QString url = messages.refreshScriptUrl();
     QVERIFY(url.startsWith(QLatin1String("data:application/javascript;charset=utf-8,")));
-    // Raw newline or quote ends URL early in engine's loader.
     QVERIFY(!url.contains(QLatin1Char('\n')));
     QVERIFY(!url.contains(QLatin1Char('"')));
     const QString script =
@@ -225,7 +218,6 @@ void tst_enginemessages::linkTarget_data()
                            {QStringLiteral("linkURL"), url},
                            {QStringLiteral("linkTitle"), title}};
     };
-    // Link text one line: textContent keeps page line breaks.
     QTest::newRow("page") << link(QStringLiteral("https://www.trails.example/walks/ridge-loop"),
                                   QStringLiteral("  The ridge\n   loop "))
                           << QStringLiteral("https://www.trails.example/walks/ridge-loop")
@@ -343,14 +335,11 @@ void tst_enginemessages::findRequest()
     QVERIFY(end.value(QStringLiteral("text")).toString().isEmpty());
 }
 
-// Page answers {"r": nsITypeAheadFind result}. Found and found-wrapped = present; non-number
-// = not.
 void tst_enginemessages::findFound_data()
 {
     QTest::addColumn<QVariant>("data");
     QTest::addColumn<bool>("expected");
     const QString r = QStringLiteral("r");
-    // JSON numbers -> double on device Qt 5.6.
     QTest::newRow("found") << QVariant(QVariantMap{{r, 0.0}}) << true;
     QTest::newRow("not found") << QVariant(QVariantMap{{r, 1.0}}) << false;
     QTest::newRow("wrapped") << QVariant(QVariantMap{{r, 2.0}}) << true;
@@ -358,7 +347,6 @@ void tst_enginemessages::findFound_data()
     QTest::newRow("found int") << QVariant(QVariantMap{{r, 0}}) << true;
     QTest::newRow("wrapped int") << QVariant(QVariantMap{{r, 2}}) << true;
     QTest::newRow("not found int") << QVariant(QVariantMap{{r, 1}}) << false;
-    // Qt 5.15+ reads JSON whole number as qlonglong.
     QTest::newRow("found longlong") << QVariant(QVariantMap{{r, 0LL}}) << true;
     QTest::newRow("wrapped longlong") << QVariant(QVariantMap{{r, 2LL}}) << true;
     QTest::newRow("pending longlong") << QVariant(QVariantMap{{r, 3LL}}) << false;
@@ -370,7 +358,6 @@ void tst_enginemessages::findFound_data()
     QTest::newRow("fraction") << QVariant(QVariantMap{{r, 0.5}}) << false;
     QTest::newRow("missing") << QVariant(QVariantMap{}) << false;
     QTest::newRow("null") << QVariant(QVariantMap{{r, QVariant()}}) << false;
-    // QVariant reads 0 from these = FIND_FOUND.
     QTest::newRow("false") << QVariant(QVariantMap{{r, false}}) << false;
     QTest::newRow("string") << QVariant(QVariantMap{{r, QStringLiteral("0")}}) << false;
     QTest::newRow("empty string") << QVariant(QVariantMap{{r, QString()}}) << false;
@@ -394,7 +381,6 @@ void tst_enginemessages::themeColor_data()
     QTest::newRow("hex") << blue << blue;
     QTest::newRow("padded") << QStringLiteral("  #123456  ") << blue;
     QTest::newRow("short hex") << QStringLiteral("#abc") << QStringLiteral("#aabbcc");
-    // CSS 8-digit hex = alpha last; QColor = alpha first (#123456ff -> #3456ff otherwise).
     QTest::newRow("hex with alpha") << QStringLiteral("#123456ff") << blue;
     QTest::newRow("named") << QStringLiteral("darkslateblue") << QStringLiteral("#483d8b");
     QTest::newRow("rgb") << QStringLiteral("rgb(18, 52, 86)") << blue;
@@ -468,8 +454,6 @@ void tst_enginemessages::resolveFavicon()
     QCOMPARE(messages.resolveFavicon(page, href), expected);
 }
 
-// Every level writes every pref, same order and type, so Strict -> Off leaves no Strict
-// residue; setPreference() picks setter by value type, engine rejects wrong type.
 void tst_enginemessages::trackingProtectionNamesTheSamePreferences()
 {
     QStringList names = trackingNames(PrivacySettings::TrackingProtectionStandard);
@@ -516,8 +500,6 @@ void tst_enginemessages::trackingProtectionLevels()
     const QString convenience =
         QStringLiteral("privacy.trackingprotection.allow_list.convenience.enabled");
 
-    // Off = stock engine (nothing classified, bounce tracking watched not acted on), except
-    // cookies: reader's choice, Block cross-site here (others: cookiesAtOffAreTheReadersChoice()).
     const QVariantMap off = trackingValues(PrivacySettings::TrackingProtectionOff);
     QCOMPARE(off.value(cookies), QVariant(1));
     QCOMPARE(off.value(blocking), QVariant(false));
@@ -564,12 +546,8 @@ void tst_enginemessages::trackingProtectionLevels()
     QCOMPARE(trackingValues(-1), standard);
 }
 
-// Engine's own feature names and required order: blocking list ends with exception-only
-// features; annotation has none.
 void tst_enginemessages::trackingProtectionFeatures()
 {
-    // kFeatures in gecko-dev toolkit/components/content-classifier/
-    // ContentClassifierService.cpp, minus two test-only ones.
     const QStringList engine{
         QStringLiteral("trackers"),        QStringLiteral("trackers-content"),
         QStringLiteral("social-trackers"), QStringLiteral("fingerprinters"),
@@ -604,8 +582,6 @@ void tst_enginemessages::trackingProtectionFeatures()
     }
 }
 
-// Cookie choice applies only when protection Off: Standard/Strict use Firefox's. Only one
-// of twelve prefs that differs.
 void tst_enginemessages::cookiesAtOffAreTheReadersChoice()
 {
     const QString cookies = QStringLiteral("network.cookie.cookieBehavior");
@@ -734,7 +710,6 @@ void tst_enginemessages::coversCutout()
     QCOMPARE(EngineMessages::coversCutout(viewport), covers);
 }
 
-// GPC sent only when both prefs on; Do Not Track (replaced) always off.
 void tst_enginemessages::contentPreferences()
 {
     const QStringList names{QStringLiteral("privacy.donottrackheader.enabled"),
@@ -755,7 +730,6 @@ void tst_enginemessages::contentPreferences()
     QCOMPARE(offValues.value(names.at(1)), QVariant(true));
     QCOMPARE(offValues.value(names.at(2)), QVariant(false));
     QCOMPARE(offValues.value(names.at(3)), QVariant(true));
-    // Booleans so engine sets as booleans.
     for (const QVariant &value : onValues) {
         QCOMPARE(value.userType(), int(QMetaType::Bool));
     }
@@ -775,8 +749,6 @@ void tst_enginemessages::httpsOnlyPreferences()
     QCOMPARE(valuesOf(off).value(names.at(1)), QVariant(true));
 }
 
-// Level -> GeckoView resolver mode, else Off. Provider and exceptions before mode so level
-// never starts on stale provider. Mode int, rest text, as engine stores.
 void tst_enginemessages::dohPreferences_data()
 {
     QTest::addColumn<int>("protection");

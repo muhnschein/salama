@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Back hold: pages before this one in tab, newest first (Firefox's tab history).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -15,13 +13,10 @@ DockedPanel {
 
     objectName: "tabHistoryPanel"
     width: parent.width
-    // From entries, not content.height: Column lays out a frame late, so first show slid toward
-    // header-only height then jumped open.
     height: Math.min(2 * Theme.paddingMedium + heading.height
                      + entries.length * Theme.itemSizeSmall,
                      Math.round(parent.height * 0.6))
     dock: Dock.Bottom
-    // Shade sits one under: over page, so taps beside sheet reach it.
     z: 2
 
     function showFor(list) {
@@ -48,7 +43,6 @@ DockedPanel {
         edgeOf: panel
     }
 
-    // TabHistory caps rows: all made.
     SilicaFlickable {
         objectName: "tabHistoryList"
         anchors.fill: parent

@@ -18,7 +18,6 @@ namespace {
 
 const qint64 Hour = qint64(60) * 60 * 1000;
 const qint64 Day = 24 * Hour;
-// Firefox values (nsNavHistory::DecayFrecency).
 const double InputUseDecay = 0.9;
 const double InputDayDecay = 0.975;
 
@@ -33,7 +32,6 @@ bool run(QSqlQuery &query)
 
 using Entry = HistoryModel::Entry;
 
-// Query must select id, url, title, date, visited_count, favicon.
 Entry entryAt(const QSqlQuery &query)
 {
     Entry entry;
@@ -46,7 +44,6 @@ Entry entryAt(const QSqlQuery &query)
     return entry;
 }
 
-// Reload's order would put entry at row 0 of shown ones.
 bool belongsOnTop(const QList<Entry> &shown, const Entry &entry)
 {
     const qint64 date = entry.date.toMSecsSinceEpoch();
@@ -54,14 +51,12 @@ bool belongsOnTop(const QList<Entry> &shown, const Entry &entry)
         if (other.id == entry.id) {
             continue;
         }
-        // Reload's order: date DESC, id DESC.
         const qint64 otherDate = other.date.toMSecsSinceEpoch();
         return date > otherDate || (date == otherDate && entry.id > other.id);
     }
     return true;
 }
 
-// Rows dropped. Ties by id as reload(): dropped rows never shown ones.
 int prunePages(const QSqlDatabase &db)
 {
     QSqlQuery query(db);
@@ -80,7 +75,7 @@ void pruneInputs(const QSqlDatabase &db)
     run(inputs);
 }
 
-} // namespace
+}
 
 HistoryModel::HistoryModel(const Storage &storage, QObject *parent)
     : QAbstractListModel(parent)
@@ -181,7 +176,6 @@ void HistoryModel::setSearchTerm(const QString &term)
 QList<HistoryModel::Entry> HistoryModel::allEntries() const
 {
     QSqlQuery query(m_db);
-    // Read once in order: no row cache.
     query.setForwardOnly(true);
     query.prepare(QStringLiteral("SELECT id, url, title, date, visited_count, favicon "
                                  "FROM browser_history ORDER BY date DESC, id DESC"));
@@ -205,7 +199,6 @@ void HistoryModel::visit(const QString &url, const QString &title)
     if (!isRecordable(url)) {
         return;
     }
-    // Strictly increasing: same-ms visits still order by recency, not row id.
     const qint64 now =
         std::max(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch(), m_lastVisit + 1);
     m_lastVisit = now;
@@ -244,7 +237,6 @@ void HistoryModel::visit(const QString &url, const QString &title)
         return;
     }
 
-    // Row as written, no re-read.
     int pages = m_pageCount;
     if (known) {
         ++entry.visitCount;
@@ -256,14 +248,12 @@ void HistoryModel::visit(const QString &url, const QString &title)
         entry.url = url;
         entry.title = title;
         entry.visitCount = 1;
-        // Long session: launch prune alone lets table grow without bound.
         if (++pages > MaxEntries) {
             pages -= prunePages(m_db);
         }
     }
     entry.date = QDateTime::fromMSecsSinceEpoch(now);
 
-    // Search filters rows; clock set back leaves newer rows above. Both rare: reload.
     if (!m_searchTerm.isEmpty() || !belongsOnTop(m_entries, entry)) {
         reload();
     } else {
@@ -309,7 +299,6 @@ void HistoryModel::updateTitle(const QString &url, const QString &title)
     if (!isRecordable(url) || title.isEmpty()) {
         return;
     }
-    // Tabs repeat title each load: unchanged one no news.
     QSqlQuery query(m_db);
     query.prepare(
         QStringLiteral("UPDATE browser_history SET title = ? WHERE url = ? AND title != ?"));
@@ -530,4 +519,4 @@ void HistoryModel::reload()
     }
 }
 
-} // namespace Salama
+}

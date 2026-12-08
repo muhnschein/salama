@@ -9,7 +9,6 @@ ListItem {
     property string title
     property string subtitle
     property string icon
-    // String or RegExp; null = no search.
     property var match: null
     readonly property string shownTitle: title.length > 0 ? title : subtitle
 

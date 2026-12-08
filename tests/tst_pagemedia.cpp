@@ -31,9 +31,6 @@ QString request(int tabId, PageMedia::Command command)
     return QStringLiteral("%1:%2").arg(tabId).arg(static_cast<int>(command));
 }
 
-// Minimal DOM for script, run in JS engine. `media`: element playing/paused, muted or not,
-// hasAudio -> <video>, else <audio> (Gecko has mozHasAudio on video only). `page`: document
-// of elements and frames; cross-site frame has no document. `navigator`: empty Media Session.
 const char *const FakeDom = R"(
 function media(options) {
   var m = { paused: true, ended: false, muted: false, volume: 1, plays: 0,
@@ -57,7 +54,7 @@ var document = null;
 var navigator = { mediaSession: { metadata: null } };
 )";
 
-} // namespace
+}
 
 class tst_pagemedia : public QObject
 {
@@ -86,7 +83,6 @@ void tst_pagemedia::scriptCarriesTheCommandAndTheMute()
     QCOMPARE(media.queryDelay(), Delay);
     QCOMPARE(PageMedia(&tabs).queryDelay(), PageMedia::DefaultQueryDelay);
 
-    // Function body, as every engine script: must return.
     const QString query = media.script(id, PageMedia::Command::Query);
     QVERIFY(query.contains(QLatin1String("return ")));
     QVERIFY(
@@ -138,7 +134,6 @@ void tst_pagemedia::scriptOverAPage()
     QCOMPARE(run(PageMedia::Command::Query, QStringLiteral("framed")), QStringLiteral("playing"));
     QCOMPARE(run(PageMedia::Command::Query, QStringLiteral("foreign")), QString());
 
-    // Pause: playing media paused and marked. Page's own paused media not marked, not resumed.
     js(QStringLiteral("var own = media({ paused: true, hasAudio: true });"));
     QCOMPARE(run(PageMedia::Command::Pause, QStringLiteral("page([video, own, silent])")),
              QStringLiteral("paused"));
@@ -149,7 +144,6 @@ void tst_pagemedia::scriptOverAPage()
              QStringLiteral("playing"));
     QVERIFY(js(QStringLiteral("!video.paused && video.salamaPaused === undefined")).toBool());
     QVERIFY(js(QStringLiteral("own.paused && own.plays === 0")).toBool());
-    // play() without promise (older engines) still works.
     js(QStringLiteral("var old = media({ paused: false, hasAudio: true });"
                       "old.play = function () { this.paused = false; };"));
     run(PageMedia::Command::Pause, QStringLiteral("page([old])"));
@@ -160,8 +154,6 @@ void tst_pagemedia::scriptOverAPage()
     QCOMPARE(run(PageMedia::Command::Query, QStringLiteral("page([video])")), QString());
     js(QStringLiteral("video.ended = false; video.paused = false;"));
 
-    // Mute: all not page-muted get muted + marked. Still reports playing: tab shows muted,
-    // not silent.
     tabs.setMuted(id, true);
     QCOMPARE(run(PageMedia::Command::Query, QStringLiteral("page([video, hushed])")),
              QStringLiteral("playing"));
@@ -183,7 +175,6 @@ void tst_pagemedia::scriptOverAPage()
              QStringLiteral("playing"));
     QVERIFY(js(QStringLiteral("!video.paused && !video.muted")).toBool());
 
-    // Background: playing video hidden, page's visibility kept; paused video and <audio> untouched.
     media.setBackground(true);
     js(QStringLiteral("video.style.visibility = 'visible';"
                       "var still = media({ paused: true, hasAudio: true });"));
@@ -280,7 +271,6 @@ void tst_pagemedia::answersBecomeTheTabsState()
     media.answer(id, PageMedia::Command::Query, QString());
     QCOMPARE(tabs.mediaState(id), TabModel::NoMedia);
 
-    // Only known words; anything else (failed script too) = not playing.
     media.answer(id, PageMedia::Command::Query, QStringLiteral("playing"));
     media.answer(id, PageMedia::Command::Query, QVariant());
     QCOMPARE(tabs.mediaState(id), TabModel::NoMedia);
@@ -334,7 +324,6 @@ void tst_pagemedia::theTabInFrontPausesTheOthers()
     const int third = tabs.newTab(QStringLiteral("https://c.example/"));
     QSignalSpy spy(&media, &PageMedia::requested);
 
-    // Two background tabs claim playing (stale page keeps saying so); no action while front silent.
     media.answer(first, PageMedia::Command::Query, QStringLiteral("playing"));
     media.answer(second, PageMedia::Command::Query, QStringLiteral("playing"));
     QVERIFY(spy.isEmpty());
@@ -366,8 +355,6 @@ void tst_pagemedia::aTabBehindIsPausedWhileTheFrontPlays()
     media.answer(behind, PageMedia::Command::Query, QStringLiteral("playing"));
     QCOMPARE(requests(spy), QStringList({request(behind, PageMedia::Command::Pause)}));
 
-    // Page refusing pause still plays, not re-asked (would loop forever). Next engine event
-    // asks once more.
     spy.clear();
     media.answer(behind, PageMedia::Command::Pause, QStringLiteral("playing"));
     QCOMPARE(tabs.mediaState(behind), TabModel::MediaPlaying);
@@ -445,7 +432,6 @@ void tst_pagemedia::aTabLeftIsHeldUntilItIsBack()
     const int first = tabs.newTab(QStringLiteral("https://a.example/"));
     const int second = tabs.newTab(QStringLiteral("https://b.example/"));
     QSignalSpy spy(&media, &PageMedia::requested);
-    // Asked while leaving page still front: before view and page learn it's hidden.
     int frontWhenAsked = 0;
     connect(&media, &PageMedia::requested, this,
             [&tabs, &frontWhenAsked]() { frontWhenAsked = tabs.activeTabId(); });
@@ -504,7 +490,6 @@ void tst_pagemedia::refreshAsksEveryPageOnce()
     PageMedia media(&tabs, Delay);
     QSignalSpy spy(&media, &PageMedia::requested);
 
-    // Several decoders at once -> pages asked once, after delay.
     media.refresh();
     media.refresh();
     media.refresh();

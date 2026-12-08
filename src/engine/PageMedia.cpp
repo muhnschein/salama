@@ -15,9 +15,6 @@ namespace {
 const QString Playing = QStringLiteral("playing");
 const QString Paused = QStringLiteral("paused");
 
-// Muted flag removed only where Salama set it (salamaMuted); play resumes only what it paused
-// (salamaPaused). concealed: hide playing video via visibility so Gecko stops decoding;
-// salamaConcealed restores page's value.
 const char *const ScriptTemplate = R"( var command = '%1', muted = %2, concealed = %3;
  var media = [];
  var collect = function (doc) {
@@ -64,7 +61,6 @@ const char *const ScriptTemplate = R"( var command = '%1', muted = %2, concealed
  if (said.state && !said.artwork && poster) { said.artwork = poster; }
  return JSON.stringify(said);)";
 
-// "" = failed answer.
 struct Answer
 {
     TabModel::MediaState state = TabModel::NoMedia;
@@ -88,7 +84,6 @@ Answer readAnswer(const QVariant &answer)
     }
     read.metadata.title = said.value(QStringLiteral("title")).toString().simplified();
     read.metadata.artist = said.value(QStringLiteral("artist")).toString().simplified();
-    // Cover fetches itself: no blob:, no data:.
     const QUrl artwork(said.value(QStringLiteral("artwork")).toString());
     if (artwork.isValid() &&
         (artwork.scheme() == QLatin1String("https") || artwork.scheme() == QLatin1String("http"))) {
@@ -110,7 +105,7 @@ QString commandName(PageMedia::Command command)
     return QStringLiteral("query");
 }
 
-} // namespace
+}
 
 PageMedia::PageMedia(TabModel *tabs, QObject *parent)
     : PageMedia(tabs, DefaultQueryDelay, parent)
@@ -124,7 +119,6 @@ PageMedia::PageMedia(TabModel *tabs, int queryDelay, QObject *parent)
     m_queryTimer.setSingleShot(true);
     m_queryTimer.setInterval(queryDelay);
     connect(&m_queryTimer, &QTimer::timeout, this, [this]() { request(0, Command::Query); });
-    // Pause while still on screen: page told it's hidden may pause itself for good.
     connect(m_tabs, &TabModel::activeTabLeaving, this, [this](int tabId) {
         if (m_tabs->mediaState(tabId) == TabModel::MediaPlaying) {
             m_held.insert(tabId);
@@ -174,7 +168,6 @@ void PageMedia::answer(int tabId, Command command, const QVariant &answer)
     if (command == Command::Pause || m_tabs->mediaState(tabId) != TabModel::MediaPlaying) {
         return;
     }
-    // Front tab pauses others, and any behind that starts meanwhile.
     const int front = m_tabs->activeTabId();
     if (tabId != front) {
         if (m_tabs->mediaState(front) == TabModel::MediaPlaying) {
@@ -206,7 +199,6 @@ void PageMedia::toggleMuted(int tabId)
         return;
     }
     m_tabs->setMuted(tabId, false);
-    // Engine suspends media behind front: front it, play there.
     if (tabId != m_tabs->activeTabId()) {
         m_held.insert(tabId);
         m_tabs->activateTabById(tabId);
@@ -222,7 +214,6 @@ bool PageMedia::isHeard(int tabId) const
 
 void PageMedia::setBackground(bool background)
 {
-    // Not debounced: pictures needed as soon as page shown.
     if (m_background != background) {
         m_background = background;
         request(0, Command::Query);
@@ -241,4 +232,4 @@ void PageMedia::request(int tabId, Command command)
     emit requested(tabId, static_cast<int>(command));
 }
 
-} // namespace Salama
+}

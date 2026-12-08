@@ -10,7 +10,6 @@ ListItem {
     property int kind
     property string origin
     property SitePermissionNames siteNames: SitePermissionNames {}
-    // revision in comma expression forces re-eval on list change.
     readonly property int decision: (SitePermissions.revision,
                                      SitePermissions.decision(kind, origin))
     readonly property bool followsDefault: decision === SitePermissions.Default

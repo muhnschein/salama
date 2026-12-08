@@ -6,7 +6,6 @@ import Sailfish.Silica 1.0
 Row {
     id: progress
 
-    // current is 0-based.
     property int count
     property int current
 

@@ -33,10 +33,8 @@ public:
     SitePermissionSettings *sitePermissions();
 
 private:
-    // First: sections borrow it.
     QSettings m_file;
     Settings m_general;
-    // Before m_search, which borrows it.
     SearchEngines m_searchEngines;
     SearchSettings m_search;
     ReaderSettings m_reader;
@@ -47,4 +45,4 @@ private:
     SitePermissionSettings m_sitePermissions;
 };
 
-} // namespace Salama
+}

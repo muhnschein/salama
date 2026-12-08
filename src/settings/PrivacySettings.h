@@ -20,12 +20,10 @@ class PrivacySettings : public SettingsSection
     Q_PROPERTY(bool globalPrivacyControl READ globalPrivacyControl WRITE setGlobalPrivacyControl
                    NOTIFY globalPrivacyControlChanged)
     Q_PROPERTY(bool javascript READ javascript WRITE setJavascript NOTIFY javascriptChanged)
-    // Off still tries HTTPS first.
     Q_PROPERTY(bool httpsOnly READ httpsOnly WRITE setHttpsOnly NOTIFY httpsOnlyChanged)
 
 public:
-    // Stored: values are file format.
-    enum TrackingProtection // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum TrackingProtection // NOSONAR(cpp:S3642)
     {
         TrackingProtectionOff = 0,
         TrackingProtectionStandard = 1,
@@ -33,10 +31,8 @@ public:
     };
     Q_ENUM(TrackingProtection)
 
-    // Migrates old Do not track value to GPC.
     explicit PrivacySettings(QSettings &file, QObject *parent = nullptr);
 
-    // Out of range -> default.
     int trackingProtection() const;
     void setTrackingProtection(int level);
 
@@ -66,4 +62,4 @@ signals:
     void httpsOnlyChanged();
 };
 
-} // namespace Salama
+}

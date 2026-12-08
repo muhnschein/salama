@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Off for site = "trackingprotection" Allow permission on origin (Firefox's own exemption);
-// page reloaded so engine applies it.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -12,7 +9,6 @@ Column {
 
     property string origin
     property Item view
-    // From QMozSecurity, if present.
     property bool blockedTrackers: false
     property SitePermissionNames siteNames: SitePermissionNames {}
     readonly property bool offInSettings:
@@ -28,7 +24,6 @@ Column {
 
     TextSwitch {
         objectName: "siteTrackingSwitch"
-        // State follows permission via model, not tap.
         automaticCheck: false
         enabled: !tracking.offInSettings
         checked: tracking.isOn

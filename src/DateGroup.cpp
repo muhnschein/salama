@@ -15,7 +15,6 @@ DateGroup::Group DateGroup::of(const QDate &day, const QDate &today)
     if (daysAgo == 1) {
         return Yesterday;
     }
-    // Today counts toward 7 and 30.
     if (daysAgo < 7) {
         return LastSevenDays;
     }
@@ -30,4 +29,4 @@ DateGroup::Group DateGroup::of(qint64 time)
     return of(QDateTime::fromMSecsSinceEpoch(time).date(), QDate::currentDate());
 }
 
-} // namespace Salama
+}

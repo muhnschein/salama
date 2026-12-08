@@ -21,7 +21,6 @@ Page {
         anchors.fill: parent
         contentHeight: column.height
 
-        // Falls back to first built-in if engine in use removed. Only shown when something to remove.
         PullDownMenu {
             objectName: "searchSettingsPulley"
             visible: SearchEngines.addedCount > 0 || SearchEngines.foundEngines.length > 0
@@ -98,7 +97,6 @@ Page {
                 }
             }
 
-            // Omnibar row sources; off lists and counts nothing.
             SectionHeader {
                 text: qsTr("Address bar suggestions")
             }

@@ -43,7 +43,6 @@ QString article(const QJsonObject &fields)
     return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
-// Url engine reports for HTML-loaded doc (qtmozembed QuickMozView::loadText).
 QUrl loaded(const QString &html)
 {
     return QUrl(QStringLiteral("data:text/html;charset=utf-8,") +
@@ -75,7 +74,7 @@ QVariantMap lightAmbience()
     return ambience;
 }
 
-} // namespace
+}
 
 class tst_reader : public QObject
 {
@@ -126,7 +125,6 @@ void tst_reader::cleanup()
     m_dir.reset();
 }
 
-// Page runs Mozilla's Readability whole: third_party/ files = what scripts carry.
 void tst_reader::scriptsAreMozillasReadability()
 {
     const QString readability = thirdParty(QStringLiteral("Readability.js"));
@@ -136,7 +134,6 @@ void tst_reader::scriptsAreMozillasReadability()
 
     QVERIFY(m_reader->articleScript().contains(readability));
     QVERIFY(m_reader->readerableScript().contains(readerable));
-    // Page's own global `module` must not get Readability exports.
     QVERIFY(m_reader->articleScript().startsWith(QLatin1String("var module;\n")));
     QVERIFY(m_reader->readerableScript().startsWith(QLatin1String("var module;\n")));
     QVERIFY(m_reader->articleScript().contains(QLatin1String("return JSON.stringify(")));
@@ -144,9 +141,6 @@ void tst_reader::scriptsAreMozillasReadability()
     QVERIFY(m_reader->articleScript().contains(QLatin1String("\"wp-caption-text\"")));
 }
 
-// Salama's wrapper compiles as runJavaScript function body. Readability itself uses Gecko-only
-// syntax host QJSEngine lacks (optional catch binding, `??`), so stripped first (Mozilla
-// tests it). Rest compiled with stand-ins for callees.
 void tst_reader::scriptsParse()
 {
     const QString readability = thirdParty(QStringLiteral("Readability.js"));
@@ -248,7 +242,6 @@ void tst_reader::colors()
     QVERIFY(css.contains(QStringLiteral("--main-foreground: rgb(91, 70, 54);")));
     QVERIFY(css.contains(QStringLiteral("--primary-color: rgb(0, 221, 255);")));
 
-    // Firefox sizes: 10 + 2 per step.
     QCOMPARE(Reader::fontSizeFor(ReaderSettings::TextSizeMin), 12);
     QCOMPARE(Reader::fontSizeFor(ReaderSettings::TextSizeDefault), 20);
     QCOMPARE(Reader::fontSizeFor(ReaderSettings::TextSizeMax), 28);
@@ -275,7 +268,6 @@ void tst_reader::ambienceLook()
     QVERIFY(dark.contains(QLatin1String("body.ambience {")));
     QVERIFY(dark.contains(QLatin1String("color: var(--ambience-highlight);")));
 
-    // Halfway dimmer highlight -> overlay: darker on dark, lighter on light.
     QCOMPARE(Reader::ambienceBackground(darkAmbience()), QColor(37, 18, 4));
     QCOMPARE(Reader::ambienceBackground(lightAmbience()), QColor(253, 242, 228));
     const QString light = m_reader->page(article({}), url, QString(), QString(), lightAmbience());
@@ -468,13 +460,11 @@ void tst_reader::readingTime_data()
     QTest::addColumn<QString>("expected");
 
     QTest::newRow("empty") << 0 << "en" << QString();
-    // English, 987 ± 118 chars/min.
     QTest::newRow("a minute") << 869 << "en" << "1 minute(s)";
     QTest::newRow("a range") << 5000 << "en" << "5–6 minute(s)";
     QTest::newRow("a region's variant") << 5000 << "en-US" << "5–6 minute(s)";
     QTest::newRow("unknown language") << 5000 << "xx" << "5–6 minute(s)";
     QTest::newRow("no language") << 5000 << "" << "5–6 minute(s)";
-    // Finnish 1078 ± 121; Chinese 255 ± 29.
     QTest::newRow("finnish") << 12000 << "fi" << "11–13 minute(s)";
     QTest::newRow("chinese") << 5000 << "zh_CN" << "18–23 minute(s)";
     QTest::newRow("hours") << 130350 << "en" << "2–3 hour(s)";

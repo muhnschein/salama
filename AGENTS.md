@@ -25,7 +25,7 @@ In this order; later step only once earlier ones hold:
 
 PR opens as draft on first push. Mark ready for review only once steps 1–7 hold and their evidence is posted (visual: project thread; text: PR body).
 
-No phone run when change can't show on phone: docs, comments, CI, build scripts (RPM contents unchanged), tests only. Steps 6–7 skipped; PR says why.
+No phone run when change can't show on phone: docs, CI, build scripts (RPM contents unchanged), tests only. Steps 6–7 skipped; PR says why.
 
 Feature reachable from several places (page menu, tab view, long-press sheet, cover, settings, share sheet) → all of them.
 
@@ -73,7 +73,11 @@ Every added or changed test, before push:
 ## Comments and docs
 
 - Caveman-full = drop articles, filler, pleasantries, hedging. Fragments OK, short words. Identifiers, paths, code, errors exact. E.g. "Host Qt 5.15 accepts what 5.6 rejects: static QML tests catch it."
-- Code comments, `SCOPE.md`, `docs/*.md`, this file: caveman-full. Comments say why, not what (SCOPE.md §6).
+- No code comments. None: no why, no issue reference, no TODO, no doc comment, no commented-out code; in C++, QML, JS, shell, Python, CMake, Makefile, YAML, spec, desktop, properties, qrc. Names and tests say what code does. `make check` runs `ci/no_comments.py`.
+- No workarounds for this rule, no write-ups of code workarounds: no comment archive, no notes or doc file standing in for comments, no comment text hidden in strings or names. Only an absolutely critical fact (code breaks or regresses without it) gets written down: project memory, one short sentence each, nothing more.
+- Branch from before the ban (lint red after merging `main`): `python3 ci/no_comments.py --fix`, then `make fmt-apply`.
+- Kept, because a tool reads them: shebang; SPDX line 1 (line 2 after shebang); copyright lines right below it (own and upstream notices, MPL-2.0 §3.4); `//:` lupdate translator comment; `// NOSONAR` or `// NOSONAR(rule)`, nothing after; `# shellcheck disable=…` / `source=…`, nothing after. Not checked: `third_party/`, `src/reader/reader.css` (Firefox's, notices kept), Markdown, data files (`ci/harbour/*.conf`, `ci/sdk-images`).
+- `SCOPE.md`, `docs/*.md`, this file: caveman-full. What is true now and why; keep constraints. No changelog, bug report, history, story (git's job). Existing prose: rewrite what you touch, not more.
 - `README.md`, release notes, forum posts: plain prose for users, as short and to the point as possible.
 - User-visible change → entry in `docs/CHANGELOG.md` under `## [Unreleased]` (Added / Changed / Fixed / Removed), worded like entries already there, same PR.
 - Doc whose subject changed → update it in same PR (SCOPE.md §7).

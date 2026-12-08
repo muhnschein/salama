@@ -49,8 +49,6 @@ QStringList urls(const SiteListModel &model)
     return list;
 }
 
-// Built-in engines + current one over own settings file; start page uses it to tell results
-// from sites.
 struct Engines
 {
     explicit Engines(const QString &directory)
@@ -72,7 +70,7 @@ void visit(HistoryModel &history, const QString &url, int times)
     }
 }
 
-} // namespace
+}
 
 void tst_startpage::siteList()
 {
@@ -135,7 +133,6 @@ void tst_startpage::siteOf()
     QCOMPARE(StartPage::siteOf(url), site);
 }
 
-// Most visited first, one page per site (most visited); ties: last visited first.
 void tst_startpage::topSitesAreOnePerSite()
 {
     QTemporaryDir dir;
@@ -188,8 +185,6 @@ void tst_startpage::searchesAreNotVisits()
     QCOMPARE(urls(*start.recentPages()), QStringList{QStringLiteral("https://a.example/")});
 }
 
-// Engine added while browsing counts like built-in: its results were site visits before add,
-// not after.
 void tst_startpage::addedEnginesAreSearchesToo()
 {
     QTemporaryDir dir;
@@ -254,7 +249,6 @@ void tst_startpage::bookmarksInTheirOrder()
     QCOMPARE(urls(marked), QStringList{QStringLiteral("https://a.example/")});
 }
 
-// Two tile rows, few list rows: start page not history or bookmarks.
 void tst_startpage::listsAreShort()
 {
     QTemporaryDir dir;

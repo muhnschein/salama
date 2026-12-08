@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Content:ContextMenu on link/image -> link sheet. Text presses left to platform selection.
 import QtQuick 2.6
 import harbour.salama 1.0
 
@@ -12,8 +10,6 @@ QtObject {
 
     signal requested(var target)
 
-    // Connections claims all handlers for its target, so held, not this object. Platform
-    // WebView already listens for message (import/webview/WebView.qml).
     property Connections page: Connections {
         target: link.view
         onRecvAsyncMessage: {
@@ -26,7 +22,6 @@ QtObject {
         }
     }
 
-    // Blank stand-in replaces platform menu.
     Component.onCompleted: {
         if (view.popupProvider) {
             view.popupProvider.contextMenu = {

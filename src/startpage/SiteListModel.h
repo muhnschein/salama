@@ -48,7 +48,6 @@ public:
 
     int count() const;
     const QList<Site> &sites() const;
-    // No reset if unchanged: refreshed on every change.
     void setSites(const QList<Site> &sites);
 
 signals:
@@ -58,4 +57,4 @@ private:
     QList<Site> m_sites;
 };
 
-} // namespace Salama
+}

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// No choices -> tap navigates instead of opening menu.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -13,7 +11,6 @@ ListItem {
     property string value
     property string description
     property var choices: []
-    // False: one setting for every site, menu offers no exceptions.
     property bool showsExceptions: true
 
     signal chosen(int index)

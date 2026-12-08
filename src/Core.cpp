@@ -45,14 +45,12 @@ Core::Core(const QString &dataDirectory, const QString &configFilePath,
         connect(source, &QAbstractItemModel::rowsMoved, &m_startPage, &StartPage::sourceChanged);
         connect(source, &QAbstractItemModel::dataChanged, &m_startPage, &StartPage::sourceChanged);
     }
-    // Engine added/removed changes which pages count as searches vs sites.
     connect(m_settings.searchEngines(), &SearchEngines::enginesChanged, &m_startPage,
             &StartPage::sourceChanged);
     connect(&m_tabs, &TabModel::activeTabDataChanged, &m_bookmarks,
             [this]() { m_bookmarks.setActiveUrl(m_tabs.activeUrl()); });
     m_bookmarks.setActiveUrl(m_tabs.activeUrl());
 
-    // Notification permission in two models; each adopts other's decision.
     connect(&m_sitePermissions, &SitePermissions::decided, &m_notificationPermissions,
             [this](int kind, const QString &origin, int decision) {
                 if (kind == SitePermissions::Notifications) {
@@ -66,7 +64,6 @@ Core::Core(const QString &dataDirectory, const QString &configFilePath,
 
     m_tabs.setLiveTabLimit(TabModel::LiveTabLimit);
 
-    // Engine says play state changed, not where: ask pages.
     connect(&m_pageActivity, &PageActivity::playStateChanged, &m_pageMedia, &PageMedia::refresh);
     connect(&m_pageActivity, &PageActivity::backgroundChanged, &m_pageMedia,
             [this]() { m_pageMedia.setBackground(m_pageActivity.background()); });
@@ -214,4 +211,4 @@ WebNotifications *Core::webNotifications()
     return &m_webNotifications;
 }
 
-} // namespace Salama
+}

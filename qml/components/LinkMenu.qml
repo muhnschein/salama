@@ -8,7 +8,6 @@ import harbour.salama 1.0
 DockedPanel {
     id: menu
 
-    // EngineMessages.linkTarget() map, all keys.
     property var target: ({
                               "link": "",
                               "kind": "",
@@ -19,7 +18,6 @@ DockedPanel {
                               "address": ""
                           })
     property Item view: null
-    // Only browsing page can make preview view.
     property Component previewView
     property real topInset: 0
 
@@ -28,7 +26,6 @@ DockedPanel {
     readonly property bool forApp: target.kind === "app"
     readonly property bool hasImage: target.image.length > 0
 
-    // Not while front page plays: page hidden during preview and engine pauses hidden media.
     readonly property bool previewOffered: opensPage && !hasImage
                                            && TabModel.activeMediaState !== TabModel.MediaPlaying
     readonly property bool previewWanted: open && previewOffered && Settings.linkPreview
@@ -134,7 +131,6 @@ DockedPanel {
         return qsTr("Image link copied")
     }
 
-    // Page hidden while preview draws. Result dropped if page changed meanwhile.
     function takeStill() {
         var page = view
         page.grabToImage(function (result) {
@@ -187,7 +183,6 @@ DockedPanel {
         mimeType: "text/x-url"
     }
 
-    // Head: link's name and preview, to middle of gap before actions.
     SheetBackground {
         anchors.fill: parent
         headHeight: headGap.y + headGap.height / 2
@@ -201,7 +196,6 @@ DockedPanel {
         verticalOffset: -Theme.itemSizeLarge
     }
 
-    // Darker behind picture, so eye goes to picture.
     SheetShade {
         objectName: "linkMenuDim"
         edgeOf: menu

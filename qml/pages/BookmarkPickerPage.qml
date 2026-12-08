@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Picks bookmark for caller (CoverSettingsPage.qml); backing out picks nothing.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -15,8 +14,6 @@ Page {
     objectName: "bookmarkPickerPage"
     allowedOrientations: Orientation.Portrait
 
-    // Field above list, not its header: each keystroke replaces model, list then focuses its
-    // new current item (field loses keyboard) and scrolls content under field.
     Column {
         id: heading
 
@@ -51,9 +48,7 @@ Page {
             right: parent.right
             bottom: parent.bottom
         }
-        // Rows otherwise draw over field when scrolled.
         clip: true
-        // Maps so row reads modelData. Revision read -> re-query on bookmark change.
         model: (BookmarkModel.revision, BookmarkModel.matching(pickerPage.query))
 
         delegate: ListItem {

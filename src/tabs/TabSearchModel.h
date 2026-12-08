@@ -14,8 +14,6 @@ namespace Salama {
 
 class TabModel;
 
-// Open tabs holding every word, in strip then grid order. Same SearchWords as address bar.
-// Full rebuild on tab/group change: short list.
 class TabSearchModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -59,7 +57,6 @@ private:
 
     QList<Row> rowsForTerm() const;
     void rebuild();
-    // Incremental, no reset.
     void refine();
     bool matches(int tabIndex) const;
 
@@ -69,4 +66,4 @@ private:
     QList<Row> m_rows;
 };
 
-} // namespace Salama
+}

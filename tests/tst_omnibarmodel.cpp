@@ -149,13 +149,11 @@ void downloadMessage(DownloadModel &model, int engineId, const QVariantMap &extr
     model.observe(model.topic(), message);
 }
 
-// Requested rebuild runs on next event loop pass.
 void settle()
 {
     QTest::qWait(10);
 }
 
-// Oracle: ranking as it was before caching and partial sort (full parse, two stable sorts).
 namespace Before {
 
 using Salama::SearchWords;
@@ -371,7 +369,7 @@ QList<OmnibarRow> pageRows(Sources &sources, const QString &query, int room)
     return rows;
 }
 
-} // namespace Before
+}
 
 QString kindName(OmnibarKind kind)
 {
@@ -399,7 +397,6 @@ QString described(const QString &kind, int tabId, const QVariantList &fields)
     return parts.join(QLatin1Char('|'));
 }
 
-// Page rows, every field; downloads left out.
 QStringList pageFields(const OmnibarModel &model)
 {
     using Role = OmnibarModel::Role;
@@ -432,13 +429,12 @@ QStringList pageFields(const QList<OmnibarRow> &rows)
     return out;
 }
 
-} // namespace
+}
 
 void tst_omnibarmodel::roles()
 {
     Sources sources;
     const QHash<int, QByteArray> names = sources.omnibar.roleNames();
-    // QML binds by name: none may move.
     const QList<QByteArray> expected{
         "kind",       "title",          "url",      "host",      "markedTitle",   "markedHost",
         "favicon",    "tabId",          "groupId",  "groupName", "groupTabCount", "bookmarked",
@@ -498,8 +494,6 @@ void tst_omnibarmodel::nothingTyped()
     QCOMPARE(resultsSpy.count(), 2);
 }
 
-// Every word across fields, all sources; any missing = no match. Host prefix of first word
-// first, then frecency: bookmark (2x page weight) before tab.
 void tst_omnibarmodel::everyWordAcrossFields()
 {
     Sources sources;
@@ -682,8 +676,6 @@ void tst_omnibarmodel::activeTabNotListed()
     QCOMPARE(omnibar.count(), 1);
 }
 
-// Rank: host prefix of first word, then title/url word prefix, then rest; within each
-// frecency; ties keep source order.
 void tst_omnibarmodel::rankedByMatch()
 {
     Sources sources;
@@ -708,7 +700,6 @@ void tst_omnibarmodel::rankedByMatch()
                        QStringLiteral("Often"), 50, Day));
     QVERIFY(addHistory(sources.storage, QStringLiteral("https://news.seldom.example/"),
                        QStringLiteral("Seldom"), 1, 100 * Day));
-    // Raw rows bypass model; omnibar keeps table read: say what model's writes say.
     emit sources.history.entriesChanged();
     omnibar.setQuery(QStringLiteral("news example"));
     const QStringList found = rows(omnibar);
@@ -719,12 +710,10 @@ void tst_omnibarmodel::rankedByMatch()
             found.indexOf(QStringLiteral("bookmark: Evening")));
 }
 
-// Firefox: score = day it decays to 1. Doubling = one half-life later; one day older = one less.
 void tst_omnibarmodel::frecencyWeights()
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     const qint64 today = now / Day;
-    // 50 -> 1 in 30 * log2(50) days = 169.x.
     QCOMPARE(OmnibarModel::frecency(1, false, now, now), today + 169);
     QCOMPARE(OmnibarModel::frecency(2, false, now, now), today + 199);
     QCOMPARE(OmnibarModel::frecency(1, true, now, now), today + 199);
@@ -740,18 +729,18 @@ void tst_omnibarmodel::rankedByFrecency()
 {
     Sources sources;
     const Storage &storage = sources.storage;
-    QVERIFY(addHistory(storage, QStringLiteral("https://h1.test/"), QStringLiteral("Page 1"), 1,
-                       Day)); // 168
+    QVERIFY(
+        addHistory(storage, QStringLiteral("https://h1.test/"), QStringLiteral("Page 1"), 1, Day));
     QVERIFY(addHistory(storage, QStringLiteral("https://h2.test/"), QStringLiteral("Page 2"), 2,
-                       10 * Day)); // 189
+                       10 * Day));
     QVERIFY(addHistory(storage, QStringLiteral("https://h3.test/"), QStringLiteral("Page 3"), 3,
-                       20 * Day)); // 196
+                       20 * Day));
     QVERIFY(addHistory(storage, QStringLiteral("https://h4.test/"), QStringLiteral("Page 4"), 10,
-                       200 * Day)); // 68
+                       200 * Day));
     QVERIFY(addHistory(storage, QStringLiteral("https://h5.test/"), QStringLiteral("Page 5"), 4,
-                       60 * Day)); // 169
+                       60 * Day));
     QVERIFY(addHistory(storage, QStringLiteral("https://h6.test/"), QStringLiteral("Page 6"), 1,
-                       2 * Day)); // 167
+                       2 * Day));
 
     sources.omnibar.setQuery(QStringLiteral("page"));
     QCOMPARE(rows(sources.omnibar), (QStringList{
@@ -806,8 +795,6 @@ void tst_omnibarmodel::capped()
     QCOMPARE(rows(omnibar).last(), QStringLiteral("download: cap-1.pdf"));
 }
 
-// One row per page, any sources: tab before bookmark before history. Visits and
-// bookmarked status count whichever row shows.
 void tst_omnibarmodel::onePageOneRow()
 {
     Sources sources;
@@ -845,7 +832,6 @@ void tst_omnibarmodel::onePageOneRow()
     QVERIFY(role(omnibar, 0, roleId(OmnibarModel::Role::Bookmarked)).toBool());
 }
 
-// Learnt choices for typed text first, even without word match; max three, likeliest first.
 void tst_omnibarmodel::learntFirst()
 {
     Sources sources;
@@ -867,7 +853,6 @@ void tst_omnibarmodel::learntFirst()
     omnibar.setQuery(QStringLiteral("ghx"));
     QCOMPARE(omnibar.count(), 0);
 
-    // Exact typed counts 2x prefix: "gi" once for Ghost beats "git" twice for GitHub.
     omnibar.learn(QStringLiteral("git"), QStringLiteral("https://github.com/"));
     omnibar.learn(QStringLiteral("git"), QStringLiteral("https://github.com/"));
     omnibar.learn(QStringLiteral("gi"), QStringLiteral("https://ghost.example/"));
@@ -1142,7 +1127,6 @@ void tst_omnibarmodel::quietWhileNothingIsAsked()
     QCOMPARE(resultsSpy.count(), 0);
     QCOMPARE(omnibar.count(), 0);
 
-    // Query cleared while rebuild pending: pending one no-ops.
     omnibar.setQuery(QStringLiteral("quiet"));
     QCOMPARE(omnibar.count(), 2);
     sources.bookmarks.add(QStringLiteral("https://quiet-too.example/"), QStringLiteral("Q2"));
@@ -1154,8 +1138,6 @@ void tst_omnibarmodel::quietWhileNothingIsAsked()
     QCOMPARE(omnibar.count(), 0);
 }
 
-// Rebuilt same rows change in place, never reset: progress or favicon update must not
-// destroy row under finger.
 void tst_omnibarmodel::changesInPlace()
 {
     Sources sources;
@@ -1208,7 +1190,6 @@ void tst_omnibarmodel::changesInPlace()
     QCOMPARE(resultsSpy.count(), 1);
 }
 
-// History moves and inserts rows on visit, no reset: open pane follows both.
 void tst_omnibarmodel::openPaneSeesVisits()
 {
     Sources sources;
@@ -1226,8 +1207,6 @@ void tst_omnibarmodel::openPaneSeesVisits()
     QTRY_COMPARE(countOfKind(omnibar, QStringLiteral("history")), 3);
 }
 
-// Keystrokes with history unchanged read table once: row written behind model's back stays
-// unseen until model says history changed.
 void tst_omnibarmodel::typingReadsHistoryOnce()
 {
     Sources sources;
@@ -1252,7 +1231,6 @@ void tst_omnibarmodel::typingReadsHistoryOnce()
                                              QStringLiteral("history: Page three")}));
 }
 
-// Bookmarked mark and site icons come from kept bookmark parse: bookmark change renews it.
 void tst_omnibarmodel::bookmarksRenewCache()
 {
     Sources sources;
@@ -1271,8 +1249,6 @@ void tst_omnibarmodel::bookmarksRenewCache()
              QStringLiteral("mark.ico"));
 }
 
-// Cached hosts and partial sort give rows, order and fields of full parse and two stable sorts:
-// mixed sources, shared pages, learnt inputs past MaxLearnt, many frecency ties.
 void tst_omnibarmodel::sameAsFullSort()
 {
     Sources sources;
@@ -1343,7 +1319,6 @@ void tst_omnibarmodel::sameAsFullSort()
     }
     history.recordInput(QStringLiteral("he"), historyUrl(8));
     history.recordInput(QStringLiteral("zz"), QStringLiteral("https://mark2.example/"));
-    // Learnt past cap, same match and frecency: more learnt, later in source, still first.
     for (int i = 0; i < 5; ++i) {
         const QString url = QStringLiteral("https://lt%1.example/").arg(i);
         QVERIFY(addHistory(sources.storage, url, QString(), 1, Day));
@@ -1351,11 +1326,9 @@ void tst_omnibarmodel::sameAsFullSort()
             history.recordInput(QStringLiteral("lt"), url);
         }
     }
-    // Learnt alike: higher frecency, later in source, first.
     QVERIFY(
         addHistory(sources.storage, QStringLiteral("https://lu1.example/"), QString(), 10, Day));
     QVERIFY(addHistory(sources.storage, QStringLiteral("https://lu0.example/"), QString(), 1, 0));
-    // Same use time: equal rank, no decay gap.
     const qint64 used = QDateTime::currentMSecsSinceEpoch() - Day;
     for (const QString &url :
          {QStringLiteral("https://lu0.example/"), QStringLiteral("https://lu1.example/")}) {

@@ -22,8 +22,6 @@ namespace {
 const QString Chat = QStringLiteral("https://chat.example");
 const QString Page = QStringLiteral("p1");
 
-// embedlite-components ContentPermissionManager.js "embed:perms:all" via qtmozembed: list
-// of maps, every number double.
 QVariantMap permission(const QString &type, const QString &uri, int capability, int expireType = 0)
 {
     return {
@@ -123,8 +121,6 @@ QString pngDataUrl(int width, int height)
     return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
 }
 
-// Minimal DOM for page script in JS engine, timers run by hand. `permission` = Gecko's;
-// trusted event = touch; `images` loaded/failed by test; `posted` = sent to frame script.
 const char *const FakePage = R"(
 var permission = 'default', posted = [], timers = [], images = [], drawn = [], errors = [];
 var tainted = false;
@@ -188,8 +184,6 @@ function reply(script) { return new Function(script)(); }
 function last() { return posted[posted.length - 1]; }
 )";
 
-// Frame script world: message manager addEventListener/sendAsyncMessage, content window.
-// `fire` dispatches to listener.
 const char *const FakeFrame = R"(
 var listeners = {}, sent = [];
 function addEventListener(type, listener, capture, untrusted) {
@@ -208,7 +202,7 @@ Object.defineProperty(content.Notification, 'permission', {
 function fire(type, target, detail) { listeners[type].listener({ target: target, detail: detail }); }
 )";
 
-} // namespace
+}
 
 class tst_webnotifications : public QObject
 {
@@ -258,7 +252,6 @@ void tst_webnotifications::origins()
              QStringLiteral("https://chat.example:8443"));
     QCOMPARE(NotificationPermissions::originOf(QStringLiteral("https://[::1]:8080/")),
              QStringLiteral("https://[::1]:8080"));
-    // Host in ASCII as Gecko principals; shown to reader decoded.
     const QString ace = NotificationPermissions::originOf(QStringLiteral("https://ääkkönen.fi/"));
     QCOMPARE(ace, QStringLiteral("https://xn--kknen-fraa0m.fi"));
     QCOMPARE(NotificationPermissions::hostOf(ace), QStringLiteral("ääkkönen.fi"));
@@ -318,7 +311,6 @@ void tst_webnotifications::permissionList()
     QVERIFY(!permissions.isAllowed(QStringLiteral("https://other.example/")));
     QVERIFY(!permissions.isAllowed(QStringLiteral("data:text/html,x")));
 
-    // String form too: qtmozembed passes unparsed data so.
     permissions.observe(QStringLiteral("embed:perms:all"),
                         QStringLiteral("[{\"type\":\"desktop-notification\","
                                        "\"uri\":\"https://chat.example\",\"capability\":2,"
@@ -461,7 +453,6 @@ void tst_webnotifications::strings()
     QCOMPARE(QUrl::fromPercentEncoding(url.mid(url.indexOf(QLatin1Char(',')) + 1).toLatin1()),
              notifications.relayScript());
     QVERIFY(notifications.relayScript().contains(QLatin1String("\"salama:notification\"")));
-    // Page script = function body, like every engine script.
     const QString page = notifications.pageScript();
     QVERIFY(page.contains(QLatin1String("return true;")));
     QVERIFY(page.contains(QLatin1String("var ICON = 256, WAIT = 3000, ACTIVATION = 5000;")));
@@ -866,7 +857,6 @@ void tst_webnotifications::popupOpening()
     QCoreApplication::processEvents();
     QCOMPARE(engine.count(), 0);
 
-    // Withdrawn after platform answered (it answers as this returns).
     notifications.popupOpening(QStringLiteral("https://chat.example/room"),
                                QStringLiteral("embed:permissions"), refused);
     QCOMPARE(engine.count(), 0);
@@ -886,7 +876,6 @@ void tst_webnotifications::relayScript()
     QVERIFY2(!loaded.isError(), qPrintable(loaded.toString()));
     const auto js = [&engine](const QString &code) { return engine.evaluate(code); };
 
-    // Capture phase: catches page-dispatched events.
     QVERIFY(js(QStringLiteral("listeners['salama-notification'].capture")).toBool());
     QVERIFY(js(QStringLiteral("listeners['salama-notification'].untrusted")).toBool());
 
@@ -971,11 +960,9 @@ void tst_webnotifications::pageScriptPermission()
     QCOMPARE(js(QStringLiteral("called.join()")).toString(), QStringLiteral("denied"));
     js(QStringLiteral("permission = 'default'; results = []; called = []"));
 
-    // Only during touch handling: else not asked, nothing decided.
     js(QStringLiteral("ask()"));
     QTRY_COMPARE(js(QStringLiteral("results.join()")).toString(), QStringLiteral("default"));
     QCOMPARE(js(QStringLiteral("posted.length")).toInt(), 0);
-    // Synthetic (untrusted) touch doesn't count.
     js(QStringLiteral("window.dispatchEvent(new Event('touchend'));"
                       "results = []; ask()"));
     QTRY_COMPARE(js(QStringLiteral("results.join()")).toString(), QStringLiteral("default"));
@@ -1032,7 +1019,6 @@ void tst_webnotifications::pageScriptRefusal()
     QTRY_COMPARE(other.evaluate(QStringLiteral("results.join()")).toString(),
                  QStringLiteral("denied,denied"));
     QCOMPARE(other.evaluate(QStringLiteral("posted.length")).toInt(), 1);
-    // Throwing callback = page error, not promise rejection.
     other.evaluate(QStringLiteral("permission = 'granted';"
                                   "N.requestPermission(function () { throw new Error('page'); })"
                                   "  .then(function (p) { results.push(p); });"));
@@ -1205,7 +1191,6 @@ void tst_webnotifications::pageScriptIcons()
              QStringLiteral("https://chat.example/b.png"));
     QCOMPARE(js(QStringLiteral("drawn.join()")).toString(), QStringLiteral("32x16,256x256"));
 
-    // Load fails, draw refused (cross-site, not allowed), or timeout: shown without icon.
     js(QStringLiteral("timers = []; posted = [];"
                       "new N('d', { icon: 'd.png' }); images[3].onerror();"
                       "tainted = true; new N('e', { icon: 'e.png' });"

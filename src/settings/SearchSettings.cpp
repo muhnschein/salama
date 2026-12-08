@@ -31,7 +31,7 @@ bool isLocalHost(const QString &host)
     return host == QLatin1String("localhost") || !QHostAddress(host).isNull();
 }
 
-} // namespace
+}
 
 SearchSettings::SearchSettings(QSettings &file, SearchEngines &engines, QObject *parent)
     : SettingsSection(file, parent)
@@ -81,7 +81,6 @@ void SearchSettings::chooseAdded(const QString &key)
     }
 }
 
-// Write fallback explicitly: file never names missing engine.
 void SearchSettings::enginesWereChanged()
 {
     const QString chosen = value(SearchEngineKey).toString();
@@ -144,7 +143,6 @@ QString SearchSettings::searchUrl(const QString &query) const
     return OpenSearch::fill(m_engines.templateAt(engineIndex()), query);
 }
 
-// No registrable-domain reduction: needs public suffix list, goes stale.
 QString SearchSettings::displayAddress(const QString &url)
 {
     const QUrl parsed(url, QUrl::TolerantMode);
@@ -159,7 +157,6 @@ QString SearchSettings::addressFor(const QString &text)
         return typed.toString();
     }
 
-    // "host", "host/path", "host:port" sans scheme; space = search.
     static const QRegularExpression hostLike(
         QStringLiteral("^[^\\s/?#:]+(:[0-9]{1,5})?(/[^\\s]*)?$"));
     if (hostLike.match(text).hasMatch()) {
@@ -184,11 +181,10 @@ QString SearchSettings::urlForInput(const QString &input) const
     return address.isEmpty() ? searchUrl(text) : address;
 }
 
-// Same rule as urlForInput(): bar never disagrees with Enter.
 bool SearchSettings::isAddress(const QString &input) const
 {
     const QString text = input.trimmed();
     return !text.isEmpty() && !addressFor(text).isEmpty();
 }
 
-} // namespace Salama
+}

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Outside sheet so sheet's slide doesn't move it.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -11,13 +9,11 @@ Item {
     property bool shown: false
     property real roomTop: 0
     property real roomBottom: 0
-    // ItemGrabResult of front page plus its position; drawn while stillShown.
     property var still: null
     property rect stillRect
     property bool stillShown: false
     property string picture
     property real pictureZ
-    // Drawn picture's top, in parent's coordinates.
     readonly property bool pictureShown: lifted.visible
     readonly property real pictureTop: pictureArea.y + pinchArea.y
 
@@ -39,7 +35,6 @@ Item {
         source: overlay.still !== null ? overlay.still.url : ""
     }
 
-    // Over sheet and its shade, so drawn undimmed. Clipped so pinch zoom stays out of sheet.
     Item {
         id: pictureArea
 
@@ -53,7 +48,6 @@ Item {
         width: parent.width
         height: Math.max(0, overlay.roomBottom - overlay.roomTop)
 
-        // Centred so pinch grows from middle.
         Image {
             id: lifted
 
@@ -68,7 +62,6 @@ Item {
             visible: status === Image.Ready
         }
 
-        // Drawn picture only, not its letterbox.
         PinchArea {
             id: pinchArea
 

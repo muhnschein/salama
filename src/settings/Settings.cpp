@@ -7,14 +7,13 @@ namespace Salama {
 namespace {
 
 const char *const NotchGuardKey = "notchGuard";
-// Legacy bool: on = Forced, off = Disabled.
 const char *const RetiredCutoutGuardKey = "cutoutGuard";
 const char *const FixedToolbarKey = "fixedToolbar";
 const char *const TutorialShownKey = "tutorialShown";
 const char *const WebsiteColorsKey = "websiteColors";
 const char *const LinkPreviewKey = "linkPreview";
 
-} // namespace
+}
 
 Settings::Settings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -101,4 +100,4 @@ qreal Settings::pageZoom(qreal pixelRatio)
     return qRound(pixelRatio * 1.75 / 0.5) * 0.5;
 }
 
-} // namespace Salama
+}

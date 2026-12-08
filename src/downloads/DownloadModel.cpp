@@ -46,7 +46,6 @@ int rowForEngineId(const QList<DownloadModel::Download> &downloads, int engineId
     return -1;
 }
 
-// Returns whether changed.
 bool recountRunning(const QList<DownloadModel::Download> &downloads, int &count, int &progress)
 {
     int running = 0;
@@ -72,7 +71,7 @@ bool resumable(const DownloadModel::Download &download)
            (download.status == DownloadModel::Failed || download.status == DownloadModel::Canceled);
 }
 
-} // namespace
+}
 
 DownloadModel::DownloadModel(const Storage &storage, QString directory, QObject *parent)
     : QAbstractListModel(parent)
@@ -194,7 +193,6 @@ void DownloadModel::observe(const QString &topic, const QVariant &data)
     const QString msg = message.value(QStringLiteral("msg")).toString();
     const int row = rowForEngineId(m_downloads, engineId);
     if (msg == QLatin1String("dl-start")) {
-        // Engine restart of same id keeps id and row: no new start.
         if (row < 0) {
             start(engineId, message);
         } else {
@@ -252,7 +250,6 @@ void DownloadModel::pause(int row)
     if (download.status != Running || download.engineId == 0) {
         return;
     }
-    // Paused only once engine confirms (dl-cancel).
     request({{QStringLiteral("msg"), QStringLiteral("cancelDownload")},
              {QStringLiteral("id"), download.engineId}});
 }
@@ -271,7 +268,6 @@ void DownloadModel::resume(int row)
                  {QStringLiteral("id"), download.engineId}});
         return;
     }
-    // Engine forgot it: refetch; its dl-start makes new row.
     if (download.url.isEmpty()) {
         return;
     }
@@ -284,11 +280,8 @@ void DownloadModel::resume(int row)
 }
 
 namespace {
-
-// FS name limit 255 bytes; room left for number.
 const int FileNameBytes = 240;
 
-// Path tail decoded, never invented; strips only folder/hidden-making chars.
 QString savedFileName(const QUrl &url, const QString &contentType)
 {
     static const QRegularExpression unsafe(QStringLiteral(R"([/\\\x00-\x1f\x7f])"));
@@ -322,7 +315,7 @@ QString savedFileName(const QUrl &url, const QString &contentType)
     return name;
 }
 
-} // namespace
+}
 
 QString DownloadModel::save(const QString &url, const QString &contentType)
 {
@@ -368,7 +361,6 @@ bool DownloadModel::deleteFile(int row)
     }
     const QFileInfo file(download.path);
     if (file.exists()) {
-        // Real path (links, ".." resolved) must be under allowed root.
         const QString root = QFileInfo(QFileInfo(m_directory).absolutePath()).canonicalFilePath();
         const QString real = file.canonicalFilePath();
         if (root.isEmpty() || !real.startsWith(root + QLatin1Char('/'))) {
@@ -465,7 +457,6 @@ QString DownloadModel::formatSize(double bytes)
         value /= 1024;
         ++unit;
     }
-    // "1023 B", never "1,023 B".
     QLocale locale;
     locale.setNumberOptions(QLocale::OmitGroupSeparator);
     const QString number = unit == 0 ? locale.toString(qRound64(value))
@@ -485,7 +476,6 @@ void DownloadModel::start(int engineId, const QVariantMap &message)
     }
     download.url = message.value(QStringLiteral("sourceUrl")).toString();
     download.mimeType = message.value(QStringLiteral("mimeType")).toString();
-    // 0 while unknown.
     const QVariant size = message.value(QStringLiteral("size"));
     download.size = EngineData::isNumber(size) ? std::max<qint64>(0, size.toLongLong()) : 0;
     download.status = Running;
@@ -509,13 +499,11 @@ void DownloadModel::setProgress(int row, const QVariant &percent)
     if (!EngineData::isNumber(percent)) {
         return;
     }
-    // Bound as double before rounding.
     const int progress = qRound(qBound(0.0, percent.toDouble(), 100.0));
     Download &download = m_downloads[row];
     if (download.progress == progress) {
         return;
     }
-    // Not stored: meaningless after restart.
     download.progress = progress;
     changed(row, {roleId(Role::Progress)});
 }
@@ -542,7 +530,6 @@ void DownloadModel::finish(int row, const QString &path)
     }
     store(download);
     changed(row, roles);
-    // Arrival only: later path fix-up is no news.
     if (arrived) {
         emit finished(download.id, download.name);
     }
@@ -564,7 +551,6 @@ void DownloadModel::setStatus(int row, Status status)
 
 void DownloadModel::changed(int row, QVector<int> roles)
 {
-    // Group follows status.
     if (roles.contains(roleId(Role::Status))) {
         roles.append(roleId(Role::DateGroup));
     }
@@ -626,7 +612,6 @@ void DownloadModel::load()
         download.mimeType = query.value(4).toString();
         download.size = query.value(5).toLongLong();
         download.started = query.value(7).toLongLong();
-        // Engine drops all downloads at startup: running ones never finish. Mark failed.
         const int status = query.value(6).toInt();
         if (status == Done || status == Failed || status == Canceled) {
             download.status = static_cast<Status>(status);
@@ -638,8 +623,6 @@ void DownloadModel::load()
         m_downloads.append(download);
         m_nextId = std::max(m_nextId, download.id + 1);
     }
-    // Write after reading: SQLite undefined whether stepping query sees rows changed under it
-    // (sqlite.org/isolation.html).
     for (const Download &download : stale) {
         store(download);
     }
@@ -680,4 +663,4 @@ void DownloadModel::erase(int id) const
     run(query);
 }
 
-} // namespace Salama
+}

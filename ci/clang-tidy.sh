@@ -1,8 +1,4 @@
 #!/bin/bash
-# clang-tidy over all own C++ via host build compile DB. Findings are errors.
-#
-# One clang-tidy per file, TIDY_JOBS at once (default: cores): serial run was ~7 min of
-# CI's ~12. Output per file, printed whole only when that file fails: no interleaving.
 set -euo pipefail
 
 BUILD_DIR=${1:-build}
@@ -23,9 +19,7 @@ mapfile -t SOURCES < <(find src tests -name '*.cpp' | sort)
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
 
-# tidy_one <build dir> <logs dir> <file>: findings to <logs>/<file>.log; clean file leaves
-# <file>.ok instead. File with neither never ran (xargs stopped early): not clean either.
-# shellcheck disable=SC2016 # expanded by inner bash.
+# shellcheck disable=SC2016
 printf '%s\0' "${SOURCES[@]}" |
     xargs -0 -P "$JOBS" -n 1 bash -c '
         out=$2/$(printf %s "$3" | tr / _)

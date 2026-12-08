@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Quadratic ease: linear ramp reads as wash. Gradient stepped in quarters.
 import QtQuick 2.6
 import QtGraphicalEffects 1.0
 
 OpacityMask {
     id: fade
 
-    // px from bottom.
     property real band: 0
-    // Capped at 0.96 so later stops can't meet and go out of order.
     readonly property real from: height > 0 ? Math.min(0.96, Math.max(0, 1 - band / height))
                                             : 0
 

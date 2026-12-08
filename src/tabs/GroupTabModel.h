@@ -9,8 +9,6 @@ namespace Salama {
 
 class TabModel;
 
-// Current group's tabs. Id list, not filter proxy: proxy turns move into layout change,
-// rebuilding every cell incl. one under finger.
 class GroupTabModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -26,10 +24,8 @@ public:
     int count() const;
     Q_INVOKABLE int tabIdAt(int row) const;
     Q_INVOKABLE int rowOf(int tabId) const;
-    // Swaps in TabModel too so order persists.
     Q_INVOKABLE void moveTab(int from, int to);
 
-    // Kept by TabModel.
     void reset(const QList<int> &tabIds);
     void append(int tabId);
     void remove(int tabId);
@@ -44,4 +40,4 @@ private:
     QList<int> m_tabIds;
 };
 
-} // namespace Salama
+}

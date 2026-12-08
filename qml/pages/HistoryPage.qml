@@ -23,12 +23,9 @@ Page {
         pageStack.pop(browser)
     }
 
-    // One flickable owns pulley, so it opens above heading; on list it opened below field.
-    // Doesn't scroll itself: only list moves.
     SilicaFlickable {
         objectName: "historyPulleyHost"
         anchors.fill: parent
-        // Content 0x0 until told; children anchor to content.
         contentWidth: width
         contentHeight: height
 
@@ -45,8 +42,6 @@ Page {
             }
         }
 
-        // Field above list, not its header: each keystroke resets model, list then focuses its
-        // new current item (field loses keyboard) and scrolls content under field.
         Column {
             id: heading
 
@@ -79,7 +74,6 @@ Page {
                 right: parent.right
                 bottom: parent.bottom
             }
-            // Rows otherwise draw over field when scrolled.
             clip: true
             model: HistoryModel
 
@@ -104,6 +98,5 @@ Page {
         }
     }
 
-    // Term is this page's: next visit starts unfiltered, as its field starts empty.
     Component.onDestruction: HistoryModel.searchTerm = ""
 }

@@ -19,7 +19,6 @@ namespace {
 
 const char *const ModuleUri = "harbour.salama";
 
-// Qt 5.6 provider is plain function pointer, no capture: Core kept here.
 Core *&registeredCore()
 {
     static Core *core = nullptr;
@@ -32,147 +31,203 @@ QObject *keepOwnership(QObject *object)
     return object;
 }
 
-QObject *tabModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *tabModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->tabs());
 }
 
-QObject *groupTabModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *groupTabModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->tabs()->groupTabs());
 }
 
-QObject *closedTabModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *closedTabModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->tabs()->closedTabs());
 }
 
-QObject *tabGroupModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *tabGroupModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->tabs()->groupModel());
 }
 
-QObject *tabSearchModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *tabSearchModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->tabSearch());
 }
 
-QObject *historyModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *historyModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->history());
 }
 
-QObject *bookmarkModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *bookmarkModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->bookmarks());
 }
 
-QObject *downloadModelProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *downloadModelProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->downloads());
 }
 
-QObject *settingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *settingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->settings());
 }
 
-QObject *searchEnginesProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *searchEnginesProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->searchEngines());
 }
 
-QObject *searchSettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *searchSettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->searchSettings());
 }
 
-QObject *readerSettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *readerSettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->readerSettings());
 }
 
-QObject *coverSettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *coverSettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->coverSettings());
 }
 
-QObject *privacySettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *privacySettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->privacySettings());
 }
 
-QObject *dohSettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *dohSettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->dohSettings());
 }
 
-QObject *startPageSettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *startPageSettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->startPageSettings());
 }
 
-QObject *sitePermissionSettingsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *sitePermissionSettingsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->sitePermissionSettings());
 }
 
-QObject *sitePermissionsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *sitePermissionsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->sitePermissions());
 }
 
-QObject *omnibarProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *omnibarProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->omnibar());
 }
 
-QObject *engineMessagesProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *engineMessagesProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->engineMessages());
 }
 
-QObject *pageActivityProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *pageActivityProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->pageActivity());
 }
 
-QObject *pageMediaProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *pageMediaProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->pageMedia());
 }
 
-QObject *tabHistoryProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *tabHistoryProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->tabHistory());
 }
 
-QObject *readerProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *readerProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->reader());
 }
 
-QObject *startPageProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *startPageProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->startPage());
 }
 
-QObject *notificationPermissionsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *notificationPermissionsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->notificationPermissions());
 }
 
-QObject *shareReceiverProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *shareReceiverProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->shareReceiver());
 }
 
-QObject *webNotificationsProvider(QQmlEngine * /*engine*/, QJSEngine * /*scriptEngine*/)
+QObject *webNotificationsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->webNotifications());
 }
 
-} // namespace
+}
 
 void registerQmlTypes(Core *core)
 {
@@ -233,4 +288,4 @@ void registerQmlTypes(Core *core)
                                               QStringLiteral("A list of the start page's"));
 }
 
-} // namespace Salama
+}

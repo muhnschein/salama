@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Site permissions: model of engine's list, per-kind exceptions view, defaults, and two
-// notification models kept in sync.
 #include "Core.h"
 #include "engine/EnginePermissions.h"
 #include "notifications/NotificationPermissions.h"
@@ -29,7 +26,6 @@ const QString News = QStringLiteral("https://news.example");
 const QString Chat = QStringLiteral("https://chat.example");
 const QString Maps = QStringLiteral("https://maps.example");
 
-// ContentPermissionManager.js payload via qtmozembed: every number double.
 QVariantMap permission(const QString &type, const QString &uri, int capability, int expireType = 0)
 {
     return {
@@ -50,7 +46,7 @@ QString originAt(const QAbstractItemModel &model, int row)
     return model.data(model.index(row, 0), roleId(SitePermissions::Role::Origin)).toString();
 }
 
-} // namespace
+}
 
 class tst_sitepermissions : public QObject
 {
@@ -152,9 +148,6 @@ void tst_sitepermissions::listIgnoresTheRest()
     permissions.observe(
         Topic,
         QVariantList{
-            // Session-only; platform's own deny; capability neither allow nor deny (cookie "first
-            // party only" 9, prompt 3); other kind; non-site page; tracking protection deny (Gecko
-            // allow list ignores it).
             permission(QStringLiteral("popup"), News, 2, 1),
             permission(QStringLiteral("cookie"), News, 9),
             permission(QStringLiteral("popup"), Chat, 3),
@@ -234,7 +227,6 @@ void tst_sitepermissions::askedBySiteAndKind()
     QCOMPARE(permissions.decision(SitePermissions::Camera, News), int(SitePermissions::Default));
     QCOMPARE(permissions.decision(SitePermissions::Popups, QStringLiteral("data:text/html,x")),
              int(SitePermissions::Default));
-    // Other scheme or port = other site (origin).
     QCOMPARE(permissions.decision(SitePermissions::Popups, QStringLiteral("http://news.example")),
              int(SitePermissions::Default));
     QCOMPARE(
@@ -246,7 +238,6 @@ void tst_sitepermissions::askedBySiteAndKind()
     QCOMPARE(Salama::EnginePermissions::hostOf(News), QStringLiteral("news.example"));
 }
 
-// Every change = engine message as ContentPermissionManager.js reads it; list follows.
 void tst_sitepermissions::settingTellsTheEngine()
 {
     SitePermissions permissions;
@@ -282,7 +273,6 @@ void tst_sitepermissions::settingTellsTheEngine()
     QCOMPARE(changed.count(), 2);
     QCOMPARE(permissions.revision(), 2);
 
-    // Repeat: no row change or changed signal, but engine told again (may have lost it).
     permissions.set(SitePermissions::Popups, News, SitePermissions::Block);
     QCOMPARE(requests.count(), 3);
     QCOMPARE(data.count(), 1);
@@ -309,8 +299,6 @@ void tst_sitepermissions::settingTellsTheEngine()
     QCOMPARE(permissions.rowCount(), 1);
 }
 
-// Platform prompt writes "geolocation", Gecko uses "geo": write both, read either, so
-// whichever engine uses exists.
 void tst_sitepermissions::aLocationHasTwoNames()
 {
     SitePermissions permissions;
@@ -466,8 +454,6 @@ void tst_sitepermissions::exceptionsOfOneKind()
                    permission(QStringLiteral("popup"), News, 1),
                    permission(QStringLiteral("popup"), QStringLiteral("http://news.example"), 1),
                });
-    // Popups only; allowed first by host, then origin for same host (http before https);
-    // then blocked by host.
     QCOMPARE(popups.rowCount(), 5);
     QCOMPARE(counts.count(), 1);
     QCOMPARE(popups.rowCount(), 5);
@@ -531,8 +517,6 @@ void tst_sitepermissions::exceptionsViewRefusesOtherModels()
     QCOMPARE(view.permissions(), static_cast<QObject *>(&again));
 }
 
-// Notifications has own model (WebNotifications asks, notifications page lists) and is
-// also site permission: decision in either reaches other; engine told once.
 void tst_sitepermissions::notificationsAreKeptInStep()
 {
     QTemporaryDir dir;
@@ -656,7 +640,6 @@ void tst_sitepermissions::defaultsPersist()
              int(SitePermissionSettings::CookiesBlockCrossSite));
 }
 
-// Ask each time, any default: engine prompt record, only for kinds pages ask for.
 void tst_sitepermissions::askingEachTime()
 {
     QVERIFY(SitePermissions::canAsk(SitePermissions::Notifications));

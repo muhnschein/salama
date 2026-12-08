@@ -16,12 +16,9 @@
 namespace Salama {
 
 namespace {
-
-// Stored as JSON arrays: names/urls may hold chars INI would break.
 const char *const AddedEnginesKey = "searchEnginesAdded";
 const char *const FoundEnginesKey = "searchEnginesFound";
 const char *const SearchTermsWord = "searchTerms";
-// Built-in keys plain words, so prefix can't collide.
 const char *const AddedKeyPrefix = "added-";
 
 struct BuiltInEngine
@@ -78,8 +75,6 @@ QString jsonOf(const QJsonArray &records)
     return QString::fromUtf8(QJsonDocument(records).toJson(QJsonDocument::Compact));
 }
 
-// Host sans www + path + param, or path prefix/suffix when words in path. False if neither,
-// or would match whole site ("https://example.org/{searchTerms}").
 bool readResults(const QString &urlTemplate, SearchEngines::Results &results)
 {
     QString probed = urlTemplate;
@@ -105,7 +100,7 @@ bool readResults(const QString &urlTemplate, SearchEngines::Results &results)
     return true;
 }
 
-} // namespace
+}
 
 SearchEngines::SearchEngines(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -123,7 +118,6 @@ QString withoutWww(const QString &host)
     return host.startsWith(QLatin1String("www.")) ? host.mid(4) : host;
 }
 
-// User-editable file: invalid records skipped, not trusted.
 void SearchEngines::readStored()
 {
     for (const auto &entry : recordsIn(value(AddedEnginesKey))) {
@@ -274,7 +268,6 @@ QVariantList SearchEngines::foundEngines() const
     return offers;
 }
 
-// Pages re-offer every visit and per link: dedupe.
 bool SearchEngines::offerEngine(const QString &title, const QString &href, const QString &host)
 {
     const QString name = title.trimmed();
@@ -365,7 +358,6 @@ void SearchEngines::enginesWereChanged()
     emit enginesChanged();
 }
 
-// Asked for every history page: parse once per engines change.
 void SearchEngines::rebuildResults()
 {
     m_results.clear();
@@ -377,7 +369,6 @@ void SearchEngines::rebuildResults()
     }
 }
 
-// Match host, path, param; not template prefix: engines add params on redirect, drop www.
 bool SearchEngines::isSearchUrl(const QString &url) const
 {
     const QUrl page(url, QUrl::TolerantMode);
@@ -395,4 +386,4 @@ bool SearchEngines::isSearchUrl(const QString &url) const
     });
 }
 
-} // namespace Salama
+}

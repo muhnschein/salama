@@ -26,7 +26,7 @@ bool run(QSqlQuery &query)
     return true;
 }
 
-} // namespace
+}
 
 StartPage::StartPage(const Storage &storage, const SearchEngines &engines, QObject *parent)
     : QObject(parent)
@@ -76,7 +76,6 @@ void StartPage::sourceChanged()
 void StartPage::refresh()
 {
     m_stale = false;
-    // Ties broken by recency. Tile = site's most-read page.
     m_topSites.setSites(
         readHistory(QStringLiteral("visited_count DESC, date DESC, id DESC"), TopSiteLimit, true));
     m_bookmarks.setSites(readBookmarks());
@@ -98,7 +97,6 @@ Site StartPage::siteAt(const QSqlQuery &query)
     return site;
 }
 
-// Worst case scans whole history (one site, all searches): capped by MaxEntries.
 QList<Site> StartPage::readHistory(const QString &order, int limit, bool onePerSite) const
 {
     QSqlQuery query(m_db);
@@ -144,4 +142,4 @@ QList<Site> StartPage::readBookmarks() const
     return sites;
 }
 
-} // namespace Salama
+}

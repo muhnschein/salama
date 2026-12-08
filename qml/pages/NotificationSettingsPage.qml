@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// List read from engine on open. Forgotten site asks again.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -24,7 +23,6 @@ Page {
                 title: qsTr("Notifications")
             }
 
-            // Firefox's "Block new requests..." inverted so on = allowed.
             TextSwitch {
                 objectName: "sitesCanAskSwitch"
                 //: Whether sites not yet allowed or blocked may ask to send notifications
@@ -43,7 +41,6 @@ Page {
         delegate: ListItem {
             id: site
 
-            // Held outside row, which menu change may remove or move.
             readonly property string origin: model.origin
             readonly property bool allowed: model.allowed
             readonly property string host: model.host
@@ -66,7 +63,6 @@ Page {
                 }
             }
 
-            // Engine keeps no icon with permission.
             Rectangle {
                 id: letter
 

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Tracking kind: off-list only, so no allow/block choice.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +9,6 @@ Dialog {
     id: dialog
 
     property int kind
-    // Empty while not site.
     readonly property string origin: SitePermissions.originOf(address.text)
     readonly property bool listOnly: kind === SitePermissions.TrackingProtection
     readonly property string scheme: "https://"
@@ -18,7 +16,6 @@ Dialog {
 
     objectName: "siteExceptionDialog"
     canAccept: origin.length > 0
-    // Always ask only for asking kinds.
     onAccepted: SitePermissions.set(kind, origin,
                                     listOnly ? SitePermissions.Allow
                                              : [SitePermissions.Allow, SitePermissions.Block,

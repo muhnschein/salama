@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Not page: sits below browsing page in TabDeck. Way back = overscroll: grid shifts up by
-// distance so content stays under finger while deck slides page back.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -15,11 +12,9 @@ Item {
     signal pullFinished(real distance)
     signal tabActivated()
 
-    // Silica PullDownMenu adds same to top margin in portrait.
     property real cutoutHeight: 0
     readonly property bool searching: searchField.text.length > 0
                                       && TabSearch.searchTerm.length > 0
-    // Escaped term words, as Jolla contacts build for Theme.highlightText().
     readonly property var searchMatch: {
         var words = TabSearch.searchTerm.trim().split(/\s+/)
         var escaped = []
@@ -32,7 +27,6 @@ Item {
     }
 
     objectName: "tabsView"
-    // Unclipped, scrolled cells slide over page during head-row pull.
     clip: true
 
     function openFound(tabId) {
@@ -54,7 +48,6 @@ Item {
         }
     }
 
-    // Debounced, else list changes under finger as first results arrive.
     Timer {
         id: searchDebounce
 
@@ -63,8 +56,6 @@ Item {
         onTriggered: TabSearch.searchTerm = searchField.text
     }
 
-    // Reparented into grid: flickable filters only own children's presses, so as siblings
-    // rows ate presses and page couldn't be pulled back.
     Component.onCompleted: {
         headRow.parent = tabGrid
         footRow.parent = tabGrid
@@ -73,7 +64,6 @@ Item {
     SilicaGridView {
         id: tabGrid
 
-        // Tracks finger only; flickable bounce-back would fight page animation.
         readonly property real overscroll: Math.max(0, originY - contentY)
         property real pullDistance: 0
 
@@ -84,7 +74,6 @@ Item {
         model: GroupTabs
         cellWidth: width / 2
         cellHeight: cellWidth + Theme.itemSizeSmall
-        // Explicit vertical: automatic refuses drag when content fits.
         flickableDirection: Flickable.VerticalFlick
         boundsBehavior: Flickable.DragOverBounds
 
@@ -110,7 +99,6 @@ Item {
             height: footRow.height
         }
 
-        // By tab id: grid rows are current group's, model rows all groups'.
         delegate: TabPreview {
             dropTarget: groupStrip
             onHeldChanged: {
@@ -136,7 +124,6 @@ Item {
         VerticalScrollDecorator {}
     }
 
-    // Rides grid (moves up on pull); margin compensates.
     Rectangle {
         id: headRow
 
@@ -147,7 +134,6 @@ Item {
             top: parent.top
             topMargin: tabGrid.overscroll
         }
-        // Controls below cutout, not centred through notch.
         height: Theme.itemSizeLarge + tabsView.cutoutHeight
         color: Theme.highlightDimmerColor
 
@@ -192,7 +178,6 @@ Item {
             }
         }
 
-        // Drag down here is page's, however far grid scrolled.
         GridHeadGesture {
             objectName: "gridHeadPull"
             anchors.fill: parent
@@ -203,8 +188,6 @@ Item {
         }
     }
 
-    // Field not list header: Silica drops keyboard from field in flickable whose content
-    // moves.
     SilicaListView {
         id: searchResults
 

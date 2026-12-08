@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Preview below choices so text-size growth never moves slider under finger.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -31,7 +30,6 @@ Page {
                 text: qsTr("Colours")
             }
 
-            // Display order differs from stored (ReaderSettings::Colors): each square carries own.
             Row {
                 id: swatches
 
@@ -123,7 +121,6 @@ Page {
                 height: Theme.paddingLarge
             }
 
-            // Nine steps, middle = default, shown as share of it.
             Slider {
                 objectName: "readerTextSizeSlider"
                 width: parent.width

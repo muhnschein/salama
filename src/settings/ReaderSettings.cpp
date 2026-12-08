@@ -7,17 +7,15 @@ namespace Salama {
 namespace {
 
 const char *const ColorsKey = "readerColorScheme";
-// Old key; its 0 meant light/dark per ambience.
 const char *const RetiredColorsKey = "readerColors";
 const char *const TypefaceKey = "readerTypeface";
 const char *const TextSizeKey = "readerTextSize";
 
-} // namespace
+}
 
 ReaderSettings::ReaderSettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
 {
-    // Old 0 -> Ambience; others kept.
     const QVariant retired = value(RetiredColorsKey);
     if (retired.isValid()) {
         if (retired.toInt() != Automatic) {
@@ -63,4 +61,4 @@ void ReaderSettings::setTextSize(int size)
     }
 }
 
-} // namespace Salama
+}

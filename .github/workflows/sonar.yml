@@ -1,11 +1,3 @@
-# SonarQube Cloud analysis.
-#
-# Out of ci.yml on purpose: ci.yml is GATE (`make check`; green laptop = green CI,
-# SCOPE.md §6). This = REPORT: can't fail change. Hosted service in gate would break
-# "laptop enough" rule.
-#
-# Imports (coverage, compile DB) come from `make sonar-reports`, same as local.
-# sonar-project.properties says why scanner doesn't make them.
 name: sonar
 
 on:
@@ -15,7 +7,6 @@ on:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
-# Read-only. SonarQube Cloud decorates PRs via own GitHub App.
 permissions:
   contents: read
 
@@ -24,18 +15,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Docs-only PR (`*.md` outside third_party/): no scan, as ci.yml's make check.
-  # Markdown has no rules here but secrets; GitHub's secret scanning reads it
-  # anyway. Rules: ci/changes.sh.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          # Merge commit and its base parent.
           fetch-depth: 2
       - id: diff
         run: ci/changes.sh >>"$GITHUB_OUTPUT"
@@ -47,20 +34,16 @@ jobs:
     needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Fork PRs get no secrets: empty SONAR_TOKEN -> confusing auth failure. Skip;
-    # merge gets analysed on main.
     if: >-
       needs.changes.outputs.code == 'true' && (
         github.event_name != 'pull_request' ||
         github.event.pull_request.head.repo.full_name == github.repository
       )
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          # Sonar reads git blame for new code; shallow clone makes every line new.
           fetch-depth: 0
 
-      # Same set as ci.yml: `make sonar-reports` runs full suite incl. QML load tests.
       - name: Install toolchain
         run: |
           ci/apt-install.sh \
@@ -68,12 +51,11 @@ jobs:
             qtbase5-dev qtbase5-dev-tools qtdeclarative5-dev qtdeclarative5-dev-tools \
             qttools5-dev-tools libqt5sql5-sqlite \
             qml-module-qtquick2 qml-module-qtqml qml-module-qtquick-window2 qml-module-qttest \
-            gcovr shellcheck desktop-file-utils rpm file dbus-daemon
+            gcovr python3-coverage shellcheck desktop-file-utils rpm file dbus-daemon
 
       - name: make sonar-reports
         run: make sonar-reports
 
-      # Version from spec (sonar-project.properties says why).
       - name: Read the version
         id: version
         run: |
@@ -84,21 +66,16 @@ jobs:
           echo "analysing version $version"
 
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995 # v8.1.0
+        uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        # SONAR_HOST_URL unset = SonarQube Cloud; self-hosted Server needs it.
         with:
           args: >
             -Dsonar.projectVersion=${{ steps.version.outputs.version }}
 
-      # Scan uploads and exits; server processes later. This prints gate, ratings,
-      # issues into job log. continue-on-error, never `sonar.qualitygate.wait`:
-      # report, not gate. Outage = warning.
       - name: What SonarQube made of it
         if: always()
         continue-on-error: true
         env:
-          # Private project only; public endpoints readable without.
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: ci/sonar-report.sh

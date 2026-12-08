@@ -90,6 +90,6 @@ QString hostOf(const QString &origin)
     return QUrl(origin).host(QUrl::PrettyDecoded);
 }
 
-} // namespace EnginePermissions
+}
 
-} // namespace Salama
+}

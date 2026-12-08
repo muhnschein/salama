@@ -5,26 +5,21 @@
 #include "SettingsSection.h"
 
 namespace Salama {
-
-// Defaults; exceptions in SitePermissions, notification default in PrivacySettings.
 class SitePermissionSettings : public SettingsSection
 {
     Q_OBJECT
     Q_PROPERTY(
         bool popupsAllowed READ popupsAllowed WRITE setPopupsAllowed NOTIFY popupsAllowedChanged)
-    // false = Ask.
     Q_PROPERTY(bool locationBlocked READ locationBlocked WRITE setLocationBlocked NOTIFY
                    locationBlockedChanged)
     Q_PROPERTY(
         bool cameraBlocked READ cameraBlocked WRITE setCameraBlocked NOTIFY cameraBlockedChanged)
     Q_PROPERTY(bool microphoneBlocked READ microphoneBlocked WRITE setMicrophoneBlocked NOTIFY
                    microphoneBlockedChanged)
-    // Applies only with tracking protection off; else its level decides.
     Q_PROPERTY(int cookies READ cookies WRITE setCookies NOTIFY cookiesChanged)
 
 public:
-    // Values = network.cookie.cookieBehavior. Stored: file format.
-    enum Cookies // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum Cookies // NOSONAR(cpp:S3642)
     {
         CookiesAllowAll = 0,
         CookiesBlockCrossSite = 1,
@@ -44,7 +39,6 @@ public:
     bool microphoneBlocked() const;
     void setMicrophoneBlocked(bool on);
 
-    // Out of range -> default.
     int cookies() const;
     void setCookies(int chosen);
 
@@ -56,4 +50,4 @@ signals:
     void cookiesChanged();
 };
 
-} // namespace Salama
+}

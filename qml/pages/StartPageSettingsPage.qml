@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Start page is home page. Sections stay switchable (dimmed) while blank.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -56,7 +55,6 @@ Page {
                 onCheckedChanged: StartPageSettings.topSites = checked
             }
 
-            // Shown while frequently visited is on. Index = rows - 1.
             ComboBox {
                 objectName: "startPageTopSiteRowsCombo"
                 width: parent.width

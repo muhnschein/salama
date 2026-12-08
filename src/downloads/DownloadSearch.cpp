@@ -11,7 +11,6 @@ namespace Salama {
 DownloadSearch::DownloadSearch(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
-    // lessThan's.
     setSortRole(roleId(DownloadModel::Role::DateGroup));
     connect(this, &QAbstractItemModel::rowsInserted, this, &DownloadSearch::recount);
     connect(this, &QAbstractItemModel::rowsRemoved, this, &DownloadSearch::recount);
@@ -70,7 +69,6 @@ void DownloadSearch::setSearchTerm(const QString &term)
     m_searchTerm = term;
     m_words = SearchWords(term);
     invalidateFilter();
-    // Rows kept show new marks.
     if (rowCount() > 0) {
         emit dataChanged(index(0, 0), index(rowCount() - 1, 0),
                          {roleId(Role::MarkedName), roleId(Role::MarkedHost)});
@@ -104,4 +102,4 @@ void DownloadSearch::recount()
     }
 }
 
-} // namespace Salama
+}

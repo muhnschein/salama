@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// QMozSecurity (qtmozembed src/qmozsecurity.h) may be absent; bindings tolerate it.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -11,15 +9,12 @@ Column {
     property var security
 
     readonly property string issuedTo: plain(security ? security.subjectDisplayName : "")
-    // Issuer common name = CA's intermediate code ("R11"), CA itself in organization:
-    // serverCertDetails.Issuer (CertificateModel, long attribute names). Engines without it -> code.
     readonly property string issuerOrganization: {
         var cert = security ? security.serverCertDetails : null
         return plain(cert && cert.Issuer ? cert.Issuer.organizationName : "")
     }
     readonly property string issuerCode: plain(security ? security.issuerDisplayName : "")
     readonly property string issuerName: issuerOrganization || issuerCode
-    // Code kept beside name for who looks for intermediate.
     readonly property string issuedBy: issuerOrganization && issuerCode !== issuerOrganization
                                        ? issuerOrganization + " (" + issuerCode + ")" : issuerName
     readonly property string validUntil: {
@@ -30,7 +25,6 @@ Column {
         //: How a certificate's last day is written, as Qt reads a date format: "14 Dec 2026"
         return Qt.formatDate(new Date(expiry), qsTr("d MMM yyyy"))
     }
-    // QMozSecurity::TLS_VERSION order, SSL 3 = 0.
     readonly property string protocol: {
         var version = security ? security.protocolVersion : -1
         return ["SSL 3.0", "TLS 1.0", "TLS 1.1", "TLS 1.2", "TLS 1.3"][version] || ""

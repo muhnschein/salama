@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Half-size new-tab picture; empty sections drawn as faint placeholders. Takes no input.
 import QtQuick 2.6
 import QtGraphicalEffects 1.0
 import Sailfish.Silica 1.0
@@ -10,7 +8,6 @@ import harbour.salama 1.0
 Item {
     id: preview
 
-    // Settings page size = browsing page size in portrait.
     property real screenWidth
     property real screenHeight
     readonly property real miniature: 0.5
@@ -25,7 +22,6 @@ Item {
     objectName: "startPagePreview"
     height: frame.height
 
-    // As start page: counted in while shown.
     Component.onCompleted: StartPage.watch()
     Component.onDestruction: StartPage.unwatch()
 
@@ -43,7 +39,6 @@ Item {
             color: Theme.rgba(Theme.primaryColor, Theme.opacityLow)
         }
 
-        // Clipping is always rectangular, so corners cut by mask.
         Item {
             id: glass
 
@@ -61,7 +56,6 @@ Item {
                 }
             }
 
-            // Full size scaled down so layout matches real start page.
             Item {
                 id: screen
 

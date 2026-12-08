@@ -1,10 +1,4 @@
 #!/bin/bash
-# Print one version's docs/CHANGELOG.md section = GitHub release text (docs/RELEASING.md).
-#
-# Usage: ci/release-notes.sh <version>        # e.g. 0.8.0
-#
-# Section: from "## [<version>]" heading to next "## " or EOF. Heading and edge blank
-# lines dropped. Missing or empty section fails, so release without notes stops.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,8 +10,6 @@ version=${1:-}
     exit 2
 }
 
-# Heading compared as text, not pattern (dots are dots).
-# Blank lines held until a line follows; drops trailing ones.
 notes=$(awk -v head="## [$version]" '
     /^## / { inside = (substr($0, 1, length(head)) == head); next }
     !inside { next }

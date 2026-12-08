@@ -40,7 +40,7 @@ QStringList tableNames(const Storage &storage)
     return names;
 }
 
-} // namespace
+}
 
 void tst_storage::createsSchema()
 {
@@ -77,8 +77,6 @@ void tst_storage::reopenKeepsData()
     QCOMPARE(query.value(0).toString(), QStringLiteral("kept"));
 }
 
-// Rollback journal synced disk 4 times per commit, on GUI thread. WAL sticks to file, sync
-// level is per connection: both checked on reopen too.
 void tst_storage::writesAheadWithoutFullSync()
 {
     QTemporaryDir dir;
@@ -93,7 +91,6 @@ void tst_storage::writesAheadWithoutFullSync()
         Storage storage(dir.path());
         QVERIFY(storage.isOpen());
         QCOMPARE(pragma(storage, QStringLiteral("journal_mode")), QStringLiteral("wal"));
-        // 1 = NORMAL; default 2 = FULL.
         QCOMPARE(pragma(storage, QStringLiteral("synchronous")), QStringLiteral("1"));
     }
     Storage storage(dir.path());
@@ -134,8 +131,6 @@ void tst_storage::migratesSchemaOne()
     QTemporaryDir dir;
     const QString path = QDir(dir.path()).absoluteFilePath(QStringLiteral("salama.sqlite"));
     {
-        // Schema 1: tab table lacks thumbnail (2), last_active (3), group_id (4); no group or
-        // closed-tab table.
         QSqlDatabase db =
             QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("legacy"));
         db.setDatabaseName(path);
@@ -163,7 +158,6 @@ void tst_storage::migratesSchemaOne()
     QCOMPARE(query.value(0).toInt(), 1);
     QCOMPARE(query.value(1).toString(), QStringLiteral("A"));
     QVERIFY(query.value(2).toString().isEmpty());
-    // Never in front per DB; model stamps restored tab.
     QCOMPARE(query.value(3).toLongLong(), 0LL);
     QCOMPARE(query.value(4).toInt(), 1);
     QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM tab_group")));
@@ -178,8 +172,6 @@ void tst_storage::migratesSchemaOne()
     QCOMPARE(again.userVersion(), Storage::SchemaVersion);
 }
 
-// Schema 5 had private tabs/group flag; 6 drops flagged rows, rebuilds tables without column,
-// ids and other rows intact.
 void tst_storage::dropsPrivateTabsFromSchemaFive()
 {
     QTemporaryDir dir;
@@ -256,7 +248,6 @@ void tst_storage::dropsPrivateTabsFromSchemaFive()
     QVERIFY(query.value(1).toString().isEmpty());
 }
 
-// Schema 7 adds download table only; schema 6 rows untouched.
 void tst_storage::addsDownloadsToSchemaSix()
 {
     QTemporaryDir dir;
@@ -355,7 +346,6 @@ void tst_storage::defaultPaths()
     QVERIFY(!Storage::defaultDataDirectory().isEmpty());
     QVERIFY(Storage::defaultConfigFilePath().endsWith(QStringLiteral(".conf")));
     QVERIFY(!Storage::defaultCacheDirectory().isEmpty());
-    // App's own folder inside Downloads permission dir.
     QCOMPARE(Storage::defaultDownloadDirectory(),
              QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) +
                  QStringLiteral("/Salama"));

@@ -1,7 +1,4 @@
 #!/bin/bash
-# Compare ci/harbour/*.conf with upstream. Only ci/ script needing network; CI step,
-# not `make check`. GitHub warning per lagging file, always exit 0.
-# --update writes upstream copies into ci/harbour/.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

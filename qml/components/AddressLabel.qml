@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Mute hangs off centred row, not in it: else host leaves centre.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -15,10 +13,8 @@ Item {
     property int mediaState: TabModel.NoMedia
     property bool muted: false
     property bool mutePressed: false
-    // Press left of muteEnd (row coords) is mute's.
     readonly property bool showsMute: muteIcon.visible
     readonly property real muteEnd: muteIcon.x + muteIcon.width + muteGap / 2
-    // Mute counted both sides so row stays centred.
     property real maximumWidth: 0
     property real fontSize: Theme.fontSizeMedium
     property real iconSize: Theme.iconSizeSmallPlus
@@ -50,7 +46,6 @@ Item {
 
         spacing: address.spacing
 
-        // No open padlock in icon set.
         Icon {
             id: securityIcon
 
@@ -66,7 +61,6 @@ Item {
         Label {
             objectName: "addressLabel"
             anchors.verticalCenter: parent.verticalCenter
-            // Text width so row centres on drawn text.
             width: Math.min(implicitWidth, address.maximumWidth
                             - (securityIcon.visible ? securityIcon.width + address.spacing : 0)
                             - (muteIcon.visible ? 2 * (muteIcon.width + address.muteGap) : 0))

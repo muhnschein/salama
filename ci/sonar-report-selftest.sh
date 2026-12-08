@@ -1,22 +1,15 @@
 #!/usr/bin/env bash
-# Prove ci/sonar-report.sh still reports what it claims.
-# Real service unreachable from here (no analysis yet, network policy blocks
-# sonarcloud.io), so run against stub server answering four endpoints plus
-# hand-written report-task.txt. Each case = bug script once had.
 set -u
 
-# Stub on loopback; exported proxy would refuse instead.
 export no_proxy=127.0.0.1,localhost
 export NO_PROXY=127.0.0.1,localhost
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 script="$root/ci/sonar-report.sh"
-# Stub answers at once: no 5 s between polls (a failing-task case polls five times).
 export SONAR_POLL_SECONDS=0
 work=$(mktemp -d)
 
 server_pid=""
-# Inline, not cleanup function: shellcheck can't see trap calls, flags SC2317.
 trap 'if [[ -n "$server_pid" ]]; then kill "$server_pid" 2>/dev/null; wait "$server_pid" 2>/dev/null; fi; rm -rf "$work"' EXIT
 
 if [[ ! -x "$script" ]]; then
@@ -30,10 +23,6 @@ for tool in python3 jq curl; do
     fi
 done
 
-# -------------------------------------------------------------------- stub
-#
-# Answers four endpoints, records requested paths, can demand credentials.
-# Refuses with 404 not 403, as SonarQube Cloud does.
 cat >"$work/stub.py" <<'PY'
 import json, os, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -139,7 +128,6 @@ PY
 status=0
 cases=0
 
-# start_stub <task status> <auth required>
 start_stub() {
     if [[ -n "$server_pid" ]]; then
         kill "$server_pid" 2>/dev/null
@@ -167,7 +155,6 @@ start_stub() {
     done
 }
 
-# write_task <scope query, may be empty>
 write_task() {
     local scope=$1
     local port
@@ -187,11 +174,9 @@ EOF
     return 0
 }
 
-# expect <description> <text that must appear> [file to search]
 expect() {
     local what=$1 needle=$2 where=$3
     cases=$((cases + 1))
-    # `--`: measure lines start with dash.
     if grep -qF -- "$needle" "$where"; then
         echo "selftest: ok   $what"
     else
@@ -202,7 +187,6 @@ expect() {
     return 0
 }
 
-# reject <description> <text that must NOT appear> <file>
 reject() {
     local what=$1 needle=$2 where=$3
     cases=$((cases + 1))
@@ -215,10 +199,6 @@ reject() {
     return 0
 }
 
-# ------------------------------------------------- everything, anonymous
-#
-# Public project, no token needed. Also catches jq bug: `|` binds looser than `,`,
-# unparenthesised pipe hit heading strings -> "Cannot index string with string".
 start_stub SUCCESS 0 || exit 1
 write_task ""
 env -u SONAR_TOKEN -u GITHUB_STEP_SUMMARY \
@@ -239,25 +219,18 @@ expect "a passing condition is listed" "OK  new_coverage LT 80 (actual: 91.4)" "
 expect "a failing condition is listed" "ERROR  new_violations GT 0 (actual: 2)" "$work/out"
 expect "measures are rendered" "- coverage: 73.1" "$work/out"
 expect "a new-code measure reads its period value" "- new_coverage: 91.4" "$work/out"
-# Cloud answers `periods` (array), Server `period`. Once printed "-" for every new_*.
 expect "and one in Cloud's periods shape too" "- new_lines_to_cover: 1" "$work/out"
 expect "issues are counted" "### Open issues: 2" "$work/out"
 expect "an issue names its file and line" "src/tabs/TabModel.cpp:42" "$work/out"
 expect "an issue with only impacts still has a severity" "LOW  shell:S5678" "$work/out"
 expect "the dashboard link is printed" "/dashboard?id=muhnschein_salama" "$work/out"
 
-# First real run: 115 issues, asked 100 -> "15 more not listed". Ask full page.
 expect "the issue list asks for a whole page" "resolved=false&ps=500" "$work/seen"
 
-# Rating 1..5 on wire; as number reads like reversed score. Print letter.
 expect "a rating is a letter" "- security_rating: A" "$work/out"
 expect "the other rating is a letter too" "- sqale_rating: B" "$work/out"
 reject "no raw rating survives" "security_rating: 1.0" "$work/out"
 
-# ----------------------------------------------------------- scope passed
-#
-# Slice from scanner's dashboard URL must reach measures/issues queries, else they
-# answer for default branch: wrong but plausible.
 start_stub SUCCESS 0 || exit 1
 write_task "pullRequest=45"
 env -u SONAR_TOKEN -u GITHUB_STEP_SUMMARY \
@@ -271,9 +244,6 @@ expect "the issues query carries the scope" \
     "/api/issues/search?componentKeys=muhnschein_salama&pullRequest=45&" \
     "$work/seen"
 
-# ------------------------------------------------------------- token first
-#
-# Cloud answers 404, not 403, when unauthorised. Anonymous-first once reported nothing.
 start_stub SUCCESS 1 || exit 1
 write_task ""
 SONAR_TOKEN=squ_stub \
@@ -284,7 +254,6 @@ expect "a project that needs the token is still reported" \
     "### Quality gate: OK" "$work/out"
 expect "and its measures with it" "- coverage: 73.1" "$work/out"
 
-# No token: fail loudly, not empty report that looks clean.
 start_stub SUCCESS 1 || exit 1
 write_task ""
 env -u SONAR_TOKEN -u GITHUB_STEP_SUMMARY \
@@ -300,9 +269,6 @@ else
 fi
 reject "and prints no gate" "Quality gate" "$work/out"
 
-# ---------------------------------------------------------- step summary
-#
-# Same text in job log and step summary (what reviewer opens).
 start_stub SUCCESS 0 || exit 1
 write_task ""
 GITHUB_STEP_SUMMARY="$work/summary" \
@@ -312,10 +278,6 @@ GITHUB_STEP_SUMMARY="$work/summary" \
 expect "the step summary gets the report" "### Quality gate: OK" "$work/summary"
 expect "the step summary gets the measures" "- coverage: 73.1" "$work/summary"
 
-# ------------------------------------------------------- what went wrong
-#
-# Unfinished processing must not render stale data: early measures = PREVIOUS
-# analysis's numbers, which look right.
 start_stub FAILED 0 || exit 1
 write_task ""
 env -u SONAR_TOKEN -u GITHUB_STEP_SUMMARY \
@@ -332,7 +294,6 @@ fi
 expect "and says so" "status: FAILED" "$work/err"
 reject "and prints no measures" "### Measures" "$work/out"
 
-# Scanner never uploaded: nothing to report. Step is continue-on-error -> warning.
 cases=$((cases + 1))
 if "$script" "$work/nothing-here.txt" >"$work/out" 2>"$work/err"; then
     echo "selftest: FAIL a missing report-task.txt should not exit 0" >&2

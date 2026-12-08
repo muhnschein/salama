@@ -45,7 +45,7 @@ void writeSetting(const QSqlDatabase &db, const char *name, int value)
     run(query);
 }
 
-} // namespace
+}
 
 TabPersistence::TabPersistence(const Storage &storage)
     : m_storage(storage)
@@ -120,13 +120,10 @@ void TabPersistence::updateTab(const Tab &tab) const
     run(query);
 }
 
-// Grid drag saves on every cell crossed: one commit, and only rows whose place moved, else
-// each tab its own commit and disk syncs (50 tabs froze drag).
 void TabPersistence::saveOrder(const QList<Tab> &tabs) const
 {
     QSqlDatabase db = m_storage.database();
     const bool batched = db.transaction();
-    // From 1 so insertTab's MAX(position) + 1 lands last.
     int position = 0;
     for (const Tab &tab : tabs) {
         if (!tab.isValid()) {
@@ -222,7 +219,6 @@ void TabPersistence::removeGroup(int groupId) const
     run(query);
 }
 
-// As saveOrder: group drag saves per row crossed.
 void TabPersistence::saveGroupOrder(const QList<TabGroup> &groups) const
 {
     QSqlDatabase db = m_storage.database();
@@ -303,4 +299,4 @@ void TabPersistence::removeAllClosedTabs() const
     run(query);
 }
 
-} // namespace Salama
+}

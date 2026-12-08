@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Real TabPreview cells over sketched ListModel, so gestures match real grid.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -27,7 +25,6 @@ Item {
         var pages = ["news", "shop", "article", "dark"]
         tabs.clear()
         for (var i = 0; i < pages.length; ++i) {
-            // TabPreview prefixes file://.
             var picture = String(Qt.resolvedUrl("../../art/tutorial/" + pages[i] + ".png"))
             tabs.append({
                 tabId: i + 1,
@@ -77,7 +74,6 @@ Item {
         model: tabs
         cellWidth: width / 2
         cellHeight: cellWidth + Theme.itemSizeSmall
-        // Explicit vertical: automatic refuses drag when content fits.
         flickableDirection: Flickable.VerticalFlick
         boundsBehavior: Flickable.DragOverBounds
 
@@ -105,7 +101,6 @@ Item {
 
         delegate: TabPreview {
             dropTarget: groupStrip
-            // Carry with swap counts as move once finger lifts.
             onSwipingChanged: tutorialGrid.handling = held || swiping
             onHeldChanged: {
                 tutorialGrid.handling = held || swiping

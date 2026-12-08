@@ -14,7 +14,6 @@ const char *const QuickActionBookmarkUrlKey = "quickActionBookmarkUrl";
 const char *const QuickActionBookmarkTitleKey = "quickActionBookmarkTitle";
 const char *const QuickActionIconKey = "quickActionIcon";
 
-// Star last: it's bookmarks overview glyph; as default would read as overview.
 const QStringList &quickActionIconNames()
 {
     static const QStringList names{
@@ -25,7 +24,7 @@ const QStringList &quickActionIconNames()
     return names;
 }
 
-} // namespace
+}
 
 CoverSettings::CoverSettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -64,7 +63,6 @@ void CoverSettings::setQuickActionBookmark(int id, const QString &url, const QSt
     if (id < 0) {
         return;
     }
-    // id 0 clears url+title too.
     const QString keptUrl = id == 0 ? QString() : url;
     const QString keptTitle = id == 0 ? QString() : title;
     if (id == quickActionBookmark() && keptUrl == quickActionBookmarkUrl() &&
@@ -97,7 +95,6 @@ QStringList CoverSettings::quickActionIcons() const
     return quickActionIconNames();
 }
 
-// Home screen draws cover icons unscaled: snap to rendered 32-64 px step 8. Clamp first.
 QString CoverSettings::iconPath(const QString &name, qreal iconSize, bool onDark)
 {
     const int size = qRound(qBound(qreal(32), iconSize, qreal(64)) / 8) * 8;
@@ -107,4 +104,4 @@ QString CoverSettings::iconPath(const QString &name, qreal iconSize, bool onDark
         .arg(onDark ? QStringLiteral("white") : QStringLiteral("black"));
 }
 
-} // namespace Salama
+}

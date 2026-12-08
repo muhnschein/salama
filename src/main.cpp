@@ -12,7 +12,6 @@
 #include <QTranslator>
 #include <sailfishapp.h>
 
-// Exported: Silica booster dlopen()s binary, calls main().
 Q_DECL_EXPORT int main(int argc, char *argv[])
 {
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
@@ -29,8 +28,6 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
                       Salama::Storage::defaultConfigFilePath(),
                       Salama::Storage::defaultDownloadDirectory());
     Salama::registerQmlTypes(&core);
-    // Before window load: share that launched browser waits on name claim, share sheet
-    // times out fast. Window signals ready later (qml/harbour-salama.qml).
     core.shareReceiver()->registerService();
     QObject::connect(app.data(), &QGuiApplication::aboutToQuit, &core, &Salama::Core::clearOnClose);
     QObject::connect(app.data(), &QGuiApplication::aboutToQuit, core.webNotifications(),

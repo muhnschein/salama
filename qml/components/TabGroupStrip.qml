@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Silica TabBar geometry rebuilt from public API: TabBar is in Sailfish.Silica.private and
-// needs TabView, neither Harbour-allowed. Whole foot is drop zone while carrying, so no
-// trades with cells under it.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -15,12 +11,10 @@ Item {
     signal closedTabsRequested()
     signal editRequested()
 
-    // row.children in expression so it re-evaluates as buttons come and go.
     readonly property Item currentButton: TabModel.currentGroupIndex >= 0
                                           && TabModel.currentGroupIndex < buttons.count
                                           ? (row.children, buttons.itemAt(TabModel.currentGroupIndex))
                                           : null
-    // -1 none. Never current group.
     property int dropIndex: -1
 
     objectName: "tabGroupStrip"
@@ -29,7 +23,6 @@ Item {
         TabGroups.activate(index)
     }
 
-    // Hidden (scrolled-out) names aren't drop targets.
     function groupAt(x, y) {
         var inFlick = mapToItem(flick, x, y)
         if (inFlick.x < 0 || inFlick.x > flick.width || inFlick.y < 0 || inFlick.y > flick.height) {
@@ -45,7 +38,6 @@ Item {
         return -1
     }
 
-    // True while over strip, so cell skips trades.
     function carryOver(item, x, y) {
         var at = mapFromItem(item, x, y)
         if (at.x < 0 || at.x > width || at.y < 0 || at.y > height) {
@@ -73,8 +65,6 @@ Item {
         dropIndex = -1
     }
 
-    // Deferred past release: moving at once removes carried cell while its handler runs,
-    // clearing its context mid-handler.
     Timer {
         id: dropMove
 
@@ -137,7 +127,6 @@ Item {
         contentHeight: height
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.HorizontalFlick
-        // Not interactive when names fit, so stray sideways drag goes nowhere.
         interactive: contentWidth > width
         contentX: {
             var button = strip.currentButton
@@ -160,7 +149,6 @@ Item {
         Row {
             id: row
 
-            // Half slack to first and last button centres fitting row.
             readonly property real extraMargin: {
                 var total = 0
                 for (var i = 0; i < row.children.length; ++i) {
@@ -203,7 +191,6 @@ Item {
                         id: label
 
                         objectName: "tabGroupLabel"
-                        // Outer buttons hug inside edge so slack stays outside name.
                         x: {
                             if (buttons.count > 1 && index === 0) {
                                 return button.width - width - Theme.paddingLarge
@@ -242,7 +229,6 @@ Item {
         }
     }
 
-    // Ends with hidden names fade, narrowing as row reaches end: TabBar's two ramps, chained.
     OpacityRampEffect {
         id: leftFade
 

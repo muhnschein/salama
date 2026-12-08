@@ -1,4 +1,3 @@
-// Stub: Silica progress ring, value 0..1. Draws nothing.
 import QtQuick 2.6
 
 Item {

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Modelled on sailfish-browser apps/storage/dbworker.cpp and
-// apps/history/persistenttabmodel.cpp (Copyright (c) 2013 - 2021 Jolla Ltd., MPL-2.0).
-// Engine keeps per-view history: only current page stored.
+// Copyright (c) 2013 - 2021 Jolla Ltd.: sailfish-browser apps/storage/dbworker.cpp,
+// apps/history/persistenttabmodel.cpp
 #pragma once
 
 #include "Tab.h"
@@ -47,4 +45,4 @@ private:
     const Storage &m_storage;
 };
 
-} // namespace Salama
+}

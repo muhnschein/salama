@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// No Firefox Default Protection: engine can't auto-enable.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +9,6 @@ Page {
     id: dohPage
 
     property SettingNames names: SettingNames {}
-    // Combo index: built-in's own, or last (Custom).
     readonly property int providerIndex: {
         var all = DohSettings.providers
         for (var i = 0; i < all.length; ++i) {
@@ -61,7 +59,6 @@ Page {
                            + "access.")
             }
 
-            // Stored order: ProtectionIncreased, ProtectionMax, ProtectionOff.
             Repeater {
                 model: [DohSettings.ProtectionIncreased, DohSettings.ProtectionMax,
                         DohSettings.ProtectionOff]

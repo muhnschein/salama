@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Omnibar pane: ranked hits list bottom-up above go/search rows, near thumb. Glass ground
-// takes every press; tap on bare glass dismisses.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +7,6 @@ import harbour.salama 1.0
 Item {
     id: pane
 
-    // Inactive -> model queried for nothing.
     property bool active: false
     property string text
     property bool forNewTab: false
@@ -52,7 +48,6 @@ Item {
         }
     }
 
-    // Addresses learnt, searches not.
     function enter(text) {
         var url = SearchSettings.urlForInput(text)
         if (SearchSettings.isAddress(text)) {
@@ -73,7 +68,6 @@ Item {
         }
     }
 
-    // Shorter debounce than grid search: first hit is next tap.
     Timer {
         id: debounce
 
@@ -114,7 +108,6 @@ Item {
         height: Math.max(0, Math.min(contentHeight, actions.y))
         visible: Omnibar.count > 0
         clip: true
-        // Current item would steal field focus.
         currentIndex: -1
         verticalLayoutDirection: ListView.BottomToTop
         model: Omnibar

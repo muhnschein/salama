@@ -74,17 +74,16 @@ From postivene and vuo. Rule: **`make check` = CI, from clean checkout, no phone
 - `clang-format` checked in; `make fmt` fails on drift.
 - `qmllint` clean. No `console.log` in shipped QML. `Theme` values, never pixel counts.
 - QML file ≤ 400 lines. Waivers listed in `ci/qml-lint.sh`, with reason; nothing over 600.
-- Engine quirks isolated in C++, comment names upstream issue. None in QML.
+- Engine quirks isolated in C++. None in QML.
 - One responsibility per QML file.
-- No dead code, no commented-out code, no TODO without issue number.
+- No dead code. No code comments (AGENTS.md "Comments and docs"; `ci/no_comments.py`).
 - Every user-visible string translatable; catalogs current, compiling.
-- Comments terse: why, not what. No narrative.
 
 ### Tests
 1. **C++ unit tests** (QtTest) per model. `src/` coverage ≥ 80%, enforced in CI.
 2. **QML load tests** against `tests/silica-stubs/`: real page files, driven by `objectName`. Stubs have no layout; prove structure, not looks.
 3. **Static QML tests**: Qt 5.6 rules host Qt accepts silently; `Sailfish.WebView` only where §5 says; every `model.<role>` delegate binds exists on its model.
-4. **Packaging checks** (`ci/packaging-lint.sh`): spec parses, desktop entry valid, shell scripts clean, translations compile, every `docs/*.md` a comment names exists. Missing tool: SKIP locally, fail in CI (`PACKAGING_LINT_STRICT=1`).
+4. **Packaging checks** (`ci/packaging-lint.sh`): spec parses, desktop entry valid, shell scripts clean, translations compile, every `docs/*.md` named exists. Missing tool: SKIP locally, fail in CI (`PACKAGING_LINT_STRICT=1`).
 5. **Device smoke test** before every tag, under `sailjail /usr/bin/harbour-salama`, never from IDE.
 
 One test per process. No retries: pass on second attempt = defect.

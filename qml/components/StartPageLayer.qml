@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Loaded only while front tab has no url: start page re-reads history on every page change.
 import QtQuick 2.6
 import harbour.salama 1.0
 
@@ -19,7 +17,6 @@ Loader {
         }
     }
 
-    // sink(tabId, image) takes picture instead of storing it.
     function capture(sink) {
         if (!item) {
             return

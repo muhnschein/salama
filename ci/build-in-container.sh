@@ -1,24 +1,4 @@
 #!/bin/sh
-# Builds device RPM in pinned Sailfish SDK image via Podman or Docker (no installed SDK).
-#
-#     ci/build-in-container.sh [<sfos-version>]
-#
-# Version default: SALAMA_SFOS, else 5.2.0.15, Jolla Phone 2026 baseline. Image: one ci/sdk-images pins for
-# it, by digest. rpm.yml runs this too: release = same steps as anyone's build.
-#
-# Reproducible: SOURCE_DATE_EPOCH (default: commit time) sets package build time and file
-# dates; host name and build path fixed. Same commit, same image: same RPM, byte for byte
-# (docs/VERIFYING.md).
-#
-# Environment, all optional:
-#   SALAMA_ENGINE     docker | podman; default: Docker if running, else Podman
-#   SALAMA_SDK_IMAGE  image to use instead of pinned one
-#   SALAMA_SFOS       SDK version when none given (verify-release.sh passes it through)
-#
-# Rootless Podman: no root anywhere, tree stays yours. Docker: tree chowned to image's user
-# for build, back after (root in container, no host sudo).
-#
-# aarch64 only (SCOPE.md §2).
 
 set -eu
 
@@ -45,8 +25,6 @@ image=${SALAMA_SDK_IMAGE:-$(awk -v v="$sfos" '$1 == v { print $2; exit }' ci/sdk
     exit 1
 }
 
-# Untracked or changed files still get packaged (install globs qml/, translations/): result
-# won't match a release. Warn, don't refuse: rpm.yml stamps Release into spec.
 if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
     SOURCE_DATE_EPOCH=$(git log -1 --format=%ct 2>/dev/null || true)
 fi
@@ -62,7 +40,6 @@ else
     fi
 fi
 
-# mb2 builds in tree; spec's `build/` would reuse host's CMake cache and fail minutes in.
 [ ! -f build/CMakeCache.txt ] || {
     echo "$prog: build/ holds a host build (make check); run 'make clean' first" >&2
     exit 1
@@ -70,7 +47,6 @@ fi
 
 ctr_pull "$image"
 
-# Ask image for target, don't assume: odd naming fails here with list, not in rpmbuild.
 targets=$(ctr_run "$image" sb2-config -l 2>/dev/null || true)
 target=$(echo "$targets" | grep -- "-$arch\$" | tail -1 || true)
 [ -n "$target" ] || {
@@ -79,20 +55,13 @@ target=$(echo "$targets" | grep -- "-$arch\$" | tail -1 || true)
     exit 1
 }
 
-# sdk-manage refuses root ("cannot determine the Mer SDK user"): run as image's user, uid
-# read from image, not assumed.
 uid=$(ctr_run "$image" id -u)
 gid=$(ctr_run "$image" id -g)
-# shellcheck disable=SC2016 # image's $HOME, not ours.
+# shellcheck disable=SC2016
 home=$(ctr_run "$image" sh -c 'echo $HOME')
 
-# In SDK user's home, named for spec. scratchbox2 maps unknown absolute paths into target
-# rootfs: tree at /build written outside, read inside. mb2 takes package name from dir
-# (rpm/<name>.spec); ci/packaging-lint.sh checks it. Fixed path: debug info records it.
 builddir="$home/harbour-salama"
 
-# Rootless Podman: keep-id maps us onto image's user, mounted tree already theirs. Else
-# chown there and back.
 keep_id=0
 [ "$engine" = podman ] && [ "$rootless" = 1 ] && keep_id=1
 
@@ -103,12 +72,9 @@ in_image() {
     ctr_run -v "$repo_root:$builddir" "$@"
 }
 hand_to() {
-    # Plain assignment: POSIX sh has no `local`.
     owner=$1
     in_image --user root "$image" chown -R "$owner" "$builddir"
 }
-# Also on failure, else host user can't read or delete build output. Rootless Docker:
-# container root is us.
 give_back() {
     if [ "$rootless" = 1 ]; then hand_to 0:0 || true
     else hand_to "$(id -u):$(id -g)" || true
@@ -119,12 +85,8 @@ if [ "$keep_id" = 0 ]; then
     hand_to "$uid:$gid"
 fi
 
-# `-X` on build-init too: else it asks `git describe`, finds no tag, never writes
-# .mb2/spec. build-requires pulls BuildRequires from Jolla's repos for this release.
-# --privileged: as SDK's own instructions. Fixed host name: rpm records it (spec pins
-# %_buildhost too).
 echo ">> building in $image, target $target"
-# shellcheck disable=SC2016 # expanded by container's shell.
+# shellcheck disable=SC2016
 in_image --privileged --hostname salama-build -w "$builddir" \
     -e TARGET="$target" \
     ${SOURCE_DATE_EPOCH:+-e SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH"} "$image" \

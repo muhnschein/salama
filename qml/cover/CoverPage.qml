@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Downloads win over media. No tab or start page: bolt alone, full strength.
-// Static: redrawn only on content change.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -25,8 +23,6 @@ CoverBackground {
         return 0.299 * ink.r + 0.587 * ink.g + 0.114 * ink.b > 0.5
     }
 
-    /// Home screen draws file as-is, so pre-rendered at Silica small icon size in ambience
-    /// ink (icons/render.sh). Not theme icon-cover-* glyphs: can't match bar's speaker.
     function actionIcon(glyph) {
         return Qt.resolvedUrl("../../" + CoverSettings.iconPath(glyph, Theme.iconSizeSmall,
                                                                  cover.onDark))
@@ -41,11 +37,9 @@ CoverBackground {
 
     objectName: "coverPage"
 
-    // Declared first to sit under all.
     CoverHalftone {
         anchors.fill: parent
         visible: !(cover.showsMedia && media.pictured)
-        // Theme's faintest opacity still pulled eye off title.
         strength: cover.showsPlace || cover.showsDownloads || cover.showsMedia ? 0.12 : 1
     }
 
@@ -85,8 +79,6 @@ CoverBackground {
         }
     }
 
-    // Action handling lives in harbour-salama.qml: page stack out of cover scope.
-    // Home screen draws only enabled list, so one list per combo.
     CoverActionList {
         objectName: "quickCoverActions"
         enabled: cover.showsQuickAction && !cover.showsMute

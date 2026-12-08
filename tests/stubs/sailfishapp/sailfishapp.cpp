@@ -30,4 +30,4 @@ QUrl pathToMainQml()
     return pathTo(QStringLiteral("qml/harbour-salama.qml"));
 }
 
-} // namespace SailfishApp
+}

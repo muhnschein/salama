@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Real BarGesture under sketched bar, so taught drag behaves exactly as on browsing page.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -22,7 +20,6 @@ Item {
     property bool editing: false
     property string typed
     readonly property bool dragging: gestureArea.dragging
-    // Hint tap targets, bar coords.
     readonly property point addressCentre: Qt.point(width / 2, height / 2)
     readonly property point menuCentre: Qt.point(menuIcon.x + menuIcon.width / 2, height / 2)
 

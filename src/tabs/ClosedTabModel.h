@@ -14,7 +14,6 @@ namespace Salama {
 class TabModel;
 class TabPersistence;
 
-// Recently closed tabs, newest first, capped, persisted.
 class ClosedTabModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -31,7 +30,6 @@ public:
 
     static const int Limit = 30;
 
-    // Null persistence = memory only.
     ClosedTabModel(TabModel *tabs, TabPersistence *persistence);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -56,4 +54,4 @@ private:
     int m_nextId = 1;
 };
 
-} // namespace Salama
+}

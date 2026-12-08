@@ -12,7 +12,7 @@ const char *const CameraBlockedKey = "cameraBlocked";
 const char *const MicrophoneBlockedKey = "microphoneBlocked";
 const char *const CookiesKey = "cookies";
 
-} // namespace
+}
 
 SitePermissionSettings::SitePermissionSettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -79,4 +79,4 @@ void SitePermissionSettings::setCookies(int chosen)
     }
 }
 
-} // namespace Salama
+}

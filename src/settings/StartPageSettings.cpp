@@ -11,10 +11,9 @@ const char *const TopSitesKey = "startPageTopSites";
 const char *const TopSiteRowsKey = "startPageTopSiteRows";
 const char *const BookmarksKey = "startPageBookmarks";
 const char *const RecentKey = "startPageRecent";
-// Legacy home page url, unread; removed on load.
 const char *const RetiredHomePageKey = "homePage";
 
-} // namespace
+}
 
 StartPageSettings::StartPageSettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -84,4 +83,4 @@ void StartPageSettings::setRecent(bool shown)
     }
 }
 
-} // namespace Salama
+}

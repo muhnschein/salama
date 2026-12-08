@@ -88,7 +88,7 @@ bool writeFile(const QString &path)
     return true;
 }
 
-} // namespace
+}
 
 namespace {
 
@@ -111,7 +111,7 @@ QList<int> groupTabIds(const GroupTabModel &model)
     return ids;
 }
 
-} // namespace
+}
 
 void tst_tabmodel::emptyModel()
 {
@@ -241,7 +241,6 @@ void tst_tabmodel::activation()
     QSignalSpy activeSpy(&model, &TabModel::activeTabChanged);
     QSignalSpy rowSpy(&model, &TabModel::dataChanged);
     QSignalSpy leavingSpy(&model, &TabModel::activeTabLeaving);
-    // Left tab named before rows report it's no longer front.
     int rowsWhenLeft = -1;
     connect(&model, &TabModel::activeTabLeaving, this,
             [&rowSpy, &rowsWhenLeft]() { rowsWhenLeft = rowSpy.count(); });
@@ -390,7 +389,6 @@ void tst_tabmodel::urlUpdatesAndVisits()
              QStringLiteral("https://a.example/next"));
     QCOMPARE(dataSpy.count(), 0);
 
-    // First report of tab's own url: visit, nothing new shown.
     model.updateUrl(b, QStringLiteral("https://b.example/"));
     QCOMPARE(visitedSpy.count(), 3);
     QCOMPARE(dataSpy.count(), 0);
@@ -405,16 +403,12 @@ void tst_tabmodel::urlUpdatesAndVisits()
     QCOMPARE(model.activeUrl(), QStringLiteral("https://b.example/next"));
 }
 
-// Engine shows asked address before resolving it (qtmozembed's pending url): tab shows it,
-// but only where engine went is visit, else history keeps rows no title or icon
-// ever reaches ("https://example.org" typed, "https://example.org/" loaded).
 void tst_tabmodel::requestedUrlIsNoVisit()
 {
     TabModel model(nullptr);
     QSignalSpy visitedSpy(&model, &TabModel::visited);
     const int tab = model.newTab(QString());
     QVERIFY(model.activeUrl().isEmpty());
-    // First report of new tab: visit.
     model.updateUrl(tab, QStringLiteral("https://start.example/"));
     QCOMPARE(visitedSpy.count(), 1);
     QSignalSpy dataSpy(&model, &TabModel::activeTabDataChanged);
@@ -423,7 +417,6 @@ void tst_tabmodel::requestedUrlIsNoVisit()
     QCOMPARE(model.activeUrl(), QStringLiteral("https://example.org"));
     QCOMPARE(dataSpy.count(), 1);
     QCOMPARE(visitedSpy.count(), 1);
-    // Engine echoes it, unresolved: still none.
     model.request(tab, QStringLiteral("https://example.org"));
     QCOMPARE(visitedSpy.count(), 1);
     model.updateUrl(tab, QStringLiteral("https://example.org/"));
@@ -431,7 +424,6 @@ void tst_tabmodel::requestedUrlIsNoVisit()
     QCOMPARE(visitedSpy.last().first().toString(), QStringLiteral("https://example.org/"));
     QCOMPARE(model.activeUrl(), QStringLiteral("https://example.org/"));
 
-    // Resolved where asked: same address is visit.
     model.request(tab, QStringLiteral("https://example.org/about"));
     QCOMPARE(visitedSpy.count(), 2);
     model.updateUrl(tab, QStringLiteral("https://example.org/about"));
@@ -440,12 +432,10 @@ void tst_tabmodel::requestedUrlIsNoVisit()
     model.updateUrl(tab, QStringLiteral("https://example.org/about"));
     QCOMPARE(visitedSpy.count(), 3);
 
-    // Restored tab asks for its own page: no visit when engine reports it.
     model.request(tab, QStringLiteral("https://example.org/about"));
     model.updateUrl(tab, QStringLiteral("https://example.org/about"));
     QCOMPARE(visitedSpy.count(), 3);
 
-    // From start page (no url): shown, so tab leaves it; visit on engine's report.
     model.showStartPage(tab);
     QVERIFY(model.activeUrl().isEmpty());
     model.request(tab, QStringLiteral("https://example.org/about"));
@@ -475,7 +465,6 @@ void tst_tabmodel::titleAndFavicon()
     model.updateTitle(a, QStringLiteral("A"));
     model.updateTitle(a, QStringLiteral("A"));
     model.updateTitle(999, QStringLiteral("X"));
-    // Passed on each time (history keys by page), row told once.
     QCOMPARE(titleSpy.count(), 2);
     QCOMPARE(titleSpy.last().at(0).toString(), QStringLiteral("https://a.example/"));
     QCOMPARE(titleSpy.last().at(1).toString(), QStringLiteral("A"));
@@ -498,7 +487,6 @@ void tst_tabmodel::titleAndFavicon()
     QCOMPARE(model.activeFavicon(), QStringLiteral("https://b.example/icon.png"));
     QCOMPARE(dataSpy.count(), 2);
 
-    // Next page on site, same icon and title: still passed on, for that page.
     model.updateUrl(a, QStringLiteral("https://a.example/next"));
     const int rows = rowSpy.count();
     model.updateFavicon(a, QStringLiteral("https://a.example/favicon.ico"));
@@ -544,12 +532,9 @@ void tst_tabmodel::recentThumbnailsFollowTheFront()
     QVERIFY(recent.count() > 0);
     QCOMPARE(recentThumbnails().first(), firstShot);
 
-    // Grid moves don't reorder pictures: position change, not recency.
     model.moveTab(0, 2);
     QCOMPARE(recentThumbnails().first(), firstShot);
 
-    // Never-front tab keeps grid order, not arbitrary: second opened before third, after it
-    // here only because third activated later.
     model.activateTabById(second);
     QCOMPARE(recentThumbnails().at(1), firstShot);
     QCOMPARE(recentThumbnails().at(2), thirdShot);
@@ -651,7 +636,6 @@ void tst_tabmodel::thumbnailsAreCapturedPerTab()
     QVERIFY(!first.isEmpty());
     QCOMPARE(QFileInfo(first).absolutePath(),
              QDir(dir.path() + QStringLiteral("/previews")).absolutePath());
-    // Unique name per capture: new image never masked by cached one.
     QVERIFY(model.thumbnailPath(a) != first);
 
     QVERIFY(writeFile(first));
@@ -679,8 +663,6 @@ void tst_tabmodel::thumbnailsAreCapturedPerTab()
     QVERIFY(QFile::exists(outside));
 }
 
-// Picture encoded and written on worker, never GUI thread: half-screen encode in grab
-// callback stuttered grid-open drag (#27).
 void tst_tabmodel::thumbnailsAreWrittenOffTheGuiThread()
 {
     QTemporaryDir dir;
@@ -694,7 +676,6 @@ void tst_tabmodel::thumbnailsAreWrittenOffTheGuiThread()
     QImage picture(270, 600, QImage::Format_ARGB32_Premultiplied);
     picture.fill(Qt::darkCyan);
     QVERIFY(model.storeThumbnail(a, QVariant::fromValue(picture)));
-    // No signal before file complete; never within call.
     QVERIFY(role(model, 0, roleId(TabModel::Role::Thumbnail)).toString().isEmpty());
     QTRY_VERIFY(!role(model, 0, roleId(TabModel::Role::Thumbnail)).toString().isEmpty());
     QVERIFY(writtenOn != nullptr);
@@ -708,9 +689,6 @@ void tst_tabmodel::thumbnailsAreWrittenOffTheGuiThread()
     QCOMPARE(QFileInfo(path).suffix(), QStringLiteral("jpg"));
     QCOMPARE(reader.size(), picture.size());
 
-    // Start page picture see-through: kept as PNG, alpha intact (JPEG made tiles black and
-    // colours saturated). Named .png: Qt 5.6 Image decodes by suffix, PNG named .jpg showed
-    // empty tile on device.
     QImage seeThrough(picture.size(), QImage::Format_ARGB32_Premultiplied);
     seeThrough.fill(Qt::transparent);
     seeThrough.setPixelColor(10, 10, QColor(0, 139, 139, 128));
@@ -733,8 +711,6 @@ void tst_tabmodel::thumbnailsAreWrittenOffTheGuiThread()
                                        QVariant::fromValue(picture)));
 }
 
-// Late write superseded by newer picture, or after tab closed / back on start page: no
-// file, no change.
 void tst_tabmodel::staleThumbnailWritesAreDiscarded()
 {
     QTemporaryDir dir;
@@ -745,7 +721,6 @@ void tst_tabmodel::staleThumbnailWritesAreDiscarded()
     QImage picture(32, 64, QImage::Format_ARGB32_Premultiplied);
     picture.fill(Qt::darkCyan);
     const auto files = [&previews]() { return QDir(previews).entryList(QDir::Files); };
-    // Superseded see-through picture went to .png, not name asked for: that file goes too.
     QImage clear(picture.size(), QImage::Format_ARGB32_Premultiplied);
     clear.fill(Qt::transparent);
 
@@ -955,8 +930,6 @@ void tst_tabmodel::movingTabsInsideAGroup()
     QCOMPARE(model.indexOf(b2), 4);
     QCOMPARE(model.activeTabId(), a3);
 
-    // Back to group end = right after a2 in model: other group's tabs not in order; a2 where
-    // finger let go.
     model.groupTabs()->moveTab(0, 2);
     QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a1, a2, a3}));
     QCOMPARE(moveSpy.count(), 2);
@@ -1139,7 +1112,6 @@ void tst_tabmodel::groupsSurviveARestart()
         QVERIFY(model.addGroup(QStringLiteral("Again")) > home);
     }
     {
-        // Tab with group lacking row (all tabs from pre-schema-4 DB): group created, unnamed.
         Tab stray;
         stray.id = 77;
         stray.url = QStringLiteral("https://stray.example/");
@@ -1433,7 +1405,6 @@ void tst_tabmodel::searchRefinesWithoutResetting()
     QSignalSpy insertSpy(&search, &TabSearchModel::rowsInserted);
     QSignalSpy changeSpy(&search, &TabSearchModel::dataChanged);
 
-    // Typing removes rows one by one, never resets: page under keyboard keeps place and focus.
     search.setSearchTerm(QStringLiteral("ap"));
     QCOMPARE(resetSpy.count(), 0);
     QCOMPARE(removeSpy.count(), 2);
@@ -1760,8 +1731,6 @@ void tst_tabmodel::mediaFollowsThePage()
     QCOMPARE(model.activeMediaState(), static_cast<int>(TabModel::NoMedia));
 }
 
-// Url-less tab = start page: no page, no live-slot, not visit, not reopenable; showStartPage
-// returns opened page to start page.
 void tst_tabmodel::startPageTabs()
 {
     QTemporaryDir dir;

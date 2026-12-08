@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Heading in row, not list section, so two unnamed groups with same tab count stay separate.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 

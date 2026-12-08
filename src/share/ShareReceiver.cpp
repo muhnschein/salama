@@ -8,18 +8,13 @@
 #include <QVariantList>
 
 namespace Salama {
-
-// [X-Sailjail] Org.App (ExecDBus name); X-Maemo-Service, -Object-Path, -Method.
 const char *const ShareReceiver::ServiceName = "io.github.muhnschein.salama";
 const char *const ShareReceiver::OpenPath = "/open";
 const char *const ShareReceiver::OpenInterface = "io.github.muhnschein.salama";
 
 namespace {
-
-// Share sheet's fixed path for X-Share-Methods=link.
 const char *const SharePath = "/share/link";
 
-// Adaptor needed: plain-object slot has no interface name -> caller gets UnknownInterface.
 class ShareAdaptor : public QDBusAbstractAdaptor
 {
     Q_OBJECT
@@ -64,7 +59,7 @@ private:
     ShareReceiver *m_receiver;
 };
 
-} // namespace
+}
 
 ShareReceiver::ShareReceiver(QObject *parent)
     : QObject(parent)
@@ -83,7 +78,6 @@ bool ShareReceiver::registerService(QDBusConnection bus)
     }
     auto *target = new QObject(this);
     new ShareAdaptor(target, this);
-    // Objects before name: claiming name releases launching call, must find target.
     return bus.registerObject(QLatin1String(SharePath), target) &&
            bus.registerObject(QLatin1String(OpenPath), openTarget()) &&
            bus.registerService(QLatin1String(ServiceName));
@@ -111,7 +105,6 @@ void ShareReceiver::setReady()
 void ShareReceiver::open(const QStringList &urls)
 {
     if (urls.isEmpty()) {
-        // Before ready: window not up yet, shows itself.
         if (m_ready) {
             emit raiseRequested();
         }
@@ -135,7 +128,6 @@ void ShareReceiver::receive(const QVariantMap &arguments)
 
 void ShareReceiver::deliver(const QString &url)
 {
-    // Return fast even before window: share sheet times out slow callees.
     if (m_ready) {
         emit linkShared(url);
     } else {
@@ -150,7 +142,6 @@ QString ShareReceiver::sharedUrl(const QVariantMap &arguments)
         return {};
     }
     QVariant first = unwrap(resources.first());
-    // Tolerate extra list wrapping from some senders.
     if (first.type() == QVariant::List) {
         const QVariantList nested = first.toList();
         first = nested.isEmpty() ? QVariant() : unwrap(nested.first());
@@ -198,6 +189,6 @@ QVariant ShareReceiver::unwrap(const QVariant &value)
     }
 }
 
-} // namespace Salama
+}
 
 #include "ShareReceiver.moc"

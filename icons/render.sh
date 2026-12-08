@@ -1,6 +1,4 @@
 #!/bin/bash
-# Regenerate launcher icon PNGs from icons/harbour-salama.svg at Harbour sizes.
-# PNGs committed: device build needs no SVG tools.
 set -euo pipefail
 cd "$(dirname "$0")"
 for size in 86 108 128 172; do
@@ -8,13 +6,6 @@ for size in 86 108 128 172; do
     rsvg-convert -w "$size" -h "$size" harbour-salama.svg -o "${size}x${size}/harbour-salama.png"
 done
 
-# Cover pictures go to art/, installed beside QML. Not qml/: ci/harbour-check.sh allows
-# only QML there.
-#
-# Quick-action icons icons/cover/*.svg -> art/cover/<name>-<size>-<ink>.png. Home screen
-# draws file as-is, so one per Silica small-icon size at scales 1.0-2.0, white for dark
-# ambience, black for light (as piirit). qml/cover/CoverPage.qml picks. Sources white;
-# black = recoloured.
 mkdir -p ../art/cover
 rm -f ../art/cover/*.png
 work=$(mktemp -d)
@@ -29,11 +20,6 @@ for source in cover/*.svg; do
     done
 done
 
-# Cover halftone (qml/components/CoverHalftone.qml): launcher bolt as dot field, white
-# (cover tints with highlight colour). Bolt = harbour-salama.svg `bolt` polygon, read from
-# there so cover follows launcher icon; 6.4 picture units per icon unit, centred. Dots
-# largest inside bolt, thinning to foot; halo just outside; faint field elsewhere. Taller
-# than any cover, cropped evenly so bolt stays centred. Drawn 2x, cover only scales down.
 bolt=$(sed -n 's/.*id="bolt" points="\([^"]*\)".*/\1/p' harbour-salama.svg)
 [ -n "$bolt" ] || { echo "no bolt polygon in harbour-salama.svg" >&2; exit 1; }
 awk -v pitch=16 -v width=352 -v height=640 -v bolt="$bolt" '
@@ -111,11 +97,8 @@ BEGIN {
 }' > "$work/halftone.svg"
 rsvg-convert -w 704 -h 1280 "$work/halftone.svg" -o ../art/cover/halftone.png
 
-# Launcher icon, large, for tutorial first card (qml/components/TutorialCard.qml), at
-# extra-large item size (max on target phone).
 rsvg-convert -w 512 -h 512 harbour-salama.svg -o ../art/logo.png
 
-# Fake pages for tutorial's tab grid sketch, at grid preview size: half screen wide.
 mkdir -p ../art/tutorial
 for source in tutorial/*.svg; do
     rsvg-convert -w 540 -h 1120 "$source" -o "../art/tutorial/$(basename "$source" .svg).png"

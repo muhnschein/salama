@@ -71,7 +71,6 @@ namespace {
 const QString Topic = QStringLiteral("embed:download");
 const QString Downloads = QStringLiteral("/home/defaultuser/Downloads/");
 
-// EmbedliteDownloadManager.js start message via qtmozembed on device Qt 5.6: every number double.
 QVariantMap startMessage(int id, const QString &file)
 {
     return {
@@ -130,14 +129,13 @@ QVector<int> changedRoles(const QSignalSpy &spy)
     return spy.last().at(2).value<QVector<int>>();
 }
 
-} // namespace
+}
 
 void tst_downloadmodel::topicRolesAndStatuses()
 {
     QTemporaryDir dir;
     Storage storage(dir.path());
     DownloadModel model(storage, dir.path());
-    // Same topic sailfish-browser's DownloadManager listens on.
     QCOMPARE(model.topic(), Topic);
     QCOMPARE(model.count(), 0);
 
@@ -156,7 +154,6 @@ void tst_downloadmodel::topicRolesAndStatuses()
     QCOMPARE(roles.value(roleId(DownloadModel::Role::DateGroup)), QByteArray("dateGroup"));
     QCOMPARE(roles.count(), 12);
 
-    // QML compares status by name, DB stores numbers: neither may move.
     const QMetaEnum status = QMetaEnum::fromType<DownloadModel::Status>();
     QCOMPARE(status.keyCount(), 4);
     QCOMPARE(status.keyToValue("Running"), 0);
@@ -221,7 +218,6 @@ void tst_downloadmodel::startsAtTheTop()
     negative.insert(QStringLiteral("size"), -5.0);
     model.observe(Topic, negative);
     QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Size)).toLongLong(), 0LL);
-    // Non-number size too, though QVariant would parse one.
     QVariantMap spelled = startMessage(5, QStringLiteral("e.bin"));
     spelled.insert(QStringLiteral("size"), QStringLiteral("2048"));
     model.observe(Topic, spelled);
@@ -276,7 +272,6 @@ void tst_downloadmodel::progress()
     QCOMPARE(role(model, 1, roleId(DownloadModel::Role::Progress)).toInt(), 67);
     QCOMPARE(changeSpy.count(), 5);
 
-    // Missing or non-number figure ignored (QVariant would read 42 / 1 from them).
     model.observe(Topic, progressMessage(1, QStringLiteral("most of it")));
     model.observe(Topic, progressMessage(1, QVariant()));
     model.observe(Topic, message(QStringLiteral("dl-progress"), 1));
@@ -338,7 +333,6 @@ void tst_downloadmodel::running()
     QCOMPARE(model.runningCount(), 0);
     QCOMPARE(model.runningProgress(), 0);
 
-    // After restart nothing running: engine forgot all.
     model.observe(Topic, startMessage(5, QStringLiteral("e.pdf")));
     QCOMPARE(model.runningCount(), 1);
     DownloadModel reloaded(storage, dir.path());
@@ -346,7 +340,6 @@ void tst_downloadmodel::running()
     QCOMPARE(reloaded.runningProgress(), 0);
 }
 
-// Whole numbers as qlonglong (Qt 5.15+ JSON) and int (from QML).
 void tst_downloadmodel::wholeNumbers()
 {
     QTemporaryDir dir;
@@ -455,8 +448,6 @@ void tst_downloadmodel::failAndCancel()
     QCOMPARE(changeSpy.count(), 2);
 }
 
-// Engine restarts (retry after fail, resume after cancel) with same id + second dl-start:
-// same row.
 void tst_downloadmodel::restart()
 {
     QTemporaryDir dir;
@@ -502,7 +493,6 @@ void tst_downloadmodel::ignoresWhatItDoesNotKnow()
     model.observe(Topic, QVariant());
     model.observe(Topic, QStringLiteral("dl-start"));
     model.observe(Topic, QVariantList{1, 2});
-    // Starts without valid engine id, incl. ones QVariant would coerce: true, "1", 1.4, > int max.
     for (const QVariant &id :
          {QVariant(), QVariant(0.0), QVariant(-2.0), QVariant(QStringLiteral("first")),
           QVariant(true), QVariant(QStringLiteral("1")), QVariant(1.4), QVariant(3e9),
@@ -578,7 +568,6 @@ void tst_downloadmodel::persists()
     QCOMPARE(role(model, 1, roleId(DownloadModel::Role::Progress)).toInt(), 100);
     QCOMPARE(role(model, 1, roleId(DownloadModel::Role::Started)).toLongLong(), started);
 
-    // Engine ids don't outlive it: next id 1 is new row.
     model.observe(Topic, startMessage(1, QStringLiteral("c.txt")));
     QCOMPARE(model.count(), 3);
     QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Name)).toString(), QStringLiteral("c.txt"));
@@ -588,7 +577,6 @@ void tst_downloadmodel::persists()
              static_cast<int>(DownloadModel::Canceled));
 }
 
-// Engine forgets downloads on start: running at app stop = failed.
 void tst_downloadmodel::runningFailsOnReload()
 {
     QTemporaryDir dir;
@@ -763,7 +751,6 @@ void tst_downloadmodel::fileUrl()
     model.observe(Topic, startMessage(1, QStringLiteral("a.pdf")));
     QCOMPARE(model.fileUrl(0), QStringLiteral("file:///home/defaultuser/Downloads/a.pdf"));
 
-    // URL-special names survive url round trip (open does that).
     const QStringList awkward{QStringLiteral("two words.pdf"), QStringLiteral("a#b.pdf"),
                               QStringLiteral("100%.pdf"), QStringLiteral("q?x=1.pdf")};
     for (int i = 0; i < awkward.count(); ++i) {
@@ -814,7 +801,6 @@ void tst_downloadmodel::rowOf()
     QCOMPARE(model.rowOf(a), -1);
 }
 
-// Downloads page's rows: name or address holds every word, any case; model's order kept.
 void tst_downloadmodel::search()
 {
     QTemporaryDir dir;
@@ -854,13 +840,11 @@ void tst_downloadmodel::search()
 
     search.setSearchTerm(QStringLiteral(" pdf  rep "));
     QCOMPARE(names(), QStringList{QStringLiteral("report.pdf")});
-    // Address: every row's site.
     search.setSearchTerm(QStringLiteral("files.example"));
     QCOMPARE(search.rowCount(), 3);
     search.setSearchTerm(QStringLiteral("pdf zip"));
     QCOMPARE(search.rowCount(), 0);
 
-    // New and removed downloads follow term.
     search.setSearchTerm(QStringLiteral("pdf"));
     model.observe(Topic, startMessage(4, QStringLiteral("map.pdf")));
     model.observe(Topic, startMessage(5, QStringLiteral("song.ogg")));
@@ -877,7 +861,6 @@ void tst_downloadmodel::search()
     QCOMPARE(search.rowCount(), 0);
 }
 
-// Running and paused: In progress; else group of start. Status change re-reports group.
 void tst_downloadmodel::dateGroupRole()
 {
     QTemporaryDir dir;
@@ -915,7 +898,6 @@ void tst_downloadmodel::dateGroupRole()
     QVERIFY(!changedRoles(changes).contains(group));
 }
 
-// In progress first, else model's order; download that arrives moves down.
 void tst_downloadmodel::searchPutsInProgressFirst()
 {
     QTemporaryDir dir;
@@ -949,8 +931,6 @@ void tst_downloadmodel::searchPutsInProgressFirst()
                                    QStringLiteral("big.iso")}));
 }
 
-// Name and shown site with term's words in <b>, rest escaped; rows kept by new term
-// told their marks changed.
 void tst_downloadmodel::searchMarks()
 {
     QTemporaryDir dir;
@@ -1011,7 +991,6 @@ void tst_downloadmodel::searchRefusesOtherModels()
     QCOMPARE(changed.count(), 1);
 }
 
-// Engine saves only into existing folder: model creates it and parents before telling engine.
 void tst_downloadmodel::directory()
 {
     QTemporaryDir dir;
@@ -1022,7 +1001,6 @@ void tst_downloadmodel::directory()
     QCOMPARE(model.directory(), folder);
     QVERIFY(QFileInfo(folder).isDir());
 
-    // Uncreatable (file in the way): still told to engine, which falls back to ~/Downloads.
     QFile file(dir.filePath(QStringLiteral("file")));
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.close();
@@ -1080,9 +1058,8 @@ void arrive(DownloadModel &model, int engineId, const QString &path)
     model.observe(Topic, done);
 }
 
-} // namespace
+}
 
-// Engine pauses by cancel, resumes by restart; model asks by engine id, shows what engine says.
 void tst_downloadmodel::pauseAndResume()
 {
     QTemporaryDir dir;
@@ -1133,8 +1110,6 @@ void tst_downloadmodel::pauseAndResume()
     QCOMPARE(requests.count(), 3);
 }
 
-// Save link / Save image: url's own name in downloads folder; never invented, never
-// overwrites existing file.
 void tst_downloadmodel::saveKeepsTheFilesName()
 {
     QTemporaryDir dir;
@@ -1249,7 +1224,6 @@ void tst_downloadmodel::downloadAgain()
              static_cast<int>(DownloadModel::Running));
 }
 
-// Removing running download pauses it first: no orphan arrivals.
 void tst_downloadmodel::removeAndClearPause()
 {
     QTemporaryDir dir;
@@ -1452,9 +1426,8 @@ int statusOf(const DownloadModel &model, int downloadId)
     return role(model, model.rowOf(downloadId), roleId(DownloadModel::Role::Status)).toInt();
 }
 
-} // namespace
+}
 
-// Row id, not this run's engine id. Restart of same engine id is same download.
 void tst_downloadmodel::started()
 {
     QTemporaryDir dir;
@@ -1515,8 +1488,6 @@ void tst_downloadmodel::finished()
     QCOMPARE(finishedSpy.count(), 1);
 }
 
-// Each turn to failed engine reports. Earlier run's running row loads failed before anyone
-// listens; its engine id, come round again, is another download's.
 void tst_downloadmodel::failed()
 {
     QTemporaryDir dir;
@@ -1547,7 +1518,6 @@ void tst_downloadmodel::failed()
     model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
     QCOMPARE(failedSpy.count(), 1);
 
-    // Retry failing again is news again.
     model.observe(Topic, startMessage(1, QStringLiteral("a.pdf")));
     model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
     QCOMPARE(failedSpy.count(), 2);

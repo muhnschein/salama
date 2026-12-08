@@ -23,7 +23,7 @@ QString url(const QString &attributes)
     return QStringLiteral("<Url %1/>").arg(attributes);
 }
 
-} // namespace
+}
 
 class tst_opensearch : public QObject
 {
@@ -107,7 +107,6 @@ void tst_opensearch::refusesWhatIsNotUsable()
     QVERIFY(engine.name.isEmpty());
 }
 
-// Other OpenSearch params: optional dropped, rest empty (every description allows).
 void tst_opensearch::readsTheOtherParameters_data()
 {
     QTest::addColumn<QString>("given");
@@ -149,7 +148,6 @@ void tst_opensearch::readsTheOtherParameters()
     QCOMPARE(engine.urlTemplate, expected);
 }
 
-// <Param> children kept apart from url, as Firefox's own.
 void tst_opensearch::addsParams()
 {
     OpenSearchEngine engine = OpenSearch::parse(description(QStringLiteral(
@@ -218,10 +216,8 @@ void tst_opensearch::fill()
              QStringLiteral("https://find.example/s?q=a%26b%3Dc%23d&alt=1"));
     QCOMPARE(OpenSearch::fill(address, QStringLiteral("100%")),
              QStringLiteral("https://find.example/s?q=100%25&alt=1"));
-    // Search words not re-read as template.
     QCOMPARE(OpenSearch::fill(address, QStringLiteral("{searchTerms}")),
              QStringLiteral("https://find.example/s?q=%7BsearchTerms%7D&alt=1"));
-    // Template's own % not treated as arg list.
     QCOMPARE(OpenSearch::fill(QStringLiteral("https://find.example/%20/%1?q={searchTerms}"),
                               QStringLiteral("x")),
              QStringLiteral("https://find.example/%20/%1?q=x"));

@@ -51,7 +51,6 @@ void EnterKeyAttached::setText(const QString &text)
 
 EnterKeyAttached *EnterKey::qmlAttachedProperties(QObject *object)
 {
-    // Named so tests find it without type-name lookup (ambiguous with QtQuick EnterKey).
     auto *attached = new EnterKeyAttached(object);
     attached->setObjectName(QStringLiteral("EnterKeyAttached"));
     return attached;

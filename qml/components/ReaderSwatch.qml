@@ -12,7 +12,6 @@ BackgroundItem {
     property bool selected
     readonly property bool ambience: colors === ReaderSettings.Ambience
     readonly property bool automatic: colors === ReaderSettings.Automatic
-    // Automatic paints light half's scheme.
     readonly property string scheme: Reader.schemeFor(colors, false)
     //: A sample of text, a capital and a small letter, drawn in each of the reader
     //: view's colours to choose from
@@ -51,7 +50,6 @@ BackgroundItem {
             }
         }
 
-        // Automatic dark half: inner corners squared by overlay.
         Rectangle {
             visible: swatch.automatic
             x: parent.width / 2
