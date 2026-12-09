@@ -25,11 +25,11 @@ CoverBackground {
         return 0.299 * ink.r + 0.587 * ink.g + 0.114 * ink.b > 0.5
     }
 
-    /// Home screen draws file as-is, so pre-rendered at Silica small icon size in ambience
-    /// ink (icons/render.sh). Not theme icon-cover-* glyphs: can't match bar's speaker.
+    /// Platform's icon-cover-* where it has glyph. Else own file: home screen draws it as-is,
+    /// so pre-rendered at Silica small icon size in ambience ink (icons/render.sh).
     function actionIcon(glyph) {
-        return Qt.resolvedUrl("../../" + CoverSettings.iconPath(glyph, Theme.iconSizeSmall,
-                                                                 cover.onDark))
+        return CoverSettings.iconSource(glyph, Theme.iconSizeSmall, cover.onDark,
+                                        Qt.resolvedUrl("../../"))
     }
 
     readonly property string quickActionIcon: {

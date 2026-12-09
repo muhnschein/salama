@@ -2,6 +2,7 @@
 # Regenerate launcher icon PNGs from icons/harbour-salama.svg at Harbour sizes.
 # PNGs committed: device build needs no SVG tools.
 set -euo pipefail
+export LC_ALL=C
 cd "$(dirname "$0")"
 for size in 86 108 128 172; do
     mkdir -p "${size}x${size}"
@@ -11,10 +12,11 @@ done
 # Cover pictures go to art/, installed beside QML. Not qml/: ci/harbour-check.sh allows
 # only QML there.
 #
-# Quick-action icons icons/cover/*.svg -> art/cover/<name>-<size>-<ink>.png. Home screen
-# draws file as-is, so one per Silica small-icon size at scales 1.0-2.0, white for dark
-# ambience, black for light (as piirit). qml/cover/CoverPage.qml picks. Sources white;
-# black = recoloured.
+# Own quick-action icons icons/cover/*.svg (platform's icon-cover-* covers rest:
+# themeIcons() in src/settings/CoverSettings.cpp) -> art/cover/<name>-<size>-<ink>.png. Home
+# screen draws file as-is, so one per Silica small-icon size at scales 1.0-2.0, white for
+# dark ambience, black for light (as piirit). CoverSettings::iconSource picks. Sources
+# white; black = recoloured. Filled, bold as platform's (tst_settings checks).
 mkdir -p ../art/cover
 rm -f ../art/cover/*.png
 work=$(mktemp -d)
@@ -28,6 +30,14 @@ for source in cover/*.svg; do
             -o "../art/cover/$name-$size-black.png"
     done
 done
+
+# Home screen caches pictures by URL till it restarts: new drawings, new stamp in URL.
+stamp=$(cat ../art/cover/*-*.png | sha256sum | cut -c1-12)
+sed "s/^const char \*const IconDrawing = \".*\";\$/const char *const IconDrawing = \"$stamp\";/" \
+    ../src/settings/CoverSettings.cpp > "$work/CoverSettings.cpp"
+cat "$work/CoverSettings.cpp" > ../src/settings/CoverSettings.cpp
+grep -q "IconDrawing = \"$stamp\"" ../src/settings/CoverSettings.cpp ||
+    { echo "no IconDrawing in CoverSettings.cpp" >&2; exit 1; }
 
 # Cover halftone (qml/components/CoverHalftone.qml): launcher bolt as dot field, white
 # (cover tints with highlight colour). Bolt = harbour-salama.svg `bolt` polygon, read from

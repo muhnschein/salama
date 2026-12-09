@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M7 11.5H25L26 25.5H6Z"/>
-  <path d="M11.5 14.5V10.5C11.5 8 13.5 6 16 6C18.5 6 20.5 8 20.5 10.5V14.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="#ffffff">
+  <mask id="handle">
+    <rect width="32" height="32" fill="white"/>
+    <circle cx="11" cy="14.5" r="1.75" fill="black"/>
+    <circle cx="21" cy="14.5" r="1.75" fill="black"/>
+  </mask>
+  <path d="M11 13V9C11 6.2 13.2 4 16 4C18.8 4 21 6.2 21 9V13" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M5.8 10H26.2C27.2 10 28 10.8 28.1 11.8L29.5 27.2C29.6 28.7 28.4 30 26.9 30H5.1C3.6 30 2.4 28.7 2.5 27.2L3.9 11.8C4 10.8 4.8 10 5.8 10Z" mask="url(#handle)"/>
 </svg>

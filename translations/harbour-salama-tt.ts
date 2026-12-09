@@ -317,11 +317,6 @@
         <extracomment>The cover is the app&apos;s picture on the Sailfish home screen while it runs in the background; a quick action is an icon on it that a tap does something with. The mute button is the playing tab&apos;s own.</extracomment>
         <translation>Төп экрандагы тышлык бер гамәл тәкъдим итә. Таб нәрсәдер уйнатканда, гамәл янында табның тавышын сүндерү төймәсе дә була.</translation>
     </message>
-    <message>
-        <source>Its icon on the cover</source>
-        <extracomment>Over the glyphs a bookmark&apos;s quick action can wear on the cover</extracomment>
-        <translation>Аның тышлыктагы тамгасы</translation>
-    </message>
 </context>
 <context>
     <name>DateSectionHeader</name>

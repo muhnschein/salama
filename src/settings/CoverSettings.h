@@ -51,7 +51,11 @@ public:
     void setQuickActionIcon(const QString &name);
     QStringList quickActionIcons() const;
     // Nearest size rendered by icons/render.sh.
-    Q_INVOKABLE static QString iconPath(const QString &name, qreal iconSize, bool onDark);
+    static QString iconPath(const QString &name, qreal iconSize, bool onDark);
+    // Whole URL home screen reads: platform's icon-cover-* where it has glyph, else own file
+    // under `base` (URL of app dir) with drawing stamp.
+    Q_INVOKABLE static QString iconSource(const QString &name, qreal iconSize, bool onDark,
+                                          const QString &base);
 
 signals:
     void quickActionChanged();

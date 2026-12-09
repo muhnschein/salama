@@ -9,7 +9,7 @@ import harbour.salama 1.0
 Item {
     id: preview
 
-    // CoverSettings.iconPath name; "" for none.
+    // CoverSettings.iconSource name; "" for none.
     property string glyph
     property bool onDark: true
 
@@ -18,8 +18,8 @@ Item {
     readonly property var actions: glyph === "" ? [] : [glyph]
 
     function iconSource(name) {
-        return Qt.resolvedUrl("../../" + CoverSettings.iconPath(name, preview.iconSize,
-                                                                 preview.onDark))
+        return CoverSettings.iconSource(name, preview.iconSize, preview.onDark,
+                                        Qt.resolvedUrl("../../"))
     }
 
     height: picture.height

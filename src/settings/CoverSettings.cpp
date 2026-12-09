@@ -2,6 +2,8 @@
 // Copyright (c) 2026 salama contributors
 #include "CoverSettings.h"
 
+#include <QHash>
+
 #include <algorithm>
 
 namespace Salama {
@@ -24,6 +26,21 @@ const QStringList &quickActionIconNames()
     };
     return names;
 }
+
+// Glyphs platform's cover set has: theme draws them at right size and ink, as stock apps'.
+// Speaker not among them: icon-cover-mute/unmute are microphone.
+const QHash<QString, QString> &themeIcons()
+{
+    static const QHash<QString, QString> icons{
+        {QStringLiteral("search"), QStringLiteral("icon-cover-search")},
+        {QStringLiteral("star"), QStringLiteral("icon-cover-favorite")},
+    };
+    return icons;
+}
+
+// Home screen caches cover pictures by URL till it restarts: redrawn icons need new URL.
+// icons/render.sh sets it: hash of art/cover icon PNGs.
+const char *const IconDrawing = "f5a6fa3e3199";
 
 } // namespace
 
@@ -105,6 +122,16 @@ QString CoverSettings::iconPath(const QString &name, qreal iconSize, bool onDark
         .arg(name)
         .arg(size)
         .arg(onDark ? QStringLiteral("white") : QStringLiteral("black"));
+}
+
+QString CoverSettings::iconSource(const QString &name, qreal iconSize, bool onDark,
+                                  const QString &base)
+{
+    const auto theme = themeIcons().constFind(name);
+    if (theme != themeIcons().constEnd()) {
+        return QStringLiteral("image://theme/") + *theme;
+    }
+    return base + iconPath(name, iconSize, onDark) + QLatin1Char('?') + QLatin1String(IconDrawing);
 }
 
 } // namespace Salama
