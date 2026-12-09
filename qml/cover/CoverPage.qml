@@ -24,8 +24,8 @@ CoverBackground {
     }
 
     function actionIcon(glyph) {
-        return Qt.resolvedUrl("../../" + CoverSettings.iconPath(glyph, Theme.iconSizeSmall,
-                                                                 cover.onDark))
+        return CoverSettings.iconSource(glyph, Theme.iconSizeSmall, cover.onDark,
+                                        Qt.resolvedUrl("../../"))
     }
 
     readonly property string quickActionIcon: {

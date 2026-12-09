@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="5" y="10.5" width="22" height="15" rx="2.5"/>
-  <path d="M12 10.5V8C12 6.9 12.9 6 14 6H18C19.1 6 20 6.9 20 8V10.5"/>
-  <path d="M5 17H27"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="#ffffff">
+  <mask id="band">
+    <rect width="32" height="32" fill="white"/>
+    <rect x="0" y="16.5" width="32" height="2.5" fill="black"/>
+  </mask>
+  <path d="M12.5 2H19.5C21.2 2 22.5 3.3 22.5 5V10H19.5V5H12.5V10H9.5V5C9.5 3.3 10.8 2 12.5 2Z"/>
+  <rect x="2" y="9" width="28" height="20" rx="4" mask="url(#band)"/>
+  <rect x="13" y="14.5" width="6" height="7" rx="1.5"/>
 </svg>

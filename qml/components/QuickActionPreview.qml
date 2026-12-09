@@ -15,8 +15,8 @@ Item {
     readonly property var actions: glyph === "" ? [] : [glyph]
 
     function iconSource(name) {
-        return Qt.resolvedUrl("../../" + CoverSettings.iconPath(name, preview.iconSize,
-                                                                 preview.onDark))
+        return CoverSettings.iconSource(name, preview.iconSize, preview.onDark,
+                                        Qt.resolvedUrl("../../"))
     }
 
     height: picture.height

@@ -44,7 +44,9 @@ public:
     QString quickActionIcon() const;
     void setQuickActionIcon(const QString &name);
     QStringList quickActionIcons() const;
-    Q_INVOKABLE static QString iconPath(const QString &name, qreal iconSize, bool onDark);
+    static QString iconPath(const QString &name, qreal iconSize, bool onDark);
+    Q_INVOKABLE static QString iconSource(const QString &name, qreal iconSize, bool onDark,
+                                          const QString &base);
 
 signals:
     void quickActionChanged();

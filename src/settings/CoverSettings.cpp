@@ -2,6 +2,8 @@
 // Copyright (c) 2026 salama contributors
 #include "CoverSettings.h"
 
+#include <QHash>
+
 #include <algorithm>
 
 namespace Salama {
@@ -23,6 +25,17 @@ const QStringList &quickActionIconNames()
     };
     return names;
 }
+
+const QHash<QString, QString> &themeIcons()
+{
+    static const QHash<QString, QString> icons{
+        {QStringLiteral("search"), QStringLiteral("icon-cover-search")},
+        {QStringLiteral("star"), QStringLiteral("icon-cover-favorite")},
+    };
+    return icons;
+}
+
+const char *const IconDrawing = "f5a6fa3e3199";
 
 }
 
@@ -102,6 +115,16 @@ QString CoverSettings::iconPath(const QString &name, qreal iconSize, bool onDark
         .arg(name)
         .arg(size)
         .arg(onDark ? QStringLiteral("white") : QStringLiteral("black"));
+}
+
+QString CoverSettings::iconSource(const QString &name, qreal iconSize, bool onDark,
+                                  const QString &base)
+{
+    const auto theme = themeIcons().constFind(name);
+    if (theme != themeIcons().constEnd()) {
+        return QStringLiteral("image://theme/") + *theme;
+    }
+    return base + iconPath(name, iconSize, onDark) + QLatin1Char('?') + QLatin1String(IconDrawing);
 }
 
 }

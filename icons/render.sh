@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export LC_ALL=C
 cd "$(dirname "$0")"
 for size in 86 108 128 172; do
     mkdir -p "${size}x${size}"
@@ -19,6 +20,13 @@ for source in cover/*.svg; do
             -o "../art/cover/$name-$size-black.png"
     done
 done
+
+stamp=$(cat ../art/cover/*-*.png | sha256sum | cut -c1-12)
+sed "s/^const char \*const IconDrawing = \".*\";\$/const char *const IconDrawing = \"$stamp\";/" \
+    ../src/settings/CoverSettings.cpp > "$work/CoverSettings.cpp"
+cat "$work/CoverSettings.cpp" > ../src/settings/CoverSettings.cpp
+grep -q "IconDrawing = \"$stamp\"" ../src/settings/CoverSettings.cpp ||
+    { echo "no IconDrawing in CoverSettings.cpp" >&2; exit 1; }
 
 bolt=$(sed -n 's/.*id="bolt" points="\([^"]*\)".*/\1/p' harbour-salama.svg)
 [ -n "$bolt" ] || { echo "no bolt polygon in harbour-salama.svg" >&2; exit 1; }
