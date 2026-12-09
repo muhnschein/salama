@@ -10,10 +10,8 @@ namespace Salama {
 
 bool loadTranslations(QTranslator &translator, const QLocale &locale, const QString &directory)
 {
-    // load() tries most specific first (pt_BR before pt), falls back to harbour-salama.qm.
-    // Suffix must be explicit: default suffix makes fallback lookup miss.
     return translator.load(locale, QStringLiteral("harbour-salama"), QStringLiteral("-"), directory,
                            QStringLiteral(".qm"));
 }
 
-} // namespace Salama
+}

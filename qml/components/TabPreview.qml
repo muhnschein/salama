@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// One MouseArea under contents splits gestures: tap opens; ~1 s hold picks up to reorder
-// or drop on group strip; left drag closes past threshold; vertical drag is grid's.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +7,6 @@ import harbour.salama 1.0
 Item {
     id: preview
 
-    // MouseArea clicked carries mouse event handler can't supply.
     signal tapped()
     signal closeRequested()
     signal muteToggled()
@@ -18,20 +14,16 @@ Item {
 
     property Item dropTarget: null
 
-    // Stay true until next press: released fires before clicked, so it can't suppress tap.
     property bool held: false
     property bool carried: false
     property bool swiping: false
-    // Vertical drift bounded by grid's own drag threshold.
     readonly property int holdInterval: 1000
     readonly property real holdTolerance: Theme.iconSizeSmall
     property bool holding: false
-    // Mostly sideways past most of grid's drag distance: touch is cell's, never grid scroll.
     property bool sideways: false
     readonly property real closeDistance: width / 3
     readonly property real inset: Theme.paddingMedium + Theme.paddingSmall / 2
     readonly property real frameGap: Theme.paddingSmall / 2
-    // Cell outliving its closed row sees undefined role; bool can't be.
     readonly property bool highlighted: dragArea.pressed || model.activeTab === true
     readonly property Item grid: GridView.view
 
@@ -97,9 +89,6 @@ Item {
 
         objectName: "tabPreviewGesture"
         anchors.fill: parent
-        // Steal only once carried, sliding or sideways: flickable refused touch gives it
-        // up for good, so stealing from press kills grid scroll and pull-back. Sideways
-        // claimed at 0.75 of Qt's (not Silica's) startDragDistance, which grid measures by.
         preventStealing: preview.held || preview.swiping || preview.sideways
 
         onPressed: {
@@ -119,7 +108,6 @@ Item {
                         && Math.abs(acrossX) > Qt.styleHints.startDragDistance * 0.75) {
                     preview.sideways = true
                 }
-                // Beyond tolerance: hold off; sideways starts slide (left only).
                 if (Math.abs(acrossX) <= preview.holdTolerance
                         && Math.abs(acrossY) <= preview.holdTolerance) {
                     return
@@ -129,7 +117,6 @@ Item {
                     preview.swipeTo(acrossX)
                 }
             } else if (preview.held) {
-                // Move contents, not cell: view owns cell positions.
                 content.x = acrossX
                 content.y = acrossY
                 if (preview.dropTarget && preview.dropTarget.carryOver(preview, mouse.x, mouse.y)) {
@@ -208,8 +195,6 @@ Item {
             radius: Theme.paddingMedium
             color: Theme.rgba(Theme.highlightBackgroundColor, Theme.highlightBackgroundOpacity)
 
-            // Clipping is rectangular, so corners cut in shader: distance to rounded box, no
-            // mask texture per cell.
             layer.enabled: true
             layer.effect: ShaderEffect {
                 readonly property size size: Qt.size(width, height)
@@ -239,7 +224,6 @@ Item {
                     band: muteAction.height * 2
                 }
 
-                // Top-anchored at own aspect: PreserveAspectCrop would centre on page middle.
                 Image {
                     objectName: "tabPreviewImage"
                     anchors {
@@ -265,7 +249,6 @@ Item {
                 color: Theme.secondaryColor
             }
 
-            // Hand-drawn: icon-m-clear has own translucent disc, lost on pages.
             PreviewButton {
                 objectName: "closeTabButton"
                 markName: "closeTabMark"
@@ -289,7 +272,6 @@ Item {
                 }
             }
 
-            // Roles undefined for cell outliving its row.
             PreviewMuteAction {
                 id: muteAction
 

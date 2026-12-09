@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Runs PageMedia scripts in page, hands answers back. New load forgets page's media.
 import QtQuick 2.6
 import harbour.salama 1.0
 
@@ -12,7 +10,6 @@ QtObject {
     property int pageTabId: 0
     readonly property bool loading: view !== null && view.loading === true
 
-    // Connections claims all handlers for its target, so held, not this object.
     property Connections requests: Connections {
         target: PageMedia
         onRequested: {

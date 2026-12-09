@@ -11,11 +11,8 @@
 namespace Salama {
 
 namespace {
-
-// Real descriptions are ~100s of bytes.
 const int MaxDescription = 64 * 1024;
 
-// Substituted for words when checking template: if in host, words would pick host.
 const char *const Probe = "searchtermsprobe";
 
 struct UrlElement
@@ -60,7 +57,6 @@ bool isResultsPage(const UrlElement &url)
     return url.type == QLatin1String("text/html") && get && results;
 }
 
-// Other params optional per OpenSearch; nothing to fill them with.
 QString withOnlyTheWords(const QString &text)
 {
     static const QRegularExpression parameter(QStringLiteral("\\{([^{}]*)\\}"));
@@ -88,7 +84,6 @@ QString withParams(QString urlTemplate, const QVector<QPair<QString, QString>> &
         if (param.first.isEmpty()) {
             continue;
         }
-        // Keep {}? unencoded for withOnlyTheWords().
         urlTemplate += urlTemplate.contains(QLatin1Char('?')) ? QLatin1Char('&') : QLatin1Char('?');
         urlTemplate += QString::fromLatin1(QUrl::toPercentEncoding(param.first)) +
                        QLatin1Char('=') +
@@ -107,7 +102,7 @@ bool isWebAddress(const QString &urlTemplate)
            !url.host().isEmpty() && !url.host().contains(QLatin1String(Probe));
 }
 
-} // namespace
+}
 
 bool OpenSearchEngine::isValid() const
 {
@@ -141,7 +136,6 @@ OpenSearchEngine OpenSearch::parse(const QString &xml)
             }
         }
     }
-    // Partial XML not trusted even for earlier part.
     if (reader.hasError() || !isTemplate(engine.urlTemplate)) {
         return {};
     }
@@ -160,4 +154,4 @@ QString OpenSearch::fill(const QString &urlTemplate, const QString &words)
     return filled;
 }
 
-} // namespace Salama
+}

@@ -10,14 +10,12 @@ ListItem {
     signal renameRequested()
 
     readonly property bool fixed: model.defaultGroup
-    // Ys in list coords (don't move with row); target row counted from startRow.
     property bool carried: false
     property int startRow: -1
     property int carriedRow: -1
     property real startY: 0
     property real grabY: 0
     property real fingerY: 0
-    // Attached only for non-default groups, so hold on default opens nothing.
     property Item groupMenu: ContextMenu {
         MenuItem {
             objectName: "renameGroupMenu"
@@ -43,7 +41,6 @@ ListItem {
     contentHeight: Theme.itemSizeExtraLarge
     menu: fixed ? null : groupMenu
     z: carried ? 1 : 0
-    // List relaid carried row; keep content under finger.
     onYChanged: {
         if (carried) {
             follow()
@@ -63,8 +60,6 @@ ListItem {
         body.y = fingerY - grabY - (delegate.y - startY)
     }
 
-    // Counted from start, not asked of list: list relays out next frame, so second move
-    // before then would use stale rows.
     function carryTo(y) {
         if (!carried) {
             return
@@ -78,7 +73,6 @@ ListItem {
         }
     }
 
-    // Order matters: spring enabled before y moves.
     function drop() {
         carried = false
         body.y = 0
@@ -147,7 +141,6 @@ ListItem {
             }
         }
 
-        // Carries at once, no hold; preventStealing keeps vertical drag from list scroll.
         MouseArea {
             id: grip
 

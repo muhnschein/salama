@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Theme icon with small sign at bottom right, as Material's bookmark-add: theme has no star with
-// plus, check or list. Icon keeps full size; gap round sign cut out of it, not painted over,
-// so it holds on any ground, pressed too.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -11,15 +7,12 @@ Item {
     id: glyph
 
     property string source
-    // "", "add", "check" or "list".
     property string badge
     property bool highlighted: false
 
     readonly property color ink: highlighted ? Theme.highlightColor : Theme.primaryColor
-    // Near theme icons' line weight.
     readonly property real stroke: Math.max(1, Math.round(width / 28))
     readonly property real gap: Math.max(1, Math.round(width / 24))
-    // Strokes as [x1, y1, x2, y2], fractions of sign's box.
     readonly property var strokes: badge === "add" ? [[0.5, 0.1, 0.5, 0.9], [0.1, 0.5, 0.9, 0.5]]
                                    : badge === "check" ? [[0.1, 0.55, 0.38, 0.83],
                                                           [0.38, 0.83, 0.9, 0.2]]
@@ -56,7 +49,6 @@ Item {
         }
     }
 
-    // Sign's strokes widened by gap each side: what is cut from icon.
     Item {
         id: cutout
 

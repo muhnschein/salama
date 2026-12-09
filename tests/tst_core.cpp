@@ -58,8 +58,6 @@ void tst_core::wiresTabsToHistory()
              QStringLiteral("Alpha"));
 }
 
-// Each page's row gets its title and icon, also where engine went past address asked
-// ("~half of History without icons").
 void tst_core::historyRowsGetTitlesAndIcons()
 {
     QTemporaryDir dir;
@@ -77,7 +75,6 @@ void tst_core::historyRowsGetTitlesAndIcons()
     const QString icon = QStringLiteral("https://a.example/favicon.ico");
     const int id = core.tabs()->newTab(QString());
 
-    // Typed "a.example": asked without slash, engine loads with one.
     core.tabs()->request(id, QStringLiteral("https://a.example"));
     core.tabs()->updateUrl(id, QStringLiteral("https://a.example/"));
     core.tabs()->updateTitle(id, QStringLiteral("Alpha"));
@@ -85,7 +82,6 @@ void tst_core::historyRowsGetTitlesAndIcons()
     QCOMPARE(history->count(), 1);
     QCOMPARE(row(QStringLiteral("https://a.example/"), HistoryModel::Role::Favicon), icon);
 
-    // Next page, same icon and title as last.
     core.tabs()->updateUrl(id, QStringLiteral("https://a.example/next"));
     core.tabs()->updateTitle(id, QStringLiteral("Alpha"));
     core.tabs()->updateFavicon(id, icon);
@@ -137,11 +133,9 @@ void tst_core::restoresState()
                  .toInt(),
              static_cast<int>(DownloadModel::Failed));
     QCOMPARE(core.bookmarks()->activeUrl(), QStringLiteral("https://a.example/"));
-    // Five live pages, as Jolla browser.
     QCOMPARE(core.tabs()->liveTabLimit(), 5);
 }
 
-// Engine playback notice (via PageActivity) makes every loaded page report what plays.
 void tst_core::wiresPlaybackToPageMedia()
 {
     QTemporaryDir dir;
@@ -217,8 +211,6 @@ void tst_core::historyNotRemembered()
     QCOMPARE(core.history()->count(), 2);
 }
 
-// When set: history, downloads, closed tabs cleared on close, and on start after unclean
-// stop. Tabs and bookmarks stay.
 void tst_core::clearsOnClose()
 {
     QTemporaryDir dir;
@@ -297,8 +289,6 @@ void tst_core::wiresHistoryAndBookmarksToTheStartPage()
     QCOMPARE(start->recentPages()->count(), 0);
 }
 
-// Every address, title and icon change re-read history for start page, also while nothing
-// showed it: unwatched, changes only mark it stale; next watch() reads once.
 void tst_core::startPageWaitsUntilShown()
 {
     QTemporaryDir dir;
@@ -316,7 +306,6 @@ void tst_core::startPageWaitsUntilShown()
     QCOMPARE(reads.count(), 1);
     QCOMPARE(start->recentPages()->sites().first().title, QStringLiteral("Alpha"));
     QCOMPARE(start->bookmarks()->count(), 1);
-    // Two views: both must go before reads stop.
     start->watch();
     start->unwatch();
     core.tabs()->updateUrl(id, QStringLiteral("https://c.example/"));
@@ -325,7 +314,6 @@ void tst_core::startPageWaitsUntilShown()
     const int counted = reads.count();
     core.tabs()->updateUrl(id, QStringLiteral("https://d.example/"));
     QCOMPARE(reads.count(), counted);
-    // Unwatch with none left changes nothing: one watch still counts.
     start->unwatch();
     start->watch();
     QCOMPARE(start->recentPages()->sites().first().url, QStringLiteral("https://d.example/"));
@@ -333,8 +321,6 @@ void tst_core::startPageWaitsUntilShown()
     QCOMPARE(start->recentPages()->sites().first().url, QStringLiteral("https://e.example/"));
 }
 
-// Result page of engine added while browsing = search, not visit, from moment of add,
-// without needing visit to refresh start page.
 void tst_core::wiresAddedEnginesToTheStartPage()
 {
     QTemporaryDir dir;

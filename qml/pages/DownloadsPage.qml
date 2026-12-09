@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Own list: Harbour apps may not open platform transfers list.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -12,7 +11,6 @@ Page {
     objectName: "downloadsPage"
     allowedOrientations: Orientation.Portrait
 
-    // By id: list shows search's rows, not DownloadModel's.
     function open(downloadId, openable) {
         if (openable) {
             Qt.openUrlExternally(DownloadModel.fileUrl(DownloadModel.rowOf(downloadId)))
@@ -28,7 +26,6 @@ Page {
         }
     }
 
-    // File may have been deleted elsewhere meanwhile.
     onStatusChanged: {
         if (status === PageStatus.Activating) {
             DownloadModel.refreshFiles()
@@ -41,7 +38,6 @@ Page {
         downloads: DownloadModel
     }
 
-    // As History: flickable owns pulley so it opens above heading; field stays out of list.
     SilicaFlickable {
         objectName: "downloadsPulleyHost"
         anchors.fill: parent
@@ -51,7 +47,6 @@ Page {
         PullDownMenu {
             objectName: "downloadsPulley"
 
-            // Files stay; only forgets records.
             MenuItem {
                 objectName: "clearFinishedDownloadsMenu"
                 text: qsTr("Clear finished")
@@ -95,7 +90,6 @@ Page {
             clip: true
             model: search
 
-            // In progress first, then by start.
             section.property: "dateGroup"
             section.delegate: DateSectionHeader {
                 group: Number(section)
@@ -108,7 +102,6 @@ Page {
                 onClicked: downloadsPage.open(model.downloadId, delegate.openable)
                 onActionRequested: downloadsPage.act(model.downloadId, model.status)
                 onRemoveRequested: DownloadModel.remove(DownloadModel.rowOf(model.downloadId))
-                // Looked up at timeout: rows above may have changed.
                 onDeleteRequested: {
                     var downloadId = model.downloadId
                     //: The few seconds to change one's mind before a downloaded file is deleted

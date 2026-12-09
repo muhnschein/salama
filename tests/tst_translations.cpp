@@ -16,8 +16,6 @@
 using Salama::loadTranslations;
 
 namespace {
-
-// Sailfish OS languages besides English, one catalog each. Same set as sister app Piirit.
 QStringList sailfishLanguages()
 {
     return QStringLiteral("bg bn cs da de el es et fi fr gu hi hu it kn lt lv ml mr nb nl pa pl "
@@ -31,7 +29,7 @@ struct Message
     QString source;
     QString comment;
     bool unfinished = false;
-    QStringList forms; // one, or one per plural form
+    QStringList forms;
 };
 
 struct Catalog
@@ -112,7 +110,7 @@ Message find(const Catalog &catalog, const QString &context, const QString &sour
     return {};
 }
 
-} // namespace
+}
 
 class tst_translations : public QObject
 {
@@ -165,7 +163,6 @@ void tst_translations::everySailfishLanguageHasACatalog()
                         missing.join(QStringLiteral(", "))));
 }
 
-// Unfinished string shows English to reader; unnoticeable in diff over 40 catalogs.
 void tst_translations::everyLanguageCatalogIsComplete()
 {
     const Catalog source = readCatalog(sourceDir() + QStringLiteral("/harbour-salama.ts"));
@@ -180,7 +177,6 @@ void tst_translations::everyLanguageCatalogIsComplete()
         const QString prefix = QStringLiteral("harbour-salama-");
         const QString language = file.mid(prefix.size(), file.size() - prefix.size() - 3);
         const Catalog catalog = readCatalog(sourceDir() + QLatin1Char('/') + file);
-        // lupdate derives plural forms from this; names target reader.
         if (catalog.language != language) {
             problems << QStringLiteral("%1: its language attribute is %2, not %3")
                             .arg(file, catalog.language, language);
@@ -211,8 +207,6 @@ void tst_translations::everyLanguageCatalogIsComplete()
                         problems.join(QStringLiteral("\n  "))));
 }
 
-// harbour-salama.ts = fallback catalog, so plural forms English; else falls back to source
-// text (English).
 void tst_translations::sourceCatalogCarriesEnglishPlurals()
 {
     const Catalog source = readCatalog(sourceDir() + QStringLiteral("/harbour-salama.ts"));
@@ -239,8 +233,6 @@ void tst_translations::readersLanguageIsInstalled_data()
 
     QTest::newRow("a language's own") << QStringLiteral("fi_FI") << QStringLiteral("fi");
     QTest::newRow("any country of it") << QStringLiteral("de_AT") << QStringLiteral("de");
-    // zh_TW, not Hong Kong, though both Traditional. pt_BR can't be row: QLocale("pt_BR") names
-    // "pt" first (likely subtags), phone locale from LANG names "pt-BR" first.
     QTest::newRow("a country's own") << QStringLiteral("zh_TW") << QStringLiteral("zh_TW");
     QTest::newRow("another country's") << QStringLiteral("zh_HK") << QStringLiteral("zh_HK");
     QTest::newRow("Portugal's") << QStringLiteral("pt_PT") << QStringLiteral("pt");
@@ -276,7 +268,6 @@ void tst_translations::pluralsAreCountedByTheLanguagesRule()
         find(polish, QStringLiteral("ClearDataDialog"), QStringLiteral("%n page(s)"));
     QCOMPARE(pages.forms.size(), 3);
 
-    // Polish: one; 2-4 except 12-14; rest.
     const QMap<int, int> formOf{{1, 0}, {2, 1}, {4, 1}, {5, 2}, {12, 2}, {22, 1}, {25, 2}};
     for (auto it = formOf.cbegin(); it != formOf.cend(); ++it) {
         QString want = pages.forms.at(it.value());

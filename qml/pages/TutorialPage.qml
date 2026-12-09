@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Real TabDeck, bar gesture/handle and grid cells, so gestures behave as in browser;
-// content is sketch, no real tabs touched. Each step waits for its gesture.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -11,16 +9,13 @@ Page {
     id: tutorialPage
 
     property bool welcome: false
-    // "welcome", then lesson steps, then "done".
     property string step: welcome ? "welcome" : lessons[0]
     readonly property var lessons: ["address", "omnibar", "menu", "menuOpen", "open", "closeTab",
                                     "moveTab", "groupTab", "close"]
     property bool recapShown: false
-    // Only step asking for it moves deck; free once done.
     readonly property bool canOpen: step === "open" || step === "done"
     readonly property bool canClose: step === "close" || step === "done"
     readonly property bool hinting: hintShown()
-    // Also during pane explanation (no hint).
     readonly property bool saying: hinting || step === "omnibar"
 
     readonly property real cutoutHeight: Settings.cutoutGuard && Screen.topCutout
@@ -50,7 +45,6 @@ Page {
         }
     }
 
-    // Out-of-turn gesture only changes sketch; sketch resets if too few tabs remain.
     function tabGesture(forStep) {
         if (step === forStep) {
             next()
@@ -69,8 +63,6 @@ Page {
         return "touch"
     }
 
-    // Not under finger already gesturing. Read state directly, not via binding: handlers
-    // query on state change before binding updates.
     function hintShown() {
         return hintKind(step) !== "" && !deck.dragging && !grid.handling
                 && status === PageStatus.Active
@@ -257,7 +249,6 @@ Page {
         menu: menu
     }
 
-    // Opposite end from gesture so words don't cover it.
     InteractionHintLabel {
         id: label
 
@@ -287,7 +278,6 @@ Page {
         visible: tutorialPage.lessonOf(tutorialPage.step) >= 0
     }
 
-    // Explanation step has no gesture: this advances it.
     Button {
         objectName: "tutorialContinueButton"
         anchors.centerIn: parent
@@ -302,7 +292,6 @@ Page {
         anchors.fill: parent
         opacity: tutorialPage.step === "welcome" ? 1.0 : 0.0
         showLogo: true
-        // Not translated.
         heading: "Salama"
         //: Under the application's name on the tutorial's first card
         subheading: qsTr("A better web browser for Sailfish OS")

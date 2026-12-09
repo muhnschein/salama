@@ -11,23 +11,18 @@
 #include <QVector>
 
 namespace Salama {
-
-// Engine names for Kind; Location has two (see .cpp). Empty for invalid kind.
 QStringList permissionTypesOf(int kind);
 int permissionKindOf(const QString &type);
 
-// Per-site exceptions to SitePermissionSettings defaults, in engine permission manager.
 class SitePermissions : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(int exceptionSiteCount READ exceptionSiteCount NOTIFY changed)
-    // Bumps on change so bindings re-call invokables:
-    // `(SitePermissions.revision, SitePermissions.decision(kind, origin))`.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(QString topic READ topic CONSTANT)
 
 public:
-    enum Kind // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum Kind // NOSONAR(cpp:S3642)
     {
         Notifications = 0,
         Popups,
@@ -35,17 +30,15 @@ public:
         Location,
         Camera,
         Microphone,
-        // Allow = protection off (Firefox allow list). No Block.
         TrackingProtection
     };
     Q_ENUM(Kind)
 
-    enum Decision // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum Decision // NOSONAR(cpp:S3642)
     {
         Default = 0,
         Allow = 1,
         Block = 2,
-        // Only if canAsk(). Values = engine capabilities.
         Ask = 3
     };
     Q_ENUM(Decision)
@@ -81,11 +74,9 @@ public:
     Q_INVOKABLE void removeAll(int kind);
     Q_INVOKABLE void removeAllForOrigin(const QString &origin);
 
-    // False for popups, cookies: pages don't request those.
     Q_INVOKABLE static bool canAsk(int kind);
     Q_INVOKABLE static QString originOf(const QString &url);
 
-    // Engine already told: no engine message, no decided().
     void adopt(int kind, const QString &origin, int decision);
 
 signals:
@@ -111,4 +102,4 @@ private:
     int m_revision = 0;
 };
 
-} // namespace Salama
+}

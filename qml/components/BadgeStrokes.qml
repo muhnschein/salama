@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Round-capped straight strokes in own box: BadgedIcon's sign, and its cut-out widened.
 import QtQuick 2.6
 
 Item {
     id: box
 
-    // [x1, y1, x2, y2] each, fractions of box.
     property var strokes: []
     property real thickness: 1
     property color color

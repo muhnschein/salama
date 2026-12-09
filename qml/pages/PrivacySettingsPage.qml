@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// All that protects you, one page (Safari's Privacy & Security). Firefox's tracking protection
-// levels and words; GPC under them, as on Firefox's page. Silica has no radio button: TextSwitch
-// with automaticCheck off, checked when level set.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -39,7 +36,6 @@ Page {
                 text: qsTr("Tracking protection")
             }
 
-            // Stored values least first: Off, Standard, Strict.
             Repeater {
                 model: [PrivacySettings.TrackingProtectionOff,
                         PrivacySettings.TrackingProtectionStandard,
@@ -55,7 +51,6 @@ Page {
                 }
             }
 
-            // Engine has only part of Firefox protection; no tracker lists on any engine yet.
             Label {
                 objectName: "trackingProtectionLimits"
                 x: Theme.horizontalPageMargin
@@ -70,7 +65,6 @@ Page {
                            + "every protection the engine has.")
             }
 
-            // Line apart: GPC its own switch, not fourth level.
             Separator {
                 objectName: "globalPrivacyControlSeparator"
                 x: Theme.horizontalPageMargin
@@ -92,8 +86,6 @@ Page {
                 text: qsTr("Secure connections")
             }
 
-            // HTTPS-First always on (EngineMessages::httpsOnlyPreferences): switch adds only
-            // refusal of plain HTTP. Description says which, for state shown.
             TextSwitch {
                 objectName: "httpsOnlySwitch"
                 text: qsTr("HTTPS-Only Mode")
@@ -108,7 +100,6 @@ Page {
 
             SettingsEntry {
                 objectName: "dohSettingsEntry"
-                // icon-m-browser absent on device theme (SFOS 5.1): row showed blank.
                 iconSource: "image://theme/icon-m-remote-security"
                 text: qsTr("DNS over HTTPS")
                 onClicked: pageStack.push(Qt.resolvedUrl("DohSettingsPage.qml"))
@@ -126,7 +117,6 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("SitePermissionsPage.qml"))
             }
 
-            // Row, not button: Firefox's and sailfish-browser's place for it.
             SettingsEntry {
                 objectName: "clearDataSettingsEntry"
                 iconSource: "image://theme/icon-m-delete"

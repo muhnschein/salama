@@ -1,7 +1,4 @@
 ---
-# Findings are errors (WarningsAsErrors: '*'). Run with `make tidy`.
-# Disabled checks are those that fight Qt idioms (signals/slots sections,
-# QObject member functions, adjacent QString parameters) rather than catch bugs.
 Checks: >
   -*,
   bugprone-*,
@@ -34,7 +31,6 @@ CheckOptions:
     value: 0
   - key: readability-identifier-naming.ClassCase
     value: CamelCase
-  # QtTest conventions: tst_* test classes and *_data providers.
   - key: readability-identifier-naming.ClassIgnoredRegexp
     value: '^tst_[a-z]+$'
   - key: readability-identifier-naming.FunctionIgnoredRegexp

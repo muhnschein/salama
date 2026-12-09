@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Loaded once shown this session, while live (live-page limit) and while tab has url.
 import QtQuick 2.6
 import harbour.salama 1.0
 
@@ -11,7 +9,6 @@ Loader {
     readonly property bool liveTab: model.liveTab
     readonly property string initialUrl: model.url
     property bool shown: false
-    // Back from first page returns to start page; view knows nothing of it.
     property bool startPageBehind: false
 
     objectName: "webViewLoader"

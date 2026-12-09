@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Covers page: Silica interaction hints size from parent.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -12,7 +10,6 @@ Item {
     property Item grid
     property Item menu
 
-    // Position at deck rest: step changes on finger lift while deck still springs.
     function placeOf(item, point, layer) {
         return item.mapToItem(layer, point.x, point.y)
     }

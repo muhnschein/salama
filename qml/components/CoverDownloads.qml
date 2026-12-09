@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Steps of 5: cover redraws at most 20 times per download.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 Item {
     id: downloads
 
-    /// DownloadModel.runningCount and runningProgress (0-100).
     property int count
     property int progress
 

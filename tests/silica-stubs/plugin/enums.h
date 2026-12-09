@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Enum holders with Silica values. QML property names can't start upper-case, so
-// Orientation.Portrait etc. must come from C++.
 #pragma once
 
 #include <QObject>
@@ -71,7 +68,6 @@ public:
     Q_ENUM(Value)
 };
 
-// First four: opaque -> clear. Last two: middle out to both edges.
 class OpacityRamp : public QObject
 {
     Q_OBJECT
@@ -103,8 +99,6 @@ public:
     Q_ENUM(Value)
 };
 
-// Focus on press outside field (Silica TextBase). Silica plugin source unpublished: values
-// follow documented order; QML reads by name.
 class FocusBehavior : public QObject
 {
     Q_OBJECT
@@ -132,7 +126,6 @@ public:
     Q_ENUM(Value)
 };
 
-// Values from Silica plugins.qmltypes.
 class TouchInteraction : public QObject
 {
     Q_OBJECT

@@ -12,9 +12,6 @@ namespace Salama {
 
 class TabModel;
 
-// Per-tab play/mute; front tab owns playback. Leaving tab paused while still on screen: page
-// told it's hidden may pause for good (YouTube). Decoder events name no page, so every loaded page
-// is asked by script: requested() -> script() -> answer().
 class PageMedia : public QObject
 {
     Q_OBJECT
@@ -23,7 +20,6 @@ class PageMedia : public QObject
 public:
     enum class Command
     {
-        // Also applies muted flag.
         Query,
         Pause,
         Play
@@ -39,12 +35,10 @@ public:
     QString script(int tabId, Command command) const;
     Q_INVOKABLE QString script(int tabId, int command) const;
 
-    // Pause answer not re-asked: stubborn page would loop.
     void answer(int tabId, Command command, const QVariant &answer);
     Q_INVOKABLE void answer(int tabId, int command, const QVariant &answer);
     Q_INVOKABLE void forget(int tabId);
 
-    // Heard -> mute + pause. Else unmute + play, fronting tab if behind.
     Q_INVOKABLE void toggleMuted(int tabId);
     Q_INVOKABLE bool isHeard(int tabId) const;
 
@@ -53,7 +47,6 @@ public:
     void refresh();
 
 signals:
-    // Tab 0 = every loaded view.
     void requested(int tab, int command);
 
 private:
@@ -61,10 +54,9 @@ private:
 
     TabModel *m_tabs;
     QTimer m_queryTimer;
-    // Model signals front change on mere grid move.
     int m_frontTabId = 0;
     QSet<int> m_held;
     bool m_background = false;
 };
 
-} // namespace Salama
+}

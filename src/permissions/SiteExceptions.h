@@ -6,13 +6,10 @@
 #include <QSortFilterProxyModel>
 
 namespace Salama {
-
-// Changed decision moves row (not remove+insert): keeps row under finger.
 class SiteExceptions : public QSortFilterProxyModel
 {
     Q_OBJECT
     Q_PROPERTY(int kind READ kind WRITE setKind NOTIFY kindChanged)
-    // QObject: Qt 5.6 QML passes models so. Non-SitePermissions refused.
     Q_PROPERTY(QObject *permissions READ permissions WRITE setPermissions NOTIFY permissionsChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
 
@@ -40,4 +37,4 @@ private:
     int m_count = 0;
 };
 
-} // namespace Salama
+}

@@ -12,9 +12,6 @@ namespace Salama {
 
 class Storage;
 
-// Back hold's list. WebView exposes canGoBack only: frame script reads tab's session history,
-// answers askMessage with resultMessage (needs addMessageListener), goes on goMessage
-// `{index, address}`.
 class TabHistory : public QObject
 {
     Q_OBJECT
@@ -24,7 +21,6 @@ class TabHistory : public QObject
     Q_PROPERTY(QString goMessage READ goMessage CONSTANT)
 
 public:
-    // Older ones via History page.
     static constexpr int Limit = 10;
 
     explicit TabHistory(const Storage &storage, QObject *parent = nullptr);
@@ -35,8 +31,6 @@ public:
     QString resultMessage() const;
     QString goMessage() const;
 
-    // Back entries newest first, at most Limit: `{index, address, url, title, favicon}`.
-    // address = engine's, url = shown (reader view -> article's), favicon from history.
     Q_INVOKABLE QVariantList entries(const QVariant &data) const;
 
 private:
@@ -45,4 +39,4 @@ private:
     QSqlDatabase m_db;
 };
 
-} // namespace Salama
+}

@@ -4,9 +4,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
 
-// History's and Downloads' section heading, Firefox for Android's words.
 SectionHeader {
-    /// DateGroup.Group: ListView section, role's int as string.
     property int group
 
     objectName: "dateSection"

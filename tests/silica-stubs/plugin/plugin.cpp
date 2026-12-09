@@ -9,8 +9,6 @@
 #include <QQuickImageProvider>
 #include <QtQml>
 
-// Stub of Silica "theme" image provider: grey square at requested size, so image://theme/
-// sources load instead of failing.
 class ThemeImageProvider : public QQuickImageProvider
 {
 public:
@@ -32,7 +30,6 @@ public:
     }
 };
 
-// Image for WebView stub grabToImage(): QML can't make QImage. Size 0 = null image.
 class GrabStub : public QObject
 {
     Q_OBJECT

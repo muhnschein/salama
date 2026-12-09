@@ -15,7 +15,6 @@ SilicaFlickable {
     readonly property bool showsRecentPages: !blank && StartPageSettings.recent
                                              && StartPage.recentPages.count > 0
     readonly property int columns: 4
-    // Tiles past chosen rows hidden; Grid skips hidden items.
     readonly property int topSiteTiles: StartPageSettings.topSiteRows * columns
 
     signal openRequested(string url)
@@ -24,7 +23,6 @@ SilicaFlickable {
     objectName: "startPage"
     contentHeight: column.height
 
-    // Counted in while shown: history changes re-read only then.
     Component.onCompleted: StartPage.watch()
     Component.onDestruction: StartPage.unwatch()
 
@@ -33,7 +31,6 @@ SilicaFlickable {
 
         width: parent.width
         topPadding: Theme.paddingLarge
-        // Clear of nav bar reach, which takes presses for grid drag.
         bottomPadding: Theme.itemSizeSmall
 
         Column {
@@ -115,7 +112,6 @@ SilicaFlickable {
                     subtitle: model.url
                     icon: model.favicon
                     onClicked: startPage.openRequested(pageUrl)
-                    // Built on hold, not with each row: ContextMenu per row stalled list's first frame.
                     menu: Component {
                         ContextMenu {
                             MenuItem {

@@ -19,9 +19,7 @@ class DohSettings : public SettingsSection
     Q_PROPERTY(QStringList exceptions READ exceptions NOTIFY exceptionsChanged)
 
 public:
-    // No Default: needs Mozilla rollout heuristics engine lacks; Increased is default instead.
-    // Stored: file format.
-    enum Protection // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum Protection // NOSONAR(cpp:S3642)
     {
         ProtectionOff = 0,
         ProtectionIncreased = 1,
@@ -29,7 +27,7 @@ public:
     };
     Q_ENUM(Protection)
 
-    enum ProviderProblem // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum ProviderProblem // NOSONAR(cpp:S3642)
     {
         ProviderValid = 0,
         ProviderNotHttps = 1,
@@ -51,7 +49,6 @@ public:
 
     static QString defaultProvider();
 
-    // Needs "https://" + host (Firefox Android DohUrlValidator).
     Q_INVOKABLE static int providerProblem(const QString &url);
 
     Q_INVOKABLE static QString domainOf(const QString &text);
@@ -69,4 +66,4 @@ private:
     void setExceptions(const QStringList &domains);
 };
 
-} // namespace Salama
+}

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Menu destination row, as sailfish-browser's menu rows: icon, then name. Busy: ring round icon,
-// percent at row's end.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -10,10 +7,8 @@ BackgroundItem {
     id: row
 
     property string iconSource
-    // Sign at icon's bottom right: see BadgedIcon.
     property string badge
     property string text
-    // progress 0..1.
     property bool busy: false
     property real progress: 0
 

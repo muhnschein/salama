@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Choice names shared by settings pages. Lists ordered by stored value.
 import QtQuick 2.6
 import harbour.salama 1.0
 
@@ -20,7 +18,6 @@ QtObject {
         ][colors] || ""
     }
 
-    // Settings.NotchGuard order.
     function notchGuard(guard) {
         return [
             //: Screen notch choice that lets adapted websites use the notch area
@@ -71,7 +68,6 @@ QtObject {
         ][action] || ""
     }
 
-    // Deleted bookmark still offered by cover; opens bookmarks list.
     function quickActionValue(action, bookmarkId, bookmarkTitle) {
         if (action !== CoverSettings.QuickActionBookmark) {
             return quickAction(action)
@@ -89,7 +85,6 @@ QtObject {
         ][level] || ""
     }
 
-    // Promises only what every supported engine does.
     function trackingProtectionDescription(level) {
         return [
             qsTr("Sites can follow you from one to another"),
@@ -126,7 +121,6 @@ QtObject {
         ][level] || ""
     }
 
-    // Promises nothing engine leaves to Firefox front end (e.g. Max Protection fallback warning).
     function dohDescription(level) {
         return [
             qsTr("Use your default DNS resolver"),

@@ -9,10 +9,9 @@ namespace {
 const QString DecoderTopic = QStringLiteral("media-decoder-info");
 const QString CallTopic = QStringLiteral("webrtc-media-info");
 
-// Cap: each clip makes new decoder, address never seen again.
 const int RememberedDecoders = 256;
 
-} // namespace
+}
 
 PageActivity::PageActivity(QObject *parent)
     : PageActivity(DefaultSettleDelay, DefaultSoundGraceDelay, parent)
@@ -109,7 +108,6 @@ void PageActivity::observeDecoder(const QVariantMap &info)
         m_playing.insert(owner);
         emit playStateChanged();
     } else {
-        // "pause" = any non-playing state, shutdown included.
         m_playing.remove(owner);
         emit playStateChanged();
     }
@@ -128,7 +126,6 @@ void PageActivity::forgetIdleDecoders()
 
 void PageActivity::updateAudible()
 {
-    // Unseen metadata counts as sound: silent video kept running beats music cut off.
     bool audible = m_inCall;
     for (auto it = m_playing.constBegin(); it != m_playing.constEnd(); ++it) {
         audible = audible || m_hasSound.value(*it, true);
@@ -158,4 +155,4 @@ void PageActivity::fallAsleepAfter(int delay)
     m_timer.start(delay);
 }
 
-} // namespace Salama
+}

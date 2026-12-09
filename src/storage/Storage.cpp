@@ -89,7 +89,7 @@ const QStringList &schemaStatements()
     return statements;
 }
 
-} // namespace
+}
 
 Storage::Storage(const QString &dataDirectory)
     : m_connectionName(QStringLiteral("salama-") + QUuid::createUuid().toString())
@@ -168,7 +168,6 @@ QString Storage::defaultDownloadDirectory()
 
 QString Storage::defaultConfigFilePath()
 {
-    // Sandboxed: not default QSettings path. Layout per sailjail-permissions/README.md.
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QLatin1Char('/') +
            QCoreApplication::applicationName() + QStringLiteral(".conf");
 }
@@ -178,11 +177,6 @@ QVariant Storage::text(const QString &value)
     return value.isNull() ? QVariant(QStringLiteral("")) : QVariant(value);
 }
 
-// SQLite default (rollback journal, full sync): every commit waits for 4 disk syncs on GUI
-// thread, page load makes 8-10 commits. WAL + NORMAL: no sync per commit; power cut can lose
-// last commits, never corrupts. Journal mode sticks to file; sync level per connection. WAL
-// refused (file system without shared memory): full sync stays, as NORMAL under rollback
-// journal can corrupt.
 void Storage::useWriteAheadLog() const
 {
     QSqlQuery query(database());
@@ -230,8 +224,6 @@ bool Storage::applySchema() const
         }
     }
 
-    // CREATE TABLE IF NOT EXISTS skips existing tables: add columns here, checked by table not
-    // version. Pre-4 tabs land in group 1; TabModel creates it.
     struct Column
     {
         const char *table;
@@ -257,8 +249,6 @@ bool Storage::applySchema() const
             return false;
         }
     }
-    // Schema 5 private flag dropped in 6: delete private rows, rebuild by copy (SQLite < 3.35
-    // has no DROP COLUMN). Ids kept so group refs hold.
     struct Rebuild
     {
         const char *table;
@@ -301,4 +291,4 @@ bool Storage::applySchema() const
     return db.commit();
 }
 
-} // namespace Salama
+}

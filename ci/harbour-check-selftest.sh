@@ -1,5 +1,4 @@
 #!/bin/bash
-# Break each Harbour rule in throwaway tree copy, assert ci/harbour-check.sh names it.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,7 +26,6 @@ run_check() {
     return "$status"
 }
 
-# expect <error|warning|waived|clean> <check-id> <description>
 expect() {
     local kind=$1 id=$2 desc=$3 output status ok=0
     CASES=$((CASES + 1))
@@ -50,7 +48,7 @@ expect() {
     return 0
 }
 
-add_import() { # file import-line
+add_import() {
     local file=$1 import=$2
     sed -i "0,/^import /s//$import\nimport /" "$file"
     return 0

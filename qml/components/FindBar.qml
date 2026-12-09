@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Engine highlights and scrolls to matches itself (embedlite-components embedhelper.js).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +8,6 @@ Rectangle {
     id: findBar
 
     property Item view: null
-    // Page search started on; told on close, since front page may have changed.
     property Item searched: null
     property bool active: false
     property string term
@@ -74,7 +71,6 @@ Rectangle {
         onRecvAsyncMessage: findBar.received(message, data)
     }
 
-    // Swallow presses so covered nav bar gets none.
     MouseArea {
         anchors.fill: parent
     }
@@ -88,7 +84,6 @@ Rectangle {
             right: previousButton.left
             leftMargin: Theme.paddingMedium
             verticalCenter: parent.verticalCenter
-            // Silica reports text offset left by label/underline room; aligns with address field.
             verticalCenterOffset: field.textVerticalCenterOffset === undefined
                                   ? 0 : field.textVerticalCenterOffset
         }

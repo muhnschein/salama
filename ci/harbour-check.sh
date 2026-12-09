@@ -1,11 +1,5 @@
 #!/bin/bash
-# Harbour rules over source tree. Reimplements Jolla's sdk-harbour-rpmvalidator
-# (rpmvalidation.sh) so every PR sees them without RPM. Not authority: `sfdk check -s harbour`
-# on built package is. ci/harbour/ allow-lists are validator's own, verbatim.
-#
-# Usage: ci/harbour-check.sh [--root DIR]
-# Exit 0 when no ERROR left after ci/harbour/waivers.conf, else 1.
-# shellcheck disable=SC2317  # validators are invoked through run_section
+# shellcheck disable=SC2317
 set -uo pipefail
 shopt -s extglob
 
@@ -41,7 +35,6 @@ USES_SILICA=0
 USES_QML_LAUNCHER=0
 declare -a WAIVER_IDS=() WAIVER_SUBJECTS=() WAIVER_PATTERNS=()
 
-# ---------------------------------------------------------------- reporting
 color() {
     local code=$1
     shift
@@ -52,7 +45,6 @@ color() {
     fi
 }
 
-# `<check-id> <subject-glob> <message-glob>` per line; shared with harbour-validate-rpm.sh.
 load_waivers() {
     local file=$CONF_DIR/waivers.conf line id subject message
     [[ -f $file ]] || return 0
@@ -66,7 +58,7 @@ load_waivers() {
     done <"$file"
 }
 
-waived() { # id location message
+waived() {
     local i
     for i in "${!WAIVER_IDS[@]}"; do
         # shellcheck disable=SC2053
@@ -77,7 +69,7 @@ waived() { # id location message
     return 1
 }
 
-error() { # id location message
+error() {
     if waived "$1" "$2" "$3"; then
         printf '%s [%s] [%s] %s\n' "$(color 36 WAIVED)" "$1" "$2" "$3"
         WAIVED=$((WAIVED + 1))
@@ -88,16 +80,16 @@ error() { # id location message
     fi
 }
 
-warning() { # id location message
+warning() {
     printf '%s [%s] [%s] %s\n' "$(color 33 WARNING)" "$1" "$2" "$3"
     WARNINGS=$((WARNINGS + 1))
 }
 
-info() { # id location message
+info() {
     printf '%s [%s] [%s] %s\n' "$(color 36 INFO)" "$1" "$2" "$3"
 }
 
-run_section() { # title function
+run_section() {
     SECTION_ERRORS=0
     echo "$1"
     printf '%s\n' "$1" | sed 's/./=/g'
@@ -110,8 +102,7 @@ run_section() { # title function
     printf '\n\n'
 }
 
-# Same semantics as rpmvalidation.sh: extglob patterns, one per line.
-check_contained_in() { # query conf-files...
+check_contained_in() {
     local query=$1 pat
     shift
     while read -r pat; do
@@ -128,7 +119,6 @@ conf() { echo "$CONF_DIR/$1"; }
 spec_tag() { grep -E "^$1:" "$SPEC" | head -1 | sed -E "s/^$1:[[:space:]]*//"; }
 spec_tags() { grep -E "^$1:" "$SPEC" | sed -E "s/^$1:[[:space:]]*//"; }
 
-# Dependency line -> names; drops operators and versions.
 dependency_names() {
     local token skip=0
     for token in $(tr ',' ' ' <<<"$1"); do
@@ -143,7 +133,6 @@ dependency_names() {
     done
 }
 
-# --------------------------------------------------------------- validators
 validate_names() {
     if [[ -z $SPEC ]]; then
         error package-name rpm/ "no spec file found"
@@ -225,7 +214,7 @@ validate_qml_files() {
     [[ $USES_SILICA -eq 1 ]] && info qml-import qml/ "uses Sailfish Silica components"
 }
 
-validate_sailjail_key() { # line
+validate_sailjail_key() {
     local key=${1%%=*} value=${1#*=} permission
     if ! check_contained_in "$key" "$(conf allowed_sailjailkeys.conf)"; then
         error sailjail-key "$NAME.desktop" "X-Sailjail key is not allowed: $key"
@@ -292,7 +281,7 @@ validate_desktop_file() {
     fi
 }
 
-expand_files_line() { # %files entry -> absolute path
+expand_files_line() {
     local path=$1
     path=${path//%\{name\}/$NAME}
     path=${path//%\{_bindir\}//usr/bin}
@@ -305,7 +294,7 @@ expand_files_line() { # %files entry -> absolute path
     echo "$path"
 }
 
-install_path_allowed() { # absolute path (may contain * for the icon size)
+install_path_allowed() {
     case "$1" in
         "/usr/bin/$NAME" | "/usr/share/$NAME" | "/usr/share/$NAME/"* | "/usr/share/applications/$NAME.desktop") return 0 ;;
     esac
@@ -316,7 +305,6 @@ install_path_allowed() { # absolute path (may contain * for the icon size)
 
 validate_paths() {
     local line path dest cmake file size found=0 missing=0
-    # %files: every entry must live where Harbour allows.
     while read -r line; do
         line=${line%%#*}
         [[ -z ${line// /} ]] && continue
@@ -336,7 +324,6 @@ validate_paths() {
                   /^%(package|description|prep|build|install|check|clean|changelog|pre|post|preun|postun|pretrans|posttrans|trigger|filetrigger|verifyscript)([[:space:]]|$)/ { active = 0 }
                   active' "$SPEC")
 
-    # CMake install destinations must agree.
     while read -r cmake; do
         while read -r dest; do
             dest=${dest//\$\{PROJECT_NAME\}/$NAME}
@@ -350,7 +337,6 @@ validate_paths() {
         done < <(grep -oE 'DESTINATION[[:space:]]+[^ )]+' "$cmake" | awk '{print $2}')
     done < <(find "$ROOT" -name CMakeLists.txt -not -path '*/tests/*' -not -path '*/build*/*' | sort)
 
-    # qml/ installed as-is: nothing but QML in it.
     while read -r file; do
         error stray-file "${file#"$ROOT"/}" "this kind of file must not be included"
     done < <(find "$ROOT/qml" \( -type f ! -name '*.qml' \) -o -name '.git' -o -name '.svn' -o -name '.DS_Store' -o -name '*~' -o -name '.*.swp')
@@ -358,7 +344,6 @@ validate_paths() {
         error file-mode "${file#"$ROOT"/}" "installed data file must not be executable"
     done < <(find "$ROOT/qml" "$ROOT/icons" -type f \( -name '*.qml' -o -name '*.png' \) -perm /111)
 
-    # Mandatory files.
     [[ -f $ROOT/src/main.cpp ]] || error paths src/main.cpp "application entry point missing"
     for size in $ICON_SIZES; do
         if [[ -f $ROOT/icons/$size/$NAME.png ]]; then
@@ -449,18 +434,14 @@ validate_sandboxing() {
     while read -r hit; do
         error hardcoded-path "${hit%%:*}" "hardcoded home path: ${hit#*:}"
     done < <(grep -rnE '/home/(nemo|defaultuser)/' "$ROOT/src" "$ROOT/qml" | sed "s|^$ROOT/||")
-    # Sailjail grants writes only below app's standard locations.
     while read -r hit; do
         error path-policy "${hit%%:*}" "location not writable under Sailjail: ${hit#*:}"
     done < <(grep -rnoE 'QStandardPaths::(GenericDataLocation|GenericConfigLocation|GenericCacheLocation|HomeLocation|ConfigLocation|DataLocation)\b' "$ROOT/src" | sed "s|^$ROOT/||")
-# Default or org-keyed QSettings land outside sandbox. m_* members built in
-# initialiser lists; undecidable here.
     while read -r hit; do
         error path-policy "${hit%%:*}" "QSettings must be given an explicit file path: ${hit#*:}"
     done < <(grep -rnE 'QSettings[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*;|QSettings[[:space:]]*\([[:space:]]*\)|QSettings[[:space:]]*\([[:space:]]*QSettings::' "$ROOT/src" | grep -vE ':[[:space:]]*(//|\*)|QSettings[[:space:]]+m_' | sed "s|^$ROOT/||")
 }
 
-# ---------------------------------------------------------------------- main
 load_waivers
 run_section "Package name" validate_names
 run_section "RPM metadata" validate_rpm_metadata

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// XMLHttpRequest: Qt network, needs no Harbour-banned module. HTTP status ignored: parse
-// decides (error/login pages aren't descriptions anyway).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +7,6 @@ import harbour.salama 1.0
 Item {
     id: installer
 
-    // In-flight hrefs: second tap waits instead of double fetch and bogus failure notice.
     property var fetching: ({})
 
     function install(title, href) {

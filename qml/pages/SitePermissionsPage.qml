@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Cookies row stays put: dimmed, says why, while tracking protection decides cookies.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -16,7 +15,6 @@ Page {
     property SitePermissionNames siteNames: SitePermissionNames {}
     readonly property bool trackingOff:
         PrivacySettings.trackingProtection === PrivacySettings.TrackingProtectionOff
-    // Re-queried on list change.
     readonly property int popupExceptions: exceptions(SitePermissions.Popups)
     readonly property int cookieExceptions: exceptions(SitePermissions.Cookies)
     readonly property int locationExceptions: exceptions(SitePermissions.Location)
@@ -90,8 +88,6 @@ Page {
                 onOpened: sitePermissionsPage.showExceptions(SitePermissions.Popups)
             }
 
-            // Tracking on -> its level decides cookies, choice here moot; exceptions still
-            // reachable.
             SitePermissionRow {
                 objectName: "cookiesPermissionRow"
                 enabled: sitePermissionsPage.trackingOff || sitePermissionsPage.cookieExceptions > 0
@@ -154,7 +150,6 @@ Page {
                 onOpened: sitePermissionsPage.showExceptions(SitePermissions.Microphone)
             }
 
-            // Engine has one switch for every site: no exceptions to show.
             SitePermissionRow {
                 objectName: "javascriptPermissionRow"
                 iconSource: "image://theme/icon-m-browser-javascript"
@@ -168,7 +163,6 @@ Page {
                 onChosen: PrivacySettings.javascript = index === 0
             }
 
-            // Only sites turned off via site details.
             SectionHeader {
                 objectName: "trackingExceptionsSection"
                 visible: sitePermissionsPage.trackingExceptions > 0

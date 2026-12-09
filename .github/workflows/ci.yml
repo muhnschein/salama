@@ -1,5 +1,3 @@
-# Gate: `make check` as on laptop, missing tools = failure. `main` only beside
-# `pull_request`, else everything runs twice.
 name: check
 
 on:
@@ -8,7 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-# New push cancels run in flight.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
@@ -17,17 +14,14 @@ permissions:
   contents: read
 
 jobs:
-  # Docs-only PR (`*.md` outside third_party/): no build, tests, tidy; a job
-  # skipped by `if:` passes as required check. Rules: ci/changes.sh.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          # Merge commit and its base parent.
           fetch-depth: 2
       - id: diff
         run: ci/changes.sh >>"$GITHUB_OUTPUT"
@@ -41,10 +35,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      # gdb: ci/core-backtraces-selftest.sh, crashed tests' stacks. dbus-daemon: tst_sharereceiver
-      # private bus.
       - name: Install toolchain
         run: |
           ci/apt-install.sh \
@@ -52,10 +44,8 @@ jobs:
             qtbase5-dev qtbase5-dev-tools qtdeclarative5-dev qtdeclarative5-dev-tools \
             qttools5-dev-tools libqt5sql5-sqlite \
             qml-module-qtquick2 qml-module-qtqml qml-module-qtquick-window2 qml-module-qttest \
-            gcovr shellcheck desktop-file-utils rpm file gdb dbus-daemon
+            gcovr python3-coverage shellcheck desktop-file-utils rpm file gdb dbus-daemon
 
-      # Test killed by signal leaves core here; read below on failure. Proved each run:
-      # shell that crashes itself must leave one, else step fails.
       - name: Keep crashed tests' cores
         run: |
           mkdir -p "$RUNNER_TEMP/cores"
@@ -71,30 +61,26 @@ jobs:
           ulimit -c unlimited
           make check
 
-      # SonarQube import; report, not gate.
       - name: Upload coverage reports
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: coverage
           path: build/coverage/
           if-no-files-found: ignore
 
-      # Crashed test: stacks in log; core, its binary, stacks kept a week.
       - name: Backtrace crashed tests
         if: failure()
         run: ci/core-backtraces.sh "$RUNNER_TEMP/cores"
       - name: Upload crashed tests' cores
         if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: test-cores
           path: ${{ runner.temp }}/cores
           if-no-files-found: ignore
           retention-days: 7
 
-  # Docs-only PR: gates that read docs (changelog sections, Sailjail permissions in
-  # docs/HARBOUR.md, every docs/*.md link) still run.
   docs:
     name: packaging-lint (docs only)
     needs: changes
@@ -102,7 +88,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Install packaging tools
         run: ci/apt-install.sh qttools5-dev-tools shellcheck desktop-file-utils rpm
       - name: make packaging-lint
@@ -115,6 +101,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Compare ci/harbour with sdk-harbour-rpmvalidator
         run: ci/harbour-allowlists-drift.sh

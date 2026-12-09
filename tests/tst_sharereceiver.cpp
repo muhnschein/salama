@@ -14,8 +14,6 @@
 
 using Salama::ShareReceiver;
 
-// Link shared from another app's share sheet or picked in lipstick's link chooser. Tests
-// payload parsing, adaptor wiring, desktop file names; bus call itself needs phone.
 class tst_sharereceiver : public QObject
 {
     Q_OBJECT
@@ -37,9 +35,6 @@ private slots:
 };
 
 namespace {
-
-// Call as sailfish-browser and own ShareAction make it (captured on device by
-// harbour-nextmarks): one resource, url in status.
 QVariantMap browserShare(const QString &url)
 {
     return {{QStringLiteral("mimeType"), QStringLiteral("text/x-url")},
@@ -57,7 +52,7 @@ QVariantMap dataShare(const QVariant &data)
                                       {QStringLiteral("data"), data}}}}};
 }
 
-} // namespace
+}
 
 void tst_sharereceiver::sharedUrl_data()
 {
@@ -105,7 +100,6 @@ void tst_sharereceiver::sharedUrl()
     QCOMPARE(ShareReceiver::sharedUrl(arguments), expected);
 }
 
-// Call answered at once; launch link waits until window listens; later ones passed straight on.
 void tst_sharereceiver::heldUntilReady()
 {
     ShareReceiver receiver;
@@ -139,7 +133,6 @@ void tst_sharereceiver::unwrapLeavesPlainValues()
     QCOMPARE(ShareReceiver::unwrap(QStringLiteral("x")), QVariant(QStringLiteral("x")));
 }
 
-// No session bus on host: refusal, not failure.
 void tst_sharereceiver::noBusNoService()
 {
     qputenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/salama-test-bus");
@@ -182,7 +175,6 @@ void tst_sharereceiver::openUrl()
     QCOMPARE(raises.count(), 0);
 }
 
-// Chooser launch: link arrives before window listens; none lost, order kept.
 void tst_sharereceiver::openHeldUntilReady()
 {
     ShareReceiver receiver;
@@ -196,7 +188,6 @@ void tst_sharereceiver::openHeldUntilReady()
     QCOMPARE(spy.at(1).first().toString(), QStringLiteral("https://b.example/"));
 }
 
-// Icon launch: no urls. Cold start shows window anyway; running app comes to front.
 void tst_sharereceiver::openWithoutUrlsRaises()
 {
     ShareReceiver receiver;
@@ -210,7 +201,6 @@ void tst_sharereceiver::openWithoutUrlsRaises()
     QCOMPARE(links.count(), 0);
 }
 
-// What D-Bus exports: interface from class info, method by Qt signature (as).
 void tst_sharereceiver::openAdaptorAnswersDesktopMethod()
 {
     ShareReceiver receiver;
@@ -231,7 +221,6 @@ void tst_sharereceiver::openAdaptorAnswersDesktopMethod()
     QCOMPARE(spy.first().first().toString(), QStringLiteral("https://c.example/"));
 }
 
-// Lipstick reads these from desktop file; drift = chooser call to nobody.
 void tst_sharereceiver::desktopFileNamesMatch()
 {
     QFile file(QStringLiteral(SALAMA_SOURCE_DIR "/harbour-salama.desktop"));
@@ -259,8 +248,6 @@ void tst_sharereceiver::desktopFileNamesMatch()
              QString::fromLatin1(ShareReceiver::OpenInterface) + QStringLiteral(".openUrl"));
 }
 
-// Calls as lipstick makes them, over private bus: proves paths registered, signatures
-// (as, a{sv}) match what callers send. Missing dbus-daemon: SKIP locally, FAIL in CI.
 void tst_sharereceiver::busCallsReachReceiver()
 {
     const QString daemon = QStandardPaths::findExecutable(QStringLiteral("dbus-daemon"));
@@ -268,7 +255,6 @@ void tst_sharereceiver::busCallsReachReceiver()
         if (qgetenv("PACKAGING_LINT_STRICT") == "1") {
             QFAIL("dbus-daemon required in CI (PACKAGING_LINT_STRICT=1)");
         }
-        // QSKIP's empty variadic trips clang-tidy (Qt 5 macro).
         QTest::qSkip("dbus-daemon missing", __FILE__, __LINE__);
         return;
     }

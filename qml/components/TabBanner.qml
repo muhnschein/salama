@@ -46,7 +46,6 @@ BarBanner {
         highlighted: banner.pressed
     }
 
-    // Any tab change to front ends banner.
     Connections {
         target: TabModel
         onActiveTabChanged: banner.dismiss()

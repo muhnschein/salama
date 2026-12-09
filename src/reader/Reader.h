@@ -15,7 +15,6 @@ namespace Salama {
 
 class ReaderSettings;
 
-// Firefox-style reader view: Readability runs in page; page() builds data: url document.
 class Reader : public QObject
 {
     Q_OBJECT
@@ -26,10 +25,8 @@ public:
     explicit Reader(const ReaderSettings &settings, QObject *parent = nullptr);
 
     QString readerableScript() const;
-    // Firefox sanitizer rules: nothing runnable survives. "" if none.
     QString articleScript() const;
 
-    // Skips front pages and known false positives.
     Q_INVOKABLE static bool checksUrl(const QString &url);
 
     Q_INVOKABLE static bool readerable(const QVariant &answer);
@@ -43,18 +40,14 @@ public:
     Q_INVOKABLE static QColor textColorOf(const QString &scheme);
     Q_INVOKABLE static QColor linkColorOf(const QString &scheme);
 
-    // ambience = Silica Theme values by name (QML-only). Missing = dark ambience values.
     Q_INVOKABLE static QColor ambienceBackground(const QVariantMap &ambience);
 
-    // CSS px.
     Q_INVOKABLE static int fontSizeFor(int step);
 
-    // "" if no article.
     Q_INVOKABLE QString page(const QString &article, const QString &pageUrl,
                              const QString &pageTitle, const QString &favicon,
                              const QVariantMap &ambience) const;
 
-    // Decoded from data: url, no list, so back/forward still recognised.
     Q_INVOKABLE static QString sourceUrl(const QUrl &url);
 
     Q_INVOKABLE QString styleScript(const QVariantMap &ambience) const;
@@ -77,4 +70,4 @@ private:
     QString m_styleSheet;
 };
 
-} // namespace Salama
+}

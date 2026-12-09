@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// view.security absent on engines without it or after view gone: bindings cope.
-// Non-http(s) address has no site -> no permissions drawn.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -21,7 +19,6 @@ Page {
     readonly property bool tlsBroken:
         https && !!security && !!security.validState && !security.allGood
     readonly property bool secure: https && !tlsBroken
-    // Most relevant first.
     readonly property string reason: {
         if (!tlsBroken) {
             return ""
@@ -34,7 +31,6 @@ Page {
         }
         return security.untrusted ? qsTr("The certificate is not trusted") : ""
     }
-    // Tracking protection owns cookies while on.
     readonly property bool trackingOff:
         PrivacySettings.trackingProtection === PrivacySettings.TrackingProtectionOff
         || (SitePermissions.revision,
@@ -49,14 +45,12 @@ Page {
     objectName: "siteDetailsPage"
     allowedOrientations: Orientation.Portrait
 
-    // Reread on open: site may have asked since.
     Component.onCompleted: SitePermissions.refresh()
 
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height
 
-        // Only when site has own choice: no empty pulley.
         PullDownMenu {
             objectName: "siteDetailsPulley"
             visible: detailsPage.exceptions > 0
@@ -65,7 +59,6 @@ Page {
                 objectName: "clearSitePermissionsMenuItem"
                 text: qsTr("Clear site permissions")
                 onClicked: {
-                    // Tracking protection returns on with other decisions; page told as switch would.
                     var wasOff = SitePermissions.decision(SitePermissions.TrackingProtection,
                                                           detailsPage.origin) === SitePermissions.Allow
                     SitePermissions.removeAllForOrigin(detailsPage.origin)

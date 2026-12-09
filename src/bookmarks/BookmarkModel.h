@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Modelled on sailfish-browser apps/browser/bookmarks/declarativebookmarkmodel.{h,cpp}
-// (Copyright (c) 2013 - 2021 Jolla Ltd., MPL-2.0). SQLite not JSON: folders = column later.
+// Copyright (c) 2013 - 2021 Jolla Ltd.: sailfish-browser
+// apps/browser/bookmarks/declarativebookmarkmodel.{h,cpp}
 #pragma once
 
 #include "ModelRoles.h"
@@ -23,8 +22,6 @@ class BookmarkModel : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(QString activeUrl READ activeUrl WRITE setActiveUrl NOTIFY activeUrlChanged)
     Q_PROPERTY(bool activeUrlBookmarked READ activeUrlBookmarked NOTIFY activeUrlBookmarkedChanged)
-    // Bumps on any change. QML bindings calling invokables read it first so they re-evaluate:
-    // `(BookmarkModel.revision, BookmarkModel.titleOf(id))`.
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
 
 public:
@@ -42,7 +39,6 @@ public:
         QString url;
         QString title;
         QString favicon;
-        // Added time, ms since epoch. Age for never-visited bookmark in OmnibarModel::frecency.
         qint64 created = 0;
     };
 
@@ -68,13 +64,10 @@ public:
     Q_INVOKABLE void updateFavicon(const QString &url, const QString &favicon);
     Q_INVOKABLE void clear();
 
-    // Title falls back to url.
     Q_INVOKABLE bool hasBookmark(int id) const;
     Q_INVOKABLE QString urlOf(int id) const;
     Q_INVOKABLE QString titleOf(int id) const;
-    // 0 if none.
     Q_INVOKABLE int idForUrl(const QString &url) const;
-    // Maps of bookmarkId, title, url, favicon. Empty query -> all.
     Q_INVOKABLE QVariantList matching(const QString &query) const;
 
 signals:
@@ -94,4 +87,4 @@ private:
     int m_revision = 0;
 };
 
-} // namespace Salama
+}

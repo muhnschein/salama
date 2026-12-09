@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Real QML on tests/silica-stubs, driven by objectNames.
-// Stubs have no layout: tests prove structure and wiring, not appearance.
 #include "Core.h"
 #include "QmlTypes.h"
 #include "engine/EngineMessages.h"
@@ -66,15 +63,11 @@ using Salama::WebNotifications;
 namespace {
 
 const char *const RootQml = SALAMA_SOURCE_DIR "/qml/harbour-salama.qml";
-// Site showing notifications, named as frame script names page.
 const char *const ChatSite = "https://chat.example";
-// Start page of tests, in only tab.
 const char *const FirstPage = "https://www.qwant.com/";
 
-} // namespace
+}
 
-// Serves OpenSearch descriptions on loopback for engine-found-while-browsing taps. Unknown path
-// = 404 HTML page, as stale description address often is.
 class DescriptionServer : public QObject
 {
 public:
@@ -128,7 +121,6 @@ private:
     int m_requests = 0;
 };
 
-// Catches Qt.openUrlExternally addresses for one scheme instead of launching platform handler.
 class UrlCatcher : public QObject
 {
     Q_OBJECT
@@ -305,12 +297,9 @@ private:
     QScopedPointer<Core> m_core;
     QScopedPointer<QQmlEngine> m_engine;
     QScopedPointer<QObject> m_window;
-    // Device's view incubates in frames' spare time; none here makes everything at once.
     QScopedPointer<QQmlIncubationController> m_incubation;
 };
 
-// Software rendering before QtQuick loads: offscreen has no OpenGL, gridGesturesUnderAFinger()
-// needs real window.
 void tst_qmlload::initTestCase()
 {
     QQuickWindow::setSceneGraphBackend(QSGRendererInterface::Software);
@@ -321,8 +310,6 @@ void tst_qmlload::init()
     m_dir.reset(new QTemporaryDir);
     m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
                           m_dir->path() + QStringLiteral("/Downloads/Salama")));
-    // PageMedia queries pages shortly after first tab opens. Answer here: left pending, it fired in
-    // later slow test and stub's "nothing plays" undid that test's playing state.
     QSignalSpy pagesAsked(m_core->pageMedia(), &Salama::PageMedia::requested);
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
@@ -335,8 +322,6 @@ void tst_qmlload::init()
     view->setProperty("activeWhenRun", QVariantList());
 }
 
-// Startup ask for notification-allowed sites is notificationsStart()'s to check; others count
-// from zero.
 void tst_qmlload::forgetStartupMessages()
 {
     evaluate(find(QStringLiteral("viewArea")), QStringLiteral("WebEngine.notifications = []"));
@@ -368,7 +353,6 @@ bool tst_qmlload::loadWindow()
     return !m_window.isNull() && find(QStringLiteral("browserPage")) != nullptr;
 }
 
-// First start: new data dir, no tab to restore. Tutorial taken as seen unless asked.
 bool tst_qmlload::startWithoutTabs(bool tutorialShown)
 {
     cleanup();
@@ -380,15 +364,12 @@ bool tst_qmlload::startWithoutTabs(bool tutorialShown)
 }
 
 namespace {
-
-// Stub page stack destroys popped pages with deferred destroy(); settle so stale pages not found.
 void settle()
 {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCoreApplication::processEvents();
 }
 
-// No clipping item between item and window cuts any of it off.
 bool unclipped(QQuickItem *item)
 {
     const QRectF drawn = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
@@ -401,7 +382,6 @@ bool unclipped(QQuickItem *item)
     return true;
 }
 
-// Sheet's shade over every other shown item beside sheet, so taps beside sheet reach it.
 bool shadeOnTop(QQuickItem *shade, QQuickItem *sheet)
 {
     const QList<QQuickItem *> besides = shade->parentItem()->childItems();
@@ -411,7 +391,6 @@ bool shadeOnTop(QQuickItem *shade, QQuickItem *sheet)
     });
 }
 
-// Repeater/ListView delegates have no QObject parent: walk visual tree too.
 QList<QObject *> findObjects(QObject *root, const QString &name)
 {
     settle();
@@ -427,7 +406,6 @@ QList<QObject *> findObjects(QObject *root, const QString &name)
         if (object->objectName() == name) {
             found.append(object);
         }
-        // Item views batch model changes until next frame; no frame here.
         if (object->inherits("QQuickItemView")) {
             QMetaObject::invokeMethod(object, "forceLayout");
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -439,7 +417,6 @@ QList<QObject *> findObjects(QObject *root, const QString &name)
                 children.append(child);
             }
         }
-        // Reverse to keep document order.
         for (int i = children.count() - 1; i >= 0; --i) {
             pending.append(children.at(i));
         }
@@ -447,7 +424,6 @@ QList<QObject *> findObjects(QObject *root, const QString &name)
     return found;
 }
 
-// Delegates in layout order: list view parents in creation order, inserted row made later.
 QList<QObject *> byRow(QList<QObject *> items)
 {
     std::sort(items.begin(), items.end(), [](QObject *one, QObject *other) {
@@ -456,7 +432,7 @@ QList<QObject *> byRow(QList<QObject *> items)
     return items;
 }
 
-} // namespace
+}
 
 QObject *tst_qmlload::find(const QString &name) const
 {
@@ -464,8 +440,6 @@ QObject *tst_qmlload::find(const QString &name) const
     return found.isEmpty() ? nullptr : found.first();
 }
 
-// Sheet ground in two shades, both from ambience: head lighter, rows below deeper. Edge mid-gap
-// named. Empty if so, else what is off.
 QString tst_qmlload::splitProblem(QObject *ground, const QString &gapName) const
 {
     auto *groundItem = qobject_cast<QQuickItem *>(ground);
@@ -545,8 +519,6 @@ void tst_qmlload::enterKey(QObject *field)
     QMetaObject::invokeMethod(attached, "clicked");
 }
 
-// Address is label until tapped, edited in place. Bar's gesture handler owns presses, so tap
-// raised its way.
 void tst_qmlload::typeAddress(const QString &text)
 {
     tapBar(QStringLiteral("address"));
@@ -561,8 +533,6 @@ void tst_qmlload::tapBar(const QString &region)
     evaluate(find(QStringLiteral("navigationBar")), QStringLiteral("activate('%1')").arg(region));
 }
 
-// Drags need window; these raise distances bar/grid report for full gesture (bar up opens
-// grid, grid past top closes it).
 void tst_qmlload::pullUpToTabs()
 {
     QObject *bar = find(QStringLiteral("navigationBar"));
@@ -591,7 +561,6 @@ void tst_qmlload::popPage() const
                               Q_ARG(QVariant, QVariant()), Q_ARG(QVariant, QVariant()));
 }
 
-// Tap one icon of bar menu sheet.
 QObject *tst_qmlload::openMenuItem(const QString &itemName)
 {
     tapBar(QStringLiteral("menu"));
@@ -603,7 +572,6 @@ QObject *tst_qmlload::openMenuItem(const QString &itemName)
     return currentPage();
 }
 
-// Settings > Privacy and security, two pages up from browser.
 QObject *tst_qmlload::openPrivacyPage()
 {
     if (openMenuItem(QStringLiteral("settingsMenuButton")) == nullptr) {
@@ -613,7 +581,6 @@ QObject *tst_qmlload::openPrivacyPage()
     return currentPage();
 }
 
-// Long-press menu item of list row, menu opened first: rows build menus only on open.
 QObject *tst_qmlload::rowMenuItem(QObject *row, const QString &itemName)
 {
     QMetaObject::invokeMethod(row, "openMenu", Q_ARG(QVariant, QVariant()));
@@ -632,11 +599,9 @@ void tst_qmlload::rootWindowLoads()
     QVERIFY(webView != nullptr);
     QCOMPARE(currentWebView(), webView);
     QCOMPARE(webView->property("url").toUrl().toString(), QLatin1String(FirstPage));
-    // Engine zoom larger than platform default 1.5 * Theme.pixelRatio.
     QObject *page = find(QStringLiteral("browserPage"));
     const qreal zoom = evaluate(page, QStringLiteral("pageZoom()")).toReal();
     QVERIFY(zoom > 1.5 * evaluate(page, QStringLiteral("Theme.pixelRatio")).toReal() - 0.5);
-    // Read via view: it carries BrowserPage.qml's Sailfish.WebEngine import, page context doesn't.
     QCOMPARE(evaluate(webView, QStringLiteral("WebEngineSettings.pixelRatio")).toReal(), zoom);
     QVERIFY(webView->property("downloadsEnabled").toBool());
     QCOMPARE(evaluate(webView, QStringLiteral("WebEngineSettings.downloadDir")).toString(),
@@ -695,14 +660,11 @@ void tst_qmlload::rootWindowLoads()
     QVERIFY(!find(QStringLiteral("addressField"))->property("visible").toBool());
 }
 
-// Nothing of startup pending, however slow runner: slow runner once saw pages asked and stub
-// answer reset media state (coverShowsWhatPlays(), mediaControls() failed on CI).
 void tst_qmlload::startsQuiet()
 {
     Salama::PageMedia *media = m_core->pageMedia();
     TabModel *tabs = m_core->tabs();
     const int front = tabs->activeTabId();
-    // Simulate loaded runner: stall past delay.
     QTest::qSleep(media->queryDelay() * 2);
     tabs->setMediaState(front, TabModel::MediaPlaying);
     QSignalSpy asked(media, &Salama::PageMedia::requested);
@@ -712,7 +674,6 @@ void tst_qmlload::startsQuiet()
     QVERIFY(currentWebView()->property("scripts").toStringList().isEmpty());
 }
 
-// First start: one tab on start page, no view, no visit, bar asks for address.
 void tst_qmlload::firstStartShowsTheStartPage()
 {
     QVERIFY(startWithoutTabs());
@@ -749,8 +710,6 @@ void tst_qmlload::firstStartShowsTheStartPage()
     QCOMPARE(tabs->closedTabs()->count(), 0);
 }
 
-// Start page opens in its tab; back from first page returns to it. Content = visited +
-// bookmarked, per Settings > Start page.
 void tst_qmlload::startPage()
 {
     QVERIFY(startWithoutTabs());
@@ -826,7 +785,6 @@ void tst_qmlload::startPage()
     QCOMPARE(findObjects(marks.first(), QStringLiteral("siteTileName")).first()->property("text"),
              QVariant(QStringLiteral("Sailfish OS")));
 
-    // Start page shows on launch and new tab: no menu per row until held.
     QVERIFY(findObjects(findAll(QStringLiteral("recentPageRow")).first(),
                         QStringLiteral("recentPageNewTabMenu"))
                 .isEmpty());
@@ -863,8 +821,6 @@ void tst_qmlload::startPage()
     QVERIFY(currentWebView() != nullptr);
 }
 
-// Frequently visited: two rows of tiles by default, one when chosen; tiles past rows hidden,
-// most visited kept.
 void tst_qmlload::startPageTopSiteRows()
 {
     QVERIFY(startWithoutTabs());
@@ -905,7 +861,6 @@ void tst_qmlload::addressBarNavigates()
     typeAddress(QStringLiteral("example.org"));
     QCOMPARE(webView->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
     QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://example.org"));
-    // Visit once engine reports where it went.
     QTRY_COMPARE(m_core->history()->count(), 2);
     QVERIFY(!find(QStringLiteral("addressField"))->property("visible").toBool());
     QCOMPARE(find(QStringLiteral("addressLabel"))->property("text").toString(),
@@ -936,7 +891,6 @@ bool shownIn(QObject *item, const QString &name)
     return findObjects(item, name).first()->property("visible").toBool();
 }
 
-// Rows in model order: list laid out bottom-up, first is lowest.
 QList<QObject *> omnibarRows(QObject *root)
 {
     QList<QObject *> rows = byRow(findObjects(root, QStringLiteral("omnibarResult")));
@@ -944,14 +898,12 @@ QList<QObject *> omnibarRows(QObject *root)
     return rows;
 }
 
-// Row title without marks of typed words.
 QString titleOf(QObject *row)
 {
     static const QRegularExpression tag(QStringLiteral("<[^>]*>"));
     return textIn(row, QStringLiteral("omnibarResultTitle")).remove(tag);
 }
 
-// Search mark as vuo draws it: bold, in ambience highlight colour.
 QString marked(const QString &text, const QColor &highlight)
 {
     return QStringLiteral("<b><font color=\"%1\">%2</font></b>").arg(highlight.name(), text);
@@ -972,7 +924,6 @@ bool learnt(Core *core, const QString &typed, const QString &url)
     return core->history()->inputRanks(typed, QDateTime::currentMSecsSinceEpoch()).contains(url);
 }
 
-// Opens bar if needed, types, skips debounce.
 void typeIntoBar(QObject *root, const QString &text)
 {
     QObject *bar = findObjects(root, QStringLiteral("navigationBar")).first();
@@ -989,8 +940,6 @@ void observeDownload(Core *core, const QVariantMap &message)
     core->downloads()->observe(core->downloads()->topic(), message);
 }
 
-// Omnibar fixture: one "forest" item of each kind. Front tab has it (never listed); one tab in
-// same group, one in another; bookmark; one history page (tab visits cleared); running download.
 struct Forest
 {
     int front = 0;
@@ -1030,10 +979,8 @@ Forest plantForest(Core *core)
     return forest;
 }
 
-} // namespace
+}
 
-// Omnibar pane: typed words find tabs (all groups), bookmarks, history, downloads, plus go/search
-// rows below. Model ranking is tst_omnibarmodel's; this tests pane + bar.
 void tst_qmlload::omnibar()
 {
     const Forest forest = plantForest(m_core.data());
@@ -1048,7 +995,6 @@ void tst_qmlload::omnibar()
     const int clearFocus = evaluate(bar, QStringLiteral("FocusBehavior.ClearItemFocus")).toInt();
     QVERIFY(keepFocus != clearFocus);
 
-    // Declared after both bars so nothing drawn over it.
     auto *paneItem = qobject_cast<QQuickItem *>(pane);
     const QList<QQuickItem *> layer = paneItem->parentItem()->childItems();
     QVERIFY(layer.indexOf(paneItem) > layer.indexOf(qobject_cast<QQuickItem *>(bar)));
@@ -1124,7 +1070,6 @@ void tst_qmlload::omnibar()
              QUrl(QStringLiteral("image://theme/icon-m-downloads")));
     QVERIFY(findObjects(root, QStringLiteral("omnibarSection")).isEmpty());
 
-    // List sized to content, hangs from go/search rows; never sets currentItem (would steal focus).
     auto *results = qobject_cast<QQuickItem *>(find(QStringLiteral("omnibarResults")));
     auto *actions = qobject_cast<QQuickItem *>(find(QStringLiteral("omnibarActions")));
     QCOMPARE(results->property("currentIndex").toInt(), -1);
@@ -1132,8 +1077,6 @@ void tst_qmlload::omnibar()
     QCOMPARE(actions->y() + actions->height(), paneItem->height());
     QVERIFY(results->height() < actions->y());
 
-    // Keyboard close / focus loss don't end edit while pane up. Field drops focus with keyboard so
-    // tap brings keyboard back.
     QVERIFY(field->property("focus").toBool());
     evaluate(bar, QStringLiteral("keyboardVisibilityChanged(false)"));
     QVERIFY(!field->property("focus").toBool());
@@ -1153,8 +1096,6 @@ void tst_qmlload::omnibar()
     QVERIFY(!bar->property("editing").toBool());
 }
 
-// Rows follow sources live: come/go; download progress and tab icon update in place (not
-// recreated under finger); max 8 rows.
 void tst_qmlload::omnibarFollowsItsSources()
 {
     const Forest forest = plantForest(m_core.data());
@@ -1204,7 +1145,6 @@ void tst_qmlload::omnibarFollowsItsSources()
     QCOMPARE(m_core->omnibar()->count(), 0);
 }
 
-// Each listed item and action row does its thing; all end edit.
 void tst_qmlload::omnibarChoices()
 {
     const Forest forest = plantForest(m_core.data());
@@ -1282,8 +1222,6 @@ void tst_qmlload::omnibarChoices()
     QVERIFY(!learnt(m_core.data(), QStringLiteral("forest.example"), searched));
 }
 
-// New-tab mode (cover search): empty field, pane up over whole page listing bookmarks, like
-// sailfish-browser's new-tab overlay. No tab made until choice; choice opens in new tab.
 void tst_qmlload::omnibarForANewTab()
 {
     const Forest forest = plantForest(m_core.data());
@@ -1379,7 +1317,6 @@ void tst_qmlload::navigationBarDrivesWebView()
     QObject *webView = currentWebView();
     QObject *bar = find(QStringLiteral("navigationBar"));
 
-    // Regions tile bar; unreachable region is how first gesture handler failed.
     const qreal barWidth = bar->property("width").toReal();
     QVERIFY(barWidth > 0);
     QCOMPARE(evaluate(bar, QStringLiteral("regionAt(0)")).toString(), QStringLiteral("back"));
@@ -1415,9 +1352,6 @@ void tst_qmlload::navigationBarDrivesWebView()
     QCOMPARE(webView->property("calls").toStringList().last(), QStringLiteral("stop"));
     webView->setProperty("loading", false);
 
-    // Editing: field takes back/reload room (was half-wide with double margins). sailfish-browser's
-    // entry: faint slab from bar's edge to short of menu, bar's height; text starts under back
-    // icon, centred top to bottom; no label, no underline (lifted text and line off centre).
     QObject *field = find(QStringLiteral("addressField"));
     const qreal menuX = find(QStringLiteral("menuButton"))->property("x").toReal();
     const qreal backX = find(QStringLiteral("backButton"))->property("x").toReal();
@@ -1455,8 +1389,6 @@ void tst_qmlload::navigationBarDrivesWebView()
     evaluate(bar, QStringLiteral("endEditing()"));
     QVERIFY(find(QStringLiteral("backButton"))->property("visible").toBool());
 
-    // Deck follows finger: gesture showing nothing until fired looks like system edge swipe on
-    // device.
     QObject *page = find(QStringLiteral("browserPage"));
     const qreal threshold = page->property("pullThreshold").toReal();
     QVERIFY(threshold > 0);
@@ -1466,8 +1398,6 @@ void tst_qmlload::navigationBarDrivesWebView()
     evaluate(bar, QStringLiteral("dragFinished(%1)").arg(threshold / 2));
     QVERIFY(!page->property("tabsOpen").toBool());
 
-    // Handler covers bar (first one sat behind controls, got no presses) and reaches above it, past
-    // system bottom-edge swipe.
     QObject *gesture = find(QStringLiteral("navigationBarGesture"));
     QVERIFY(gesture->property("enabled").toBool());
     QCOMPARE(gesture->property("width").toReal(), barWidth);
@@ -1480,8 +1410,6 @@ void tst_qmlload::navigationBarDrivesWebView()
     QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
 }
 
-// sailfish-browser's ProgressBar: highlight wash over whole bar, behind controls, fading downward,
-// fading out at load end. Was thin strip along top edge, Android's.
 void tst_qmlload::loadProgressWashesBar()
 {
     QObject *webView = currentWebView();
@@ -1510,7 +1438,6 @@ void tst_qmlload::loadProgressWashesBar()
     QCOMPARE(bottom.rgb(), top.rgb());
     QCOMPARE(bottom.alpha(), 0);
 
-    // Behind controls: drawn over them, wash would tint icons.
     const QList<QQuickItem *> stack = qobject_cast<QQuickItem *>(bar)->childItems();
     const int washAt = stack.indexOf(qobject_cast<QQuickItem *>(progress));
     QVERIFY(washAt >= 0);
@@ -1521,14 +1448,12 @@ void tst_qmlload::loadProgressWashesBar()
                  qPrintable(control));
     }
 
-    // Fades, not cut.
     webView->setProperty("loading", false);
     QVERIFY(progress->property("visible").toBool());
     QTRY_VERIFY(!progress->property("visible").toBool());
     QCOMPARE(progress->property("opacity").toReal(), 0.0);
 }
 
-// Short address; broken connection drawn on it, only for pages claiming secure.
 void tst_qmlload::addressShowsHostAndSecurity()
 {
     QObject *bar = find(QStringLiteral("navigationBar"));
@@ -1566,8 +1491,6 @@ void tst_qmlload::addressShowsHostAndSecurity()
     QVERIFY(!warning->property("visible").toBool());
 }
 
-// Engine chrome gesture hides bar on scroll down, shows on scroll up. Without it page foot
-// stays under bar: RawWebView::setFooterMargin only reaches engine while VKB up.
 void tst_qmlload::barDoesNotCoverThePage()
 {
     QObject *page = find(QStringLiteral("browserPage"));
@@ -1579,8 +1502,6 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(fullBar > 0);
     QVERIFY(inset > 0);
 
-    // View sits between cutout and bar so first/last line never hidden. Overlay bar left last
-    // rows unreachable on device.
     QObject *viewArea = find(QStringLiteral("viewArea"));
     QCOMPARE(viewArea->property("y").toReal(), inset);
     QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar - inset);
@@ -1588,12 +1509,10 @@ void tst_qmlload::barDoesNotCoverThePage()
     QCOMPARE(find(QStringLiteral("cutoutBand"))->property("height").toReal(), inset);
     QCOMPARE(bar->property("y").toReal(), pageHeight - fullBar);
     QVERIFY(webView->property("chromeGestureEnabled").toBool());
-    // Threshold constant, not bar height: bar resizes in response, moving threshold would chase it.
     QCOMPARE(webView->property("chromeGestureThreshold").toReal(),
              evaluate(page, QStringLiteral("Theme.itemSizeLarge")).toReal());
     QCOMPARE(webView->property("safeAreaTop").toReal(), qreal(0));
 
-    // View sized for slim height from first frame: resizes once, not every animation frame.
     const qreal slimBar = bar->property("slimHeight").toReal();
     QVERIFY(slimBar < fullBar);
     QVERIFY(slimBar > fullBar * 0.6);
@@ -1609,7 +1528,6 @@ void tst_qmlload::barDoesNotCoverThePage()
     QCOMPARE(slimGesture->property("height").toReal(),
              strip + slimGesture->property("reach").toReal());
 
-    // Background opaque: faded host unreadable over light page.
     QCOMPARE(bar->property("expansion").toReal(), qreal(0));
     QObject *background = find(QStringLiteral("navigationBarBackground"));
     QCOMPARE(background->property("color").value<QColor>().alpha(), 255);
@@ -1695,11 +1613,8 @@ void tst_qmlload::thumbnailCapturedOnLoad()
     webView->setProperty("loading", true);
     webView->setProperty("loading", false);
     QCOMPARE(webView->property("grabCount").toInt(), 1);
-    // Half size: grab lands mid-gesture, grid never draws picture wider than half screen.
     QCOMPARE(webView->property("lastGrabSize").toSize().width(),
              int(webView->property("width").toReal() / 2));
-    // Model encodes/writes picture on worker; GUI thread never saves (grab-callback save stuttered
-    // grid-opening drag, issue #27).
     QVERIFY(webView->property("lastGrabPath").toString().isEmpty());
     QTRY_VERIFY(!thumbnail().isEmpty());
     const QString captured = thumbnail();
@@ -1723,7 +1638,6 @@ void tst_qmlload::faviconResolvedAfterLoad()
         m_core->engineMessages()->faviconScript()));
     QCOMPARE(m_core->tabs()->activeFavicon(), QStringLiteral("https://www.qwant.com/icon.png"));
 
-    // Engine doesn't expose theme colour: page asked by script.
     webView->setProperty("scriptResult", QStringLiteral("#123456"));
     webView->setProperty("loading", true);
     webView->setProperty("loading", false);
@@ -1756,8 +1670,6 @@ void tst_qmlload::faviconResolvedAfterLoad()
             QColor(QStringLiteral("#123456")));
 }
 
-// Engine shows typed address before it resolves (qtmozembed's pending url): History keeps only
-// where it went; each page there gets its icon, also next one sharing it.
 void tst_qmlload::historyRowsGetPageIcons()
 {
     QVERIFY(startWithoutTabs());
@@ -1778,7 +1690,6 @@ void tst_qmlload::historyRowsGetPageIcons()
     };
     const QString icon = QStringLiteral(" https://example.org/icon.png");
 
-    // From start page. Engine resolves before anything else runs: no settle (find()) till then.
     QObject *loader = find(QStringLiteral("webViewLoader"));
     typeAddress(QStringLiteral("example.org"));
     auto *view = loader->property("item").value<QObject *>();
@@ -1789,13 +1700,11 @@ void tst_qmlload::historyRowsGetPageIcons()
     load(view);
     QCOMPARE(rows(), QStringList{QStringLiteral("https://example.org/") + icon});
 
-    // Link: engine's own move, page with same icon.
     evaluate(view, QStringLiteral("locate('https://example.org/about')"));
     load(view);
     QCOMPARE(rows(), (QStringList{QStringLiteral("https://example.org/about") + icon,
                                   QStringLiteral("https://example.org/") + icon}));
 
-    // Address bar over page, redirected.
     typeAddress(QStringLiteral("example.org/old"));
     QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://example.org/old"));
     evaluate(view, QStringLiteral("locate('https://example.org/new')"));
@@ -1879,7 +1788,6 @@ void tst_qmlload::tabGrid()
     QCOMPARE(underlines.count(), 1);
     QVERIFY(underlines.first()->property("visible").toBool());
 
-    // Head and corner close button once sat under notch.
     const qreal cutout = grid->property("cutoutHeight").toReal();
     QVERIFY(cutout > 0);
     QVERIFY(headRow->height() > cutout);
@@ -1887,7 +1795,6 @@ void tst_qmlload::tabGrid()
     QObject *indicator = find(QStringLiteral("gridPullIndicator"));
     QVERIFY(indicator != nullptr);
     QCOMPARE(indicator->property("y").toReal(), 0.0);
-    // Highlight background colour per stub theme.
     QCOMPARE(indicator->property("color").value<QColor>(), QColor(QStringLiteral("#aaccff")));
     QCOMPARE(indicator->property("width").toReal(), headRow->width());
     QVERIFY(indicator->property("height").toReal() > 0);
@@ -1958,8 +1865,6 @@ void tst_qmlload::tabGrid()
     evaluate(grid, QStringLiteral("pullFinished(%1)").arg(threshold / 2));
     QVERIFY(page->property("tabsOpen").toBool());
 
-    // Pull = view's overscroll: past top it reports distance and moves up same amount, cancelling
-    // flickable shift so content stays under finger.
     QObject *view = find(QStringLiteral("tabGrid"));
     const qreal originY = view->property("originY").toReal();
     view->setProperty("contentY", originY - threshold);
@@ -1969,8 +1874,6 @@ void tst_qmlload::tabGrid()
     QCOMPARE(view->property("overscroll").toReal(), qreal(0));
     QCOMPARE(view->property("y").toReal(), qreal(0));
 
-    // Carrying cell reorders tabs. Moved tab's view carried, not rebuilt: Repeater recreating
-    // delegates on move would reload page.
     m_core->tabs()->newTab(QStringLiteral("https://three.example/"));
     pullUpToTabs();
     QObject *carried = currentWebView();
@@ -1978,7 +1881,6 @@ void tst_qmlload::tabGrid()
     QCOMPARE(m_core->tabs()->activeTabIndex(), 1);
     previews = findAll(QStringLiteral("tabPreview"));
     QCOMPARE(previews.count(), 2);
-    // Carried cell must not open on release (used to drop grid, jump to tab).
     previews.at(1)->setProperty("carried", true);
     evaluate(previews.at(1), QStringLiteral("releaseTap()"));
     QVERIFY(find(QStringLiteral("browserPage"))->property("tabsOpen").toBool());
@@ -2126,17 +2028,14 @@ bool shownIn(QObject *root, const char *name)
     return findObjects(root, QLatin1String(name)).first()->property("visible").toBool();
 }
 
-} // namespace
+}
 
-// Group list row: tabs picture, name, count, grip, menu (none on default). Under last row,
-// same-height row creating group via name dialog.
 void tst_qmlload::tabGroupRows()
 {
     TabModel *tabs = m_core->tabs();
     const int first = tabs->activeTabId();
     const int work = tabs->addGroup(QStringLiteral("Work"));
     pullUpToTabs();
-    // Opening grid grabs preview; let its write land first, else it replaces ours.
     tabs->thumbnailWriter()->waitForDone();
     QCoreApplication::processEvents();
     const QString shot = tabs->thumbnailPath(first);
@@ -2212,8 +2111,6 @@ void tst_qmlload::tabGroupRows()
     popPage();
 }
 
-// Grip carry swaps with group its middle enters, lit while held; default stays first; strip
-// follows order. Ungroup: group gone, tabs stay open in default group, grid follows.
 void tst_qmlload::tabGroupsCarryAndUngroup()
 {
     TabModel *tabs = m_core->tabs();
@@ -2246,7 +2143,6 @@ void tst_qmlload::tabGroupsCarryAndUngroup()
     QVERIFY(!mailRow->property("carried").toBool());
     QVERIFY(!shownIn(mailRow, "tabGroupCarryWash"));
     QCOMPARE(tabs->currentGroupIndex(), 1);
-    // Strip row lays names out in child order on next frame.
     const auto stripName = [this](int place) {
         return textOf(qobject_cast<QQuickItem *>(find(QStringLiteral("tabGroupItem")))
                           ->parentItem()
@@ -2256,7 +2152,6 @@ void tst_qmlload::tabGroupsCarryAndUngroup()
     };
     QCOMPARE(stripName(1), QStringLiteral("Mail"));
     QCOMPARE(stripName(2), QStringLiteral("Play"));
-    // Passed row animates aside; read after it settles.
     QTRY_COMPARE(textOf(byRow(findAll(QStringLiteral("tabGroupDelegate"))).at(1), "tabGroupName"),
                  QStringLiteral("Mail"));
 
@@ -2281,8 +2176,6 @@ void tst_qmlload::tabGroupsCarryAndUngroup()
     popPage();
 }
 
-// Grid head field lists matching tabs by group instead of cells; tap -> front, grid away. Nothing
-// pushed.
 void tst_qmlload::tabSearch()
 {
     TabModel *tabs = m_core->tabs();
@@ -2296,7 +2189,6 @@ void tst_qmlload::tabSearch()
     QObject *page = find(QStringLiteral("browserPage"));
     QObject *strip = find(QStringLiteral("tabGroupStrip"));
     pullUpToTabs();
-    // Pictures written meanwhile would rebuild results under pointers held below.
     tabs->thumbnailWriter()->waitForDone();
     settle();
 
@@ -2393,8 +2285,6 @@ void tst_qmlload::tabSearch()
     QVERIFY(!found->property("visible").toBool());
 }
 
-// Tab dropped on strip group moves there via strip's own functions (like tap on name). Finger
-// version: carryToGroupUnderAFinger().
 void tst_qmlload::tabsDropOntoGroups()
 {
     TabModel *tabs = m_core->tabs();
@@ -2412,7 +2302,6 @@ void tst_qmlload::tabsDropOntoGroups()
     strip->setProperty("dropIndex", 1);
     QVERIFY(evaluate(strip, QStringLiteral("dropTab(%1)").arg(second)).toBool());
     QCOMPARE(strip->property("dropIndex").toInt(), -1);
-    // Deferred: carried cell's release still running at lift, move removes cell from grid.
     QCOMPARE(tabs->tabCountInGroup(home), 2);
     QTRY_COMPARE(tabs->tabCountInGroup(work), 1);
     QCOMPARE(tabs->currentGroupId(), work);
@@ -2456,8 +2345,6 @@ void tst_qmlload::previewGestures()
     QObject *timer = findObjects(cell, QStringLiteral("holdTimer")).first();
     QCOMPARE(timer->property("interval").toInt(), 1000);
     QCOMPARE(cell->property("holdInterval").toInt(), 1000);
-    // Grid may take drag while hold forming (flickable refused touch never retakes it -> no
-    // scroll/pull from cell); not once cell up.
     QObject *gesture = findObjects(cell, QStringLiteral("tabPreviewGesture")).first();
     QVERIFY(cell->property("holdTolerance").toReal() > 0);
     QVERIFY(!cell->property("held").toBool());
@@ -2494,7 +2381,6 @@ void tst_qmlload::previewGestures()
     QCOMPARE(findAll(QStringLiteral("tabPreview")).count(), 1);
     QVERIFY(page->property("tabsOpen").toBool());
 
-    // Disc colour carries faintness, not item opacity: cross stays opaque.
     QObject *mark = find(QStringLiteral("closeTabMark"));
     QVERIFY(mark != nullptr);
     const QColor disc = mark->property("color").value<QColor>();
@@ -2503,7 +2389,7 @@ void tst_qmlload::previewGestures()
              evaluate(mark, QStringLiteral("Theme.overlayBackgroundColor")).value<QColor>().rgb());
     QCOMPARE(mark->property("opacity").toReal(), 1.0);
     const QList<QQuickItem *> cross = qobject_cast<QQuickItem *>(mark)->childItems();
-    QCOMPARE(cross.count(), 3); // 2 strokes + their Repeater
+    QCOMPARE(cross.count(), 3);
     const qreal discWidth = mark->property("width").toReal();
     for (QQuickItem *stroke : cross) {
         if (stroke->property("rotation").toReal() != 0) {
@@ -2535,7 +2421,6 @@ QPoint centreOf(QObject *object)
     return item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
 }
 
-// App in real window while alive: for gestures decided by Qt event delivery.
 class FingerWindow
 {
 public:
@@ -2563,7 +2448,6 @@ private:
     QQuickWindow m_window;
 };
 
-// Collects QML script errors while alive: throwing handler otherwise scrolls past.
 QStringList *scriptErrors = nullptr;
 QtMessageHandler previousHandler = nullptr;
 
@@ -2612,11 +2496,8 @@ void drag(QWindow *window, const QPoint &from, const QPoint &to)
     QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, to);
 }
 
-} // namespace
+}
 
-// Grid gestures with real finger in real window. Whether drag from cell reaches grid is decided
-// in Qt delivery (cell keeping touch from press starves flickable); signal-raising can't see it.
-// Regression: grid once only pullable from gaps between cells.
 void tst_qmlload::gridGesturesUnderAFinger()
 {
     TabModel *tabs = m_core->tabs();
@@ -2627,7 +2508,6 @@ void tst_qmlload::gridGesturesUnderAFinger()
     QQuickWindow &window = *host.window();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
 
-    // Press on moving grid stops it, doesn't reach cell (deck settling first doesn't rule it out).
     QObject *gridView = find(QStringLiteral("tabGrid"));
     const auto openGrid = [&]() {
         pullUpToTabs();
@@ -2683,8 +2563,6 @@ void tst_qmlload::gridGesturesUnderAFinger()
     QCOMPARE(tabs->data(tabs->index(1, 0), roleId(TabModel::Role::TabId)).toInt(), firstId);
     QVERIFY(page->property("tabsOpen").toBool());
 
-    // Left slide closes, even slanted: grid would steal slide drifting down drag distance before
-    // crossing hold tolerance.
     const int across = cells().first()->property("width").toInt() / 2;
     const QPoint slant = centreOf(cells().first());
     drag(&window, slant, slant + QPoint(-across, across * 3 / 5));
@@ -2715,8 +2593,6 @@ void tst_qmlload::gridGesturesUnderAFinger()
     QVERIFY(page->property("tabsOpen").toBool());
 }
 
-// Drag down head row returns page from any scroll; elsewhere long grid scrolls to top first.
-// Row overlies search field: must pass field its taps, clear-button presses, drag-up to grid.
 void tst_qmlload::gridHeadPullUnderAFinger()
 {
     TabModel *tabs = m_core->tabs();
@@ -2781,7 +2657,6 @@ void tst_qmlload::gridHeadPullUnderAFinger()
     QVERIFY(page->property("tabsOpen").toBool());
     QVERIFY(!field->hasFocus());
 
-    // Stub field lacks clear button; this one counts taps.
     QQmlComponent button(m_engine.data());
     button.setData("import QtQuick 2.6\n"
                    "MouseArea { property int taps: 0; onClicked: taps += 1 }",
@@ -2807,8 +2682,6 @@ void tst_qmlload::gridHeadPullUnderAFinger()
     QVERIFY2(errors.all().isEmpty(), qPrintable(errors.all()));
 }
 
-// Real finger: held cell carried onto strip name moves tab there. Strip lights name under
-// finger; cells hidden under strip not swapped.
 void tst_qmlload::carryToGroupUnderAFinger()
 {
     TabModel *tabs = m_core->tabs();
@@ -2827,7 +2700,6 @@ void tst_qmlload::carryToGroupUnderAFinger()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     pullUpToTabs();
     QTRY_COMPARE(page->property("tabsOffset").toReal(), page->property("fullHeight").toReal());
-    // Immediate move removes carried cell mid-release; rest of handler throws.
     const ScriptErrors errors;
 
     const auto cellOf = [this](int tabId) -> QObject * {
@@ -2934,8 +2806,6 @@ void tst_qmlload::carryToGroupUnderAFinger()
     QVERIFY2(errors.all().isEmpty(), qPrintable(errors.all()));
 }
 
-// Over strip finger picks group not place: no swap with cells under strip; grid-cancelled carry
-// leaves nothing lit; scrolled-out name no drop target.
 void tst_qmlload::carryOverTheStripUnderAFinger()
 {
     TabModel *tabs = m_core->tabs();
@@ -3057,11 +2927,9 @@ void tst_qmlload::carryOverTheStripUnderAFinger()
     QVERIFY2(errors.all().isEmpty(), qPrintable(errors.all()));
 }
 
-// Overflowing strip fades slightly only at end with hidden names; fitting row no fade.
 void tst_qmlload::tabGroupStripFades()
 {
     TabModel *tabs = m_core->tabs();
-    // Window needed: row lays out when drawn.
     FingerWindow host(m_window.data());
     QVERIFY(QTest::qWaitForWindowExposed(host.window()));
     pullUpToTabs();
@@ -3102,8 +2970,6 @@ void tst_qmlload::tabGroupStripFades()
              names->property("contentWidth").toReal() - names->width());
 }
 
-// Real finger grip reorder: whether list leaves grip drag vs scrolls is decided in Qt delivery,
-// which calling grip functions skips.
 void tst_qmlload::tabGroupsReorderUnderAFinger()
 {
     TabModel *tabs = m_core->tabs();
@@ -3142,10 +3008,6 @@ void tst_qmlload::tabGroupsReorderUnderAFinger()
     popPage();
 }
 
-// Issue #27: bar drag start stuttered. First frame had: deck leap of Theme.startDragDistance
-// (measured from press, not catch point); first grid draw uploading all previews; tab PNG
-// encode on GUI thread. Real finger: picture + grid prepared while finger down and still; deck
-// then tracks finger from catch point pixel for pixel.
 void tst_qmlload::barDragStartsWithoutAStutter()
 {
     FingerWindow host(m_window.data());
@@ -3212,9 +3074,6 @@ void tst_qmlload::barDragStartsWithoutAStutter()
     QVERIFY(grid->property("visible").toBool());
 }
 
-// Every bar tap (menu, back, address) stored press's page picture: JPEG write, tab save, grid
-// tile reload stalled tap's animation ~60 ms on phone. Picture still grabbed on press, stored
-// only once drag starts; tap and page-bound press drop it.
 void tst_qmlload::barTapStoresNoPicture()
 {
     FingerWindow host(m_window.data());
@@ -3270,8 +3129,6 @@ void tst_qmlload::barTapStoresNoPicture()
     QVERIFY(!held());
 }
 
-// Issue #27, scrolled page with slim bar: drag made bar whole, bar grew under finger ~200 ms and
-// view resized mid-drag (relayout) and again on spring back. Bar must stay slim.
 void tst_qmlload::barStaysSlimWhileDragged()
 {
     QObject *page = find(QStringLiteral("browserPage"));
@@ -3302,8 +3159,6 @@ void tst_qmlload::barStaysSlimWhileDragged()
     webView->setProperty("chrome", true);
 }
 
-// Reach above bar overlaps page foot (player seek bar, buttons). Keeps only drag up (opens grid);
-// tap, sideways/down drag go to page. Held press kept: handle sits in reach.
 void tst_qmlload::barReachUnderAFinger()
 {
     FingerWindow host(m_window.data());
@@ -3371,8 +3226,6 @@ void tst_qmlload::barReachUnderAFinger()
     QCOMPARE(touches().count(), before);
 }
 
-// Firefox's tab history: back hold lists pages before this one in tab, newest first, from engine
-// (asked on press, answered before hold). Tap = back. No answer or no entries -> hold = tap.
 void tst_qmlload::backHoldShowsTabHistory()
 {
     FingerWindow host(m_window.data());
@@ -3406,10 +3259,8 @@ void tst_qmlload::backHoldShowsTabHistory()
     QVERIFY(view->property("messageListeners").toStringList().contains(history->resultMessage()));
     QCOMPARE(view->property("frameScripts").toStringList().count(history->scriptUrl()), 1);
     QVERIFY(!panel->property("open").toBool());
-    // Own shade, not DockedPanel's modal, which dims handle too (#38).
     QVERIFY(!panel->property("modal").toBool());
 
-    // Nowhere to go back: nothing asked.
     view->setProperty("canGoBack", false);
     view->setProperty("calls", QVariantList());
     QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, back);
@@ -3425,7 +3276,6 @@ void tst_qmlload::backHoldShowsTabHistory()
     answer({entry(1, QStringLiteral("https://b.example/"), QStringLiteral("B")),
             entry(0, QStringLiteral("https://a.example/"), QString())});
     QTRY_VERIFY(panel->property("open").toBool());
-    // Finger moving up after hold: sheet stays, deck doesn't drag under it.
     QObject *page = find(QStringLiteral("browserPage"));
     const int up = 3 * page->property("pullThreshold").toInt();
     QTest::mouseMove(&window, back - QPoint(0, up / 2));
@@ -3436,7 +3286,6 @@ void tst_qmlload::backHoldShowsTabHistory()
     QVERIFY(panel->property("open").toBool());
     QVERIFY(!view->property("calls").toStringList().contains(QStringLiteral("goBack")));
 
-    // Titles only; untitled page by address.
     QList<QObject *> rows = findObjects(panel, QStringLiteral("tabHistoryRow"));
     QCOMPARE(rows.count(), 2);
     QCOMPARE(rows.at(0)->property("title").toString(), QStringLiteral("B"));
@@ -3447,7 +3296,6 @@ void tst_qmlload::backHoldShowsTabHistory()
                  .toBool());
     QCOMPARE(rows.at(0)->property("icon").toString(), QStringLiteral("https://b.example/icon.png"));
     QCOMPARE(rows.at(1)->property("title").toString(), QStringLiteral("https://a.example/"));
-    // Sheet height counts rows at this height.
     QCOMPARE(rows.at(0)->property("contentHeight").toReal(),
              evaluate(panel, QStringLiteral("Theme.itemSizeSmall")).toReal());
     QVERIFY(rows.at(1)->property("icon").toString().isEmpty());
@@ -3461,7 +3309,6 @@ void tst_qmlload::backHoldShowsTabHistory()
              QStringLiteral("https://a.example/"));
     QVERIFY(!view->property("calls").toStringList().contains(QStringLiteral("goBack")));
 
-    // Tap still back; each press asks again, old answer dropped. Fading shade takes presses.
     QTRY_VERIFY(!find(QStringLiteral("tabHistoryShade"))->property("visible").toBool());
     QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, back);
     QCOMPARE(messageCount(history->askMessage()), 2);
@@ -3469,7 +3316,6 @@ void tst_qmlload::backHoldShowsTabHistory()
     QVERIFY(!panel->property("open").toBool());
     QVERIFY(!evaluate(bar, QStringLiteral("hold('back')")).toBool());
 
-    // Other regions hold as before.
     auto *reloadIcon = qobject_cast<QQuickItem *>(find(QStringLiteral("reloadButton")));
     QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
                       reloadIcon->mapToScene(QPointF(reloadIcon->width() / 2, 0)).toPoint() +
@@ -3479,7 +3325,6 @@ void tst_qmlload::backHoldShowsTabHistory()
     answer({entry(0, QStringLiteral("https://a.example/"), QStringLiteral("A"))});
     QVERIFY(!evaluate(bar, QStringLiteral("hold('reload')")).toBool());
     QVERIFY(!evaluate(bar, QStringLiteral("hold('address')")).toBool());
-    // Sized for its rows the moment it opens, before any layout pass: slides to final height.
     const qreal twoRows = panel->property("height").toReal();
     QVERIFY(evaluate(bar, QStringLiteral("hold('back')")).toBool());
     QVERIFY(panel->property("open").toBool());
@@ -3509,14 +3354,12 @@ void tst_qmlload::recentlyClosedTabs()
     QObject *panel = find(QStringLiteral("recentlyClosedPanel"));
     QVERIFY(panel != nullptr);
     QVERIFY(!panel->property("open").toBool());
-    // Own shade, not DockedPanel's modal, which dims handle too (#38).
     QVERIFY(!panel->property("modal").toBool());
     QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
     QVERIFY(panel->property("open").toBool());
     QList<QObject *> grounds = findAll(QStringLiteral("sheetBackground"));
     QCOMPARE(grounds.count(), 5);
     QObject *ground = findObjects(panel, QStringLiteral("sheetBackground")).first();
-    // One shade: no head and list here to split.
     QCOMPARE(ground->property("color").value<QColor>(),
              evaluate(panel, QStringLiteral("Theme.highlightDimmerColor")).value<QColor>());
     QVERIFY(
@@ -3532,7 +3375,6 @@ void tst_qmlload::recentlyClosedTabs()
     QVERIFY(QString::fromLatin1(title->metaObject()->className())
                 .startsWith(QLatin1String("SectionHeader")));
     QVERIFY(handle->mapToScene(QPointF()).y() < title->mapToScene(QPointF()).y());
-    // Handle centred on panel's edge line, as on nav bar (#38).
     QCOMPARE(handle->mapToScene(QPointF()).y() -
                  qobject_cast<QQuickItem *>(panel)->mapToScene(QPointF()).y(),
              evaluate(panel, QStringLiteral("Theme._lineWidth / 2")).toReal() -
@@ -3568,13 +3410,10 @@ void tst_qmlload::recentlyClosedTabs()
 void tst_qmlload::pagesBeyondTheLimitUnload()
 {
     TabModel *tabs = m_core->tabs();
-    // 5 as in Jolla browser; 3 here so 4 tabs exceed it.
     QCOMPARE(tabs->liveTabLimit(), int(TabModel::LiveTabLimit));
     QCOMPARE(tabs->liveTabLimit(), 5);
     tabs->setLiveTabLimit(3);
 
-    // Read via BrowserPage.qml item: its scope has engine singleton, inline browsing component's
-    // doesn't.
     QObject *page = find(QStringLiteral("browserPage"));
     QObject *pageScope = find(QStringLiteral("viewArea"));
     QCOMPARE(find(QStringLiteral("trimTimer"))->property("interval").toInt(), 600000);
@@ -3631,8 +3470,6 @@ void tst_qmlload::restoredTabsLoadLazily()
     QCOMPARE(m_core->history()->count(), 3);
 }
 
-// Menu button -> sheet from under bar: page actions as icon row, browser places as named rows.
-// Nothing pushed; each entry hides it. No new tab (grid's plus).
 void tst_qmlload::browserMenu()
 {
     TabModel *tabs = m_core->tabs();
@@ -3640,7 +3477,7 @@ void tst_qmlload::browserMenu()
     QVERIFY(menu != nullptr);
     QVERIFY(!menu->property("open").toBool());
     QVERIFY(!menu->property("modal").toBool());
-    QCOMPARE(menu->property("dock").toInt(), 2); // Dock.Bottom
+    QCOMPARE(menu->property("dock").toInt(), 2);
     tapBar(QStringLiteral("menu"));
     QVERIFY(menu->property("open").toBool());
     QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
@@ -3677,7 +3514,6 @@ void tst_qmlload::browserMenu()
     QVERIFY(reader != nullptr);
     QVERIFY(!reader->property("enabled").toBool());
     QVERIFY(!reader->property("iconSource").toString().isEmpty());
-    // Via BrowserPage.qml item: its scope names page and menu.
     QObject *pageScope = find(QStringLiteral("viewArea"));
     evaluate(pageScope, QStringLiteral("browserMenu.item.view = null"));
     QVERIFY(!find(QStringLiteral("findMenuButton"))->property("enabled").toBool());
@@ -3773,9 +3609,6 @@ void tst_qmlload::browserMenu()
     QVERIFY(!menu->property("open").toBool());
 }
 
-// Stub-visible sheet, Silica way: 5 page actions as plain icons in one row (no disc, no name), then
-// browser places as rows, icon at page margin then name; no line. Opaque ground. On switch or
-// pressed action icon lit, no wash; pressed row lit icon and name.
 void tst_qmlload::menuSheetLayout()
 {
     QObject *menu = find(QStringLiteral("browserMenu"));
@@ -3821,7 +3654,6 @@ void tst_qmlload::menuSheetLayout()
         auto *label = qobject_cast<QQuickItem *>(parts(row, "menuButtonLabel").first());
         QCOMPARE(label->property("text").toString(), names.at(i));
         QVERIFY(label->mapToItem(row, QPointF()).x() > pageMargin + slot->width());
-        // Anchors snap centred item to whole pixel: tolerance 0.5.
         const qreal labelMiddle = label->mapToItem(row, QPointF(0, label->height() / 2)).y();
         QVERIFY2(
             qAbs(labelMiddle - row->height() / 2) <= 0.5,
@@ -3832,7 +3664,6 @@ void tst_qmlload::menuSheetLayout()
     QCOMPARE(ground->property("color").value<QColor>().alphaF(), 1.0);
     QCOMPARE(ground->property("width").toReal(), sheetItem->width());
     QCOMPARE(ground->property("height").toReal(), sheetItem->height());
-    // Head (page, its actions) lighter, browser's rows deeper; split mid-gap between them.
     const QString split = splitProblem(ground, QStringLiteral("menuHeadGap"));
     QVERIFY2(split.isEmpty(), qPrintable(split));
     auto *headGap = qobject_cast<QQuickItem *>(find(QStringLiteral("menuHeadGap")));
@@ -3840,7 +3671,6 @@ void tst_qmlload::menuSheetLayout()
     QCOMPARE(sceneY(headGap) + headGap->height(),
              sceneY(qobject_cast<QQuickItem *>(find(QStringLiteral("bookmarksMenuButton")))));
     QVERIFY(findObjects(menu, QStringLiteral("menuDragHandle")).count() == 1);
-    // Handle centred on sheet's edge line, as on nav bar (#38).
     auto *handle = qobject_cast<QQuickItem *>(find(QStringLiteral("menuDragHandle")));
     QCOMPARE(handle->mapToScene(QPointF()).y() - sheetItem->mapToScene(QPointF()).y(),
              evaluate(menu, QStringLiteral("Theme._lineWidth / 2")).toReal() -
@@ -3876,10 +3706,6 @@ void tst_qmlload::menuSheetLayout()
     QCOMPARE(historyLabel->property("color").value<QColor>(), highlight);
 }
 
-// Bookmark button tells add from added by sign at icon's bottom right, as Material's
-// bookmark-add: plus on star, then lit check on filled star. Bookmarks row: star with list, so
-// two read apart. Star keeps full size; gap round sign cut out of it (sign's strokes
-// widened), so it holds on any ground. Entries without sign: whole icon, nothing cut.
 void tst_qmlload::menuBookmarkSigns()
 {
     QObject *menu = find(QStringLiteral("browserMenu"));
@@ -3898,7 +3724,6 @@ void tst_qmlload::menuBookmarkSigns()
     const auto source = [&part](QQuickItem *of) {
         return part(of, "menuButtonGlyph")->property("source").toString();
     };
-    // Each stroke's ends in its box, as twentieths; colours; thicknesses.
     struct Strokes
     {
         QStringList ends;
@@ -3930,8 +3755,6 @@ void tst_qmlload::menuBookmarkSigns()
     const auto cut = [this, &part](QQuickItem *of) {
         return evaluate(part(of, "menuButtonGlyph"), QStringLiteral("layer.enabled")).toBool();
     };
-    // Whole star; sign in box's bottom right corner, under half its width; cut-out over sign, same
-    // strokes, wider each side.
     const auto laidOut = [&part, &strokes, &cut, iconSize](QQuickItem *of) {
         QQuickItem *glyph = part(of, "menuButtonGlyph");
         QQuickItem *sign = part(of, "menuButtonBadge");
@@ -3989,8 +3812,6 @@ void tst_qmlload::menuBookmarkSigns()
     }
 }
 
-// Sheet head names page (icon, title, padlock for https + host), copies address. Start page:
-// head says so, page actions dimmed.
 void tst_qmlload::menuNamesThePage()
 {
     TabModel *tabs = m_core->tabs();
@@ -4032,8 +3853,6 @@ void tst_qmlload::menuNamesThePage()
              QStringLiteral("image://theme/qwant-favicon"));
     QTRY_VERIFY(shown("menuPageFavicon"));
     QVERIFY(!shown("menuPageInitial"));
-    // Icon fetched only for open menu (Qt's network stack, past Gecko's cache): kept once
-    // fetched, new page's icon waits for menu.
     evaluate(menu, QStringLiteral("hide()"));
     QCOMPARE(item("menuPageFavicon")->property("source").toString(),
              QStringLiteral("image://theme/qwant-favicon"));
@@ -4105,11 +3924,8 @@ void tst_qmlload::menuNamesThePage()
     }
 }
 
-// Downloads row: ring round icon and percent at end show combined progress while any running;
-// neither when all done.
 void tst_qmlload::menuShowsDownloadsComing()
 {
-    // BrowserPage.qml item: scope has engine.
     QObject *scope = find(QStringLiteral("viewArea"));
     const auto send = [this, scope](const QString &message) {
         evaluate(scope, QStringLiteral("WebEngine.recvObserve('embed:download', %1)").arg(message));
@@ -4169,9 +3985,6 @@ void tst_qmlload::menuShowsDownloadsComing()
     }
 }
 
-// Finger pull (even from icon) moves sheet down, icon under finger: past short distance hides,
-// short returns. Stub icons take no presses, so only sheet pull proven; Silica buttons passing
-// drag up is device-only.
 void tst_qmlload::menuSheetUnderAFinger()
 {
     auto *root = qobject_cast<QQuickItem *>(m_window.data());
@@ -4198,7 +4011,6 @@ void tst_qmlload::menuSheetUnderAFinger()
         }
     };
 
-    // Sheet moves ~2/3 of finger travel: flickable reads finger in own coords and moves with sheet.
     const int shortPull = int(closeDistance / 2);
     QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, grab);
     pullTo(shortPull);
@@ -4224,13 +4036,9 @@ void tst_qmlload::menuSheetUnderAFinger()
 }
 
 namespace {
-
-// Fixed-size sheet (#38): drag up from grabbed item moves nothing, no fling, no quick scroll;
-// pull down still closes.
 void sheetStaysPut(QQuickWindow &window, QQuickItem *menu, QObject *sheet, QQuickItem *grabbed)
 {
     QVERIFY(menu->property("open").toBool());
-    // Rebound from earlier pull settles first, and sheet's layout: polished before each frame.
     QTRY_VERIFY(!sheet->property("moving").toBool());
     QSignalSpy frames(&window, &QQuickWindow::frameSwapped);
     for (int frame = 0; frame < 2; ++frame) {
@@ -4271,7 +4079,7 @@ void sheetStaysPut(QQuickWindow &window, QQuickItem *menu, QObject *sheet, QQuic
     QTRY_VERIFY(!menu->property("open").toBool());
 }
 
-} // namespace
+}
 
 void tst_qmlload::menuSheetDoesNotScroll()
 {
@@ -4287,7 +4095,6 @@ void tst_qmlload::menuSheetDoesNotScroll()
         return;
     }
 
-    // Own shade under sheet, handle over both, so handle drawn undimmed; tap on shade closes.
     tapBar(QStringLiteral("menu"));
     QVERIFY(menu->property("open").toBool());
     auto *shade = qobject_cast<QQuickItem *>(find(QStringLiteral("menuShade")));
@@ -4296,7 +4103,6 @@ void tst_qmlload::menuSheetDoesNotScroll()
     QCOMPARE(handle->parentItem(), menu->parentItem());
     QVERIFY(shade->z() < menu->z());
     QVERIFY(shadeOnTop(shade, menu));
-    // Press beside sheet caught window-wide, as DockedPanel's modal does: covers sheet exactly.
     auto *tap =
         qobject_cast<QQuickItem *>(findObjects(shade, QStringLiteral("sheetShadeTap")).first());
     QCOMPARE(tap->parentItem(), menu);
@@ -4312,8 +4118,6 @@ void tst_qmlload::menuSheetDoesNotScroll()
     QVERIFY(!tap->property("enabled").toBool());
     QTRY_VERIFY(!shade->isVisible());
 
-    // Web view takes touch as touch, so InverseMouseArea never sees it: dim takes the press
-    // itself, closing on press, and nothing under it gets one.
     tapBar(QStringLiteral("menu"));
     QVERIFY(menu->property("open").toBool());
     QTRY_COMPARE(shade->opacity(), 1.0);
@@ -4324,8 +4128,6 @@ void tst_qmlload::menuSheetDoesNotScroll()
     QTRY_VERIFY(!shade->isVisible());
 }
 
-// Find bar over nav bar; search/step are engine messages to page; answers on name page told to
-// listen for.
 void tst_qmlload::findInPage()
 {
     QObject *view = currentWebView();
@@ -4401,8 +4203,6 @@ void tst_qmlload::findInPage()
     QCOMPARE(request(view).value(QStringLiteral("text")).toString(), QString());
 }
 
-// Reader view as in Firefox: offered when Readability says article, opened as own page in view
-// history, left with back; tab, bar, history keep article address. Stub view answers scripts.
 void tst_qmlload::readerView()
 {
     TabModel *tabs = m_core->tabs();
@@ -4422,7 +4222,6 @@ void tst_qmlload::readerView()
                           {QStringLiteral("length"), 2000},
                       })
             .toJson(QJsonDocument::Compact));
-    // Page answers to Readability quick check and parse: JS expressions, article as string literal.
     const auto answer = [&](const QString &readerable, const QString &parsed) {
         evaluate(webView, QStringLiteral("answer = function (script) {"
                                          " if (script === Reader.readerableScript) { return %1 }"
@@ -4449,8 +4248,6 @@ void tst_qmlload::readerView()
     QCOMPARE(runs(engine->readerableScript()), 0);
     QVERIFY(!reader->property("readerable").toBool());
 
-    // Check lays page out on Gecko's main thread: only once menu shows button, once per
-    // document, again at load end once asked.
     answer(QStringLiteral("false"), articleLiteral);
     webView->setProperty("url", QUrl(story));
     load();
@@ -4490,7 +4287,6 @@ void tst_qmlload::readerView()
     QVERIFY(button->property("checked").toBool());
     QCOMPARE(tabs->activeUrl(), story);
     QCOMPARE(m_core->history()->count(), visits);
-    // Engine calls reader doc insecure, but no connection involved: no broken-https warning.
     QObject *bar = find(QStringLiteral("navigationBar"));
     evaluate(webView, QStringLiteral("security.allGood = false"));
     QVERIFY(!bar->property("tlsBroken").toBool());
@@ -4522,7 +4318,6 @@ void tst_qmlload::readerView()
     QVERIFY(!reader->property("readerable").toBool());
     tapBar(QStringLiteral("menu"));
     QVERIFY(reader->property("readerable").toBool());
-    // Address change under open menu: new document asked at once.
     const int asked = runs(engine->readerableScript());
     webView->setProperty("url", QUrl(QStringLiteral("https://example.com/2026/b-story")));
     QCOMPARE(runs(engine->readerableScript()), asked + 1);
@@ -4566,7 +4361,6 @@ void tst_qmlload::downloadsPage()
     Salama::DownloadModel *downloads = m_core->downloads();
     const QString folder = downloads->directory();
     const QString report = folder + QStringLiteral("/report.pdf");
-    // BrowserPage.qml item: scope has engine.
     QObject *scope = find(QStringLiteral("viewArea"));
     QVERIFY(evaluate(scope, QStringLiteral("WebEngine.observers"))
                 .toStringList()
@@ -4637,7 +4431,6 @@ void tst_qmlload::downloadsPage()
     QVERIFY(!shows(rows.first(), "resumeDownloadMenu"));
     QVERIFY(!shows(rows.first(), "openDownloadMenu"));
     QVERIFY(!shows(rows.first(), "deleteDownloadMenu"));
-    // Menu exactly these: no open-folder (platform won't from Sailjail), no copy-link.
     const auto entries = [](const QObject *menu) {
         QStringList names;
         for (const QObject *child : menu->children()) {
@@ -4770,8 +4563,6 @@ void tst_qmlload::downloadsPage()
     QVERIFY(!find(QStringLiteral("clearFinishedDownloadsMenu"))->property("enabled").toBool());
 }
 
-// Search keeps rows whose name or address holds every word. Rows then differ from
-// DownloadModel's: acting on one must reach that download, not one at its row.
 void tst_qmlload::downloadsSearch()
 {
     Salama::DownloadModel *downloads = m_core->downloads();
@@ -4786,7 +4577,6 @@ void tst_qmlload::downloadsSearch()
                 {QStringLiteral("sourceUrl"), QStringLiteral("https://files.example/") + name},
                 {QStringLiteral("targetPath"), folder + QLatin1Char('/') + name}});
     };
-    // Newest first: photo, notes, report.
     start(1, QStringLiteral("report.pdf"));
     QFile report(folder + QStringLiteral("/report.pdf"));
     QVERIFY(report.open(QIODevice::WriteOnly));
@@ -4827,7 +4617,6 @@ void tst_qmlload::downloadsSearch()
     QVERIFY(!styled(row, "downloadName"));
     QVERIFY(!styled(row, "downloadStatus"));
 
-    // Address too; every word, any case, any order. Matches marked as in vuo; site shown marked.
     field->setProperty("text", QStringLiteral("files.example"));
     QCOMPARE(list->property("count").toInt(), 3);
     for (QObject *shown : findAll(QStringLiteral("downloadDelegate"))) {
@@ -4846,8 +4635,6 @@ void tst_qmlload::downloadsSearch()
                                             QLatin1Char('.') +
                                             marked(QStringLiteral("pdf"), highlight));
     QCOMPARE(text(row, "downloadStatus"), QStringLiteral("files.example"));
-    // Status words around marked site go escaped into StyledText.
-    // Delegate's ids live in its own context, its parts'.
     QCOMPARE(
         evaluate(part(row, "downloadName"), QStringLiteral("says.escaped('a<b>&c')")).toString(),
         QStringLiteral("a&lt;b&gt;&amp;c"));
@@ -4875,7 +4662,6 @@ void tst_qmlload::downloadsSearch()
     QCOMPARE(list->property("count").toInt(), 2);
     QVERIFY(!placeholder->property("enabled").toBool());
 
-    // Term is page's: back and in again lists everything.
     field->setProperty("text", QStringLiteral("photo"));
     QCOMPARE(list->property("count").toInt(), 1);
     popPage();
@@ -4892,14 +4678,11 @@ void tst_qmlload::downloadsSearch()
              QStringLiteral("Files downloaded from pages are listed here"));
 }
 
-// History and Downloads under Firefox for Android's date sections; downloads still coming
-// or paused first.
 void tst_qmlload::listsByDate()
 {
     const auto headings = [this]() {
         settle();
         QStringList texts;
-        // List keeps spare headings, hidden.
         for (QObject *heading : byRow(findAll(QStringLiteral("dateSection")))) {
             if (heading->property("visible").toBool()) {
                 texts.append(heading->property("text").toString());
@@ -4961,13 +4744,11 @@ void tst_qmlload::listsByDate()
         }
         return shown;
     };
-    // Older one still coming: above newer arrived one.
     QCOMPARE(headings(), (QStringList{QStringLiteral("In progress"), QStringLiteral("Today")}));
     QCOMPARE(names(), (QStringList{QStringLiteral("big.iso"), QStringLiteral("small.pdf")}));
     engineSays(QStringLiteral("dl-done"), 1, QString());
     QCOMPARE(headings(), QStringList{QStringLiteral("Today")});
     QCOMPARE(names(), (QStringList{QStringLiteral("small.pdf"), QStringLiteral("big.iso")}));
-    // Newest arrives in place: same row, other section.
     engineSays(QStringLiteral("dl-start"), 3, QStringLiteral("song.ogg"));
     QCOMPARE(headings(), (QStringList{QStringLiteral("In progress"), QStringLiteral("Today")}));
     engineSays(QStringLiteral("dl-done"), 3, QString());
@@ -4975,7 +4756,6 @@ void tst_qmlload::listsByDate()
     QCOMPARE(names().first(), QStringLiteral("song.ogg"));
 }
 
-// Earlier-run download refetched from source; engine's start becomes replacement row.
 void tst_qmlload::downloadAgain()
 {
     cleanup();
@@ -5043,8 +4823,6 @@ void tst_qmlload::downloadAgain()
     QCOMPARE(m_core->downloads()->count(), 1);
 }
 
-// Download start, arrival and failure said for a moment by Silica Notice over bar, by name; nothing
-// laid over page (was banner with ring and Show, Android's snackbar).
 void tst_qmlload::downloadNotice()
 {
     QObject *scope = find(QStringLiteral("viewArea"));
@@ -5088,8 +4866,6 @@ void tst_qmlload::downloadNotice()
     QCOMPARE(shown(), 4);
 }
 
-// Real finger on bar banner (tab opened behind): far sideways drag dismisses, short one stays,
-// tap brings tab to front.
 void tst_qmlload::barBannerUnderAFinger()
 {
     QObject *banner = find(QStringLiteral("tabBanner"));
@@ -5125,9 +4901,6 @@ void tst_qmlload::barBannerUnderAFinger()
 }
 
 namespace {
-
-// ContextMenuHandler.js payload for long press on link, picture, or picture link; engine
-// message field names.
 QVariantMap heldOn(const QString &link, const QString &title = QString(),
                    const QString &image = QString())
 {
@@ -5161,10 +4934,8 @@ bool shownIn(QObject *item)
     return item != nullptr && item->property("visible").toBool();
 }
 
-} // namespace
+}
 
-// Long press on link/picture -> link sheet; other presses left to platform; platform menu shows
-// nothing.
 void tst_qmlload::linkMenuOnALongPress()
 {
     ScriptErrors errors;
@@ -5174,10 +4945,8 @@ void tst_qmlload::linkMenuOnALongPress()
     QVERIFY(menu != nullptr);
     QVERIFY(!menu->property("open").toBool());
     QVERIFY(!menu->property("modal").toBool());
-    QCOMPARE(menu->property("dock").toInt(), 2); // Dock.Bottom
+    QCOMPARE(menu->property("dock").toInt(), 2);
 
-    // Platform opener builds menu from view's provider: stand-in file that loads, accepts opener's
-    // props, never opens.
     QCOMPARE(evaluate(view, QStringLiteral("popupProvider.contextMenu.type")).toString(),
              QStringLiteral("item"));
     const QString standIn =
@@ -5218,8 +4987,6 @@ void tst_qmlload::linkMenuOnALongPress()
     QVERIFY(shownIn(find(QStringLiteral("linkMenuInitial"))));
     QVERIFY(!shownIn(find(QStringLiteral("linkMenuAppIcon"))));
     QCOMPARE(findObjects(menu, QStringLiteral("sheetBackground")).count(), 1);
-    // As menu: link's name and preview in head shade, actions below in rows' shade. Column lays
-    // out on polish, which needs a window.
     {
         FingerWindow host(m_window.data());
         QVERIFY(QTest::qWaitForWindowExposed(host.window()));
@@ -5238,7 +5005,6 @@ void tst_qmlload::linkMenuOnALongPress()
         QTRY_COMPARE(bottom("linkHeadGap"), top("linkActions"));
     }
     QVERIFY(find(QStringLiteral("linkMenuDragHandle")) != nullptr);
-    // Handle centred on sheet's edge line, as on nav bar (#38).
     auto *linkHandle = qobject_cast<QQuickItem *>(find(QStringLiteral("linkMenuDragHandle")));
     QCOMPARE(linkHandle->mapToScene(QPointF()).y() -
                  qobject_cast<QQuickItem *>(find(QStringLiteral("linkMenuSheet")))
@@ -5297,7 +5063,6 @@ void tst_qmlload::linkMenuOnALongPress()
     QCOMPARE(errors.all(), QString());
 }
 
-// Link actions: new tab front, background tab + banner, share, download, clipboard.
 void tst_qmlload::linkMenuActions()
 {
     ScriptErrors errors;
@@ -5405,8 +5170,6 @@ void tst_qmlload::linkMenuActions()
     QCOMPARE(errors.all(), QString());
 }
 
-// Other-app link: app action + Share, no tab/preview; head shows/copies mailbox or number
-// without scheme.
 void tst_qmlload::linkMenuForOtherApps()
 {
     ScriptErrors errors;
@@ -5469,7 +5232,6 @@ void tst_qmlload::linkMenuForOtherApps()
     QCOMPARE(errors.all(), QString());
 }
 
-// Picture: lifted above sheet, pinch-zoomable, own action row after link's, no preview.
 void tst_qmlload::linkMenuForPictures()
 {
     ScriptErrors errors;
@@ -5499,19 +5261,15 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(area->y() + area->height(),
              page->property("height").toReal() - menu->property("height").toReal());
     QCOMPARE(picture->property("width").toReal(), page->property("width").toReal());
-    QCOMPARE(picture->property("fillMode").toInt(), 1); // Image.PreserveAspectFit
-    // Picture over sheet and its shade, fully drawn; backdrop darker than for links (#38).
+    QCOMPARE(picture->property("fillMode").toInt(), 1);
     QVERIFY(area->z() > menu->property("z").toReal());
     QVERIFY(area->z() > find(QStringLiteral("linkMenuDim"))->property("z").toReal());
     QVERIFY(area->clip());
     QTRY_COMPARE(area->opacity(), 1.0);
     QCOMPARE(picture->property("opacity").toReal(), 1.0);
-    // Drawn picture counts as sheet for press-beside: pinch and double tap stay its own.
     auto *pictureCatch = qobject_cast<QQuickItem *>(
         findObjects(find(QStringLiteral("linkMenuDim")), QStringLiteral("sheetShadeTap")).first());
     QCOMPARE(pictureCatch->y(), 0.0);
-    // Drawn = loaded. Tests have no network: local picture, else forced `visible` raced
-    // network answer and lost under load.
     QObject *overlayItem = find(QStringLiteral("linkMenuOverlay"));
     overlayItem->setProperty(
         "picture",
@@ -5527,7 +5285,6 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(evaluate(pinch, QStringLiteral("pinch.target === parent.children[0]")).toBool(), true);
     QCOMPARE(evaluate(pinch, QStringLiteral("pinch.maximumScale")).toReal(), 4.0);
     QCOMPARE(evaluate(pinch, QStringLiteral("pinch.minimumScale")).toReal(), 1.0);
-    // Double tap zooms in, again zooms back out (#38).
     QObject *pictureTap = find(QStringLiteral("linkMenuPictureTap"));
     evaluate(pictureTap, QStringLiteral("doubleClicked(null)"));
     QTRY_COMPARE(picture->property("scale").toReal(), 2.5);
@@ -5585,7 +5342,6 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(errors.all(), QString());
 }
 
-// Link and picture sheets fixed-size like menu sheet (#38).
 void tst_qmlload::linkSheetsDoNotScroll()
 {
     ScriptErrors errors;
@@ -5596,7 +5352,6 @@ void tst_qmlload::linkSheetsDoNotScroll()
     auto *menu = qobject_cast<QQuickItem *>(find(QStringLiteral("linkMenu")));
     QObject *sheet = find(QStringLiteral("linkMenuSheet"));
 
-    // Preview grows sheet whenever page still arrives, which would move it mid-drag.
     m_core->settings()->setLinkPreview(false);
     holdOn(currentWebView(), heldOn(QStringLiteral("https://trails.example/walks/ridge-loop")));
     sheetStaysPut(window, menu, sheet,
@@ -5611,8 +5366,6 @@ void tst_qmlload::linkSheetsDoNotScroll()
                   qobject_cast<QQuickItem *>(find(QStringLiteral("saveImageButton"))));
 }
 
-// Link target preview in sheet like Safari: shown for all links until hidden and vice versa.
-// Engine draws one picture, so front page swapped for still while preview drawn.
 void tst_qmlload::linkPreview()
 {
     ScriptErrors errors;
@@ -5685,7 +5438,6 @@ void tst_qmlload::linkPreview()
             menu->property("pageStill").value<QObject *>() == nullptr);
     QVERIFY(view->property("active").toBool());
 
-    // Ungrabbable page not put aside: nothing to stand in.
     view->setProperty("grabFails", true);
     holdOn(view, heldOn(ridge, QStringLiteral("The ridge loop")));
     QVERIFY(!menu->property("previewShown").toBool());
@@ -5693,7 +5445,6 @@ void tst_qmlload::linkPreview()
     evaluate(menu, QStringLiteral("hide()"));
     view->setProperty("grabFails", false);
 
-    // Not offered while front page plays: aside would pause it.
     tabs->setMediaState(tabs->activeTabId(), TabModel::MediaPlaying);
     holdOn(view, heldOn(ridge, QStringLiteral("The ridge loop")));
     QVERIFY(!shownIn(find(QStringLiteral("linkPreview"))));
@@ -5704,7 +5455,6 @@ void tst_qmlload::linkPreview()
     QCOMPARE(errors.all(), QString());
 }
 
-// Page ends where bar banner begins, regains room when gone: banner never covers page foot.
 void tst_qmlload::bannersEndThePage()
 {
     QObject *page = find(QStringLiteral("browserPage"));
@@ -5758,7 +5508,6 @@ void tst_qmlload::historyPage()
     };
     const int styledText = evaluate(search, QStringLiteral("Text.StyledText")).toInt();
     const int plainText = evaluate(search, QStringLiteral("Text.PlainText")).toInt();
-    // Page's favicon left of its title, as bookmark's.
     QObject *top = byRow(findAll(QStringLiteral("historyDelegate"))).first();
     QCOMPARE(part(top, "historyTitle")->property("text").toString(), QStringLiteral("Two"));
     QCOMPARE(part(top, "historyTitle")->property("textFormat").toInt(), plainText);
@@ -5770,7 +5519,6 @@ void tst_qmlload::historyPage()
                 ->mapToItem(qobject_cast<QQuickItem *>(top), QPointF())
                 .x());
 
-    // Matches marked as in vuo.
     search->setProperty("text", QStringLiteral("two"));
     QCOMPARE(m_core->history()->count(), 1);
     QCOMPARE(findAll(QStringLiteral("historyDelegate")).count(), 1);
@@ -5800,7 +5548,6 @@ void tst_qmlload::historyPage()
 
     openMenuItem(QStringLiteral("historyMenuButton"));
     delegates = findAll(QStringLiteral("historyDelegate"));
-    // Menu per row stalled History's first frame on device: none until held.
     for (QObject *row : delegates) {
         QVERIFY(findObjects(row, QStringLiteral("openInNewTabMenu")).isEmpty());
     }
@@ -5827,11 +5574,9 @@ struct Keystroke
     int rows;
 };
 
-// Field keeps active focus (so keyboard) through each keystroke while list under it refills.
 void typeKeepingFocus(QQuickWindow *window, QQuickItem *field, QObject *list,
                       const QList<Keystroke> &keystrokes)
 {
-    // Inside list (as header) it is in list's focus scope: refill focuses new current item.
     QVERIFY(!qobject_cast<QQuickItem *>(list)->isAncestorOf(field));
     QVERIFY(list->property("clip").toBool());
     field->forceActiveFocus();
@@ -5844,10 +5589,8 @@ void typeKeepingFocus(QQuickWindow *window, QQuickItem *field, QObject *list,
     }
 }
 
-} // namespace
+}
 
-// Search fields over refilled lists: Qt hands list's new current item focus on every
-// refill, which took it (and keyboard) from field in list's header.
 void tst_qmlload::searchFieldsKeepTheKeyboard()
 {
     m_core->history()->visit(QStringLiteral("https://one.example/"), QStringLiteral("One"));
@@ -5874,7 +5617,6 @@ void tst_qmlload::searchFieldsKeepTheKeyboard()
     openMenuItem(QStringLiteral("historyMenuButton"));
     auto *history = qobject_cast<QQuickItem *>(find(QStringLiteral("historySearch")));
     auto *historyList = qobject_cast<QQuickItem *>(find(QStringLiteral("historyList")));
-    // Pulley opens above heading, as on any Silica page: its flickable holds field, not list.
     auto *pulley = qobject_cast<QQuickItem *>(find(QStringLiteral("historyPulley")));
     QVERIFY(pulley->parentItem()->isAncestorOf(history));
     typeKeepingFocus(window, history, historyList, keystrokes);
@@ -5882,7 +5624,6 @@ void tst_qmlload::searchFieldsKeepTheKeyboard()
         return;
     }
 
-    // Term is page's: back and in again lists everything, field empty.
     popPage();
     settle();
     QVERIFY(m_core->history()->searchTerm().isEmpty());
@@ -5935,7 +5676,6 @@ void tst_qmlload::bookmarksPage()
 
     openMenuItem(QStringLiteral("bookmarksMenuButton"));
     delegates = findAll(QStringLiteral("bookmarkDelegate"));
-    // As History: none until held.
     for (QObject *row : delegates) {
         QVERIFY(findObjects(row, QStringLiteral("editBookmarkMenu")).isEmpty());
     }
@@ -5963,7 +5703,6 @@ void tst_qmlload::bookmarksPage()
     QCOMPARE(m_core->bookmarks()->count(), 1);
     QCOMPARE(delegates.at(0)->property("remorseCount").toInt(), 1);
 
-    // Bookmarking is browser menu's: page has no pulley.
     const QList<QQuickItem *> items = currentPage()->findChildren<QQuickItem *>();
     QVERIFY(!items.isEmpty());
     for (const QQuickItem *item : items) {
@@ -5978,9 +5717,6 @@ void tst_qmlload::bookmarksPage()
 }
 
 namespace {
-
-// Settings column contents in order: objectName per item, section header as "#text".
-// Declaration order, not y: Column only places items on polish, never happens windowless.
 QStringList columnOf(QObject *item)
 {
     QStringList held;
@@ -5995,11 +5731,8 @@ QStringList columnOf(QObject *item)
     return held;
 }
 
-} // namespace
+}
 
-// Settings main page: seven rows, no headings, each pushing its own page; Firefox's order
-// (search first), History beside browsing rows, protection behind one row. No value under any
-// name, no switch or combo: tap changes nothing here. Tutorial in pulley.
 void tst_qmlload::settingsPage()
 {
     QObject *page = openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -6061,7 +5794,6 @@ void tst_qmlload::settingsPage()
         QVERIFY2(findObjects(page, QLatin1String(gone)).isEmpty(), gone);
     }
 
-    // Values change underneath; row still names nothing.
     m_core->privacySettings()->setTrackingProtection(PrivacySettings::TrackingProtectionStrict);
     m_core->privacySettings()->setRememberHistory(false);
     m_core->startPageSettings()->setBlank(true);
@@ -6088,8 +5820,6 @@ void tst_qmlload::settingsPage()
     QCOMPARE(currentPage()->objectName(), QStringLiteral("tutorialPage"));
 }
 
-// Appearance: sailfish-browser's Preferred color scheme, fixed toolbar, screen notch; each
-// writes live and acts on page and engine.
 void tst_qmlload::appearanceSettingsPage()
 {
     openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -6203,9 +5933,6 @@ void tst_qmlload::appearanceSettingsPage()
     webView->setProperty("chrome", true);
 }
 
-// Start page: sections vs blank as one choice, chosen lit; section switches on by default,
-// dimmed while blank; then preview of new-tab screen following them. No home page setting:
-// start page is home.
 void tst_qmlload::startPageSettingsPage()
 {
     StartPageSettings *settings = m_core->startPageSettings();
@@ -6252,12 +5979,10 @@ void tst_qmlload::startPageSettingsPage()
     QVERIFY(shown(QStringLiteral("startPagePreviewTopSites")));
     QVERIFY(shown(QStringLiteral("startPagePreviewBookmarks")));
     QVERIFY(shown(QStringLiteral("startPagePreviewRecent")));
-    // Two rows of frequently visited, one of bookmarks.
     QCOMPARE(findAll(QStringLiteral("startPagePreviewSpareTile")).count(), 12);
     QCOMPARE(findAll(QStringLiteral("startPagePreviewSpareRow")).count(), 3);
     QVERIFY(findAll(QStringLiteral("startPagePreviewTile")).isEmpty());
 
-    // Rows: two by default, one chosen; preview follows.
     QObject *rowsCombo = find(QStringLiteral("startPageTopSiteRowsCombo"));
     QVERIFY(shown(QStringLiteral("startPageTopSiteRowsCombo")));
     QVERIFY(rowsCombo->property("enabled").toBool());
@@ -6318,8 +6043,6 @@ void tst_qmlload::startPageSettingsPage()
     QVERIFY(shown(QStringLiteral("startPagePreviewRecent")));
 }
 
-// Search: address bar engine (all listed, chosen lit) and suggestion sources (switches, on by
-// default). Entry names engine.
 void tst_qmlload::searchSettingsPage()
 {
     SearchSettings *settings = m_core->searchSettings();
@@ -6387,8 +6110,6 @@ void tst_qmlload::searchSettingsPage()
 }
 
 namespace {
-
-// ContentLinkHandler.jsm payload for page with own search: description title/href + page url.
 void offerSearch(QObject *view, const QString &title, const QString &href, const QString &page,
                  const QString &name = QStringLiteral("Link:AddSearch"))
 {
@@ -6407,7 +6128,6 @@ QStringList foundTitles(const SearchEngines *list)
     return found;
 }
 
-// Two valid descriptions + error page for third.
 QMap<QString, QByteArray> descriptions()
 {
     return {{QStringLiteral("/find.xml"),
@@ -6426,10 +6146,8 @@ QObject *choiceIn(QObject *row)
     return findObjects(row, QStringLiteral("searchEngineChoice")).first();
 }
 
-} // namespace
+}
 
-// Found search engines: offer heard on every view, kept once, only on right message;
-// Settings > Search lists them.
 void tst_qmlload::searchEnginesFound()
 {
     SearchEngines *list = m_core->searchEngines();
@@ -6486,8 +6204,6 @@ void tst_qmlload::searchEnginesFound()
     QVERIFY(!find(QStringLiteral("searchSettingsPulley"))->property("visible").toBool());
 }
 
-// Tap fetches description via page XMLHttpRequest from loopback server: success -> added,
-// chosen, no longer offered, announced; failure -> stays.
 void tst_qmlload::searchEnginesAdd()
 {
     SearchSettings *search = m_core->searchSettings();
@@ -6541,8 +6257,6 @@ void tst_qmlload::searchEnginesAdd()
     QCOMPARE(notice->property("shownCount").toInt(), 3);
 }
 
-// Added engine removed via press-and-hold menu, or all via pulley, after remorse; first
-// built-in becomes current if removed one was.
 void tst_qmlload::searchEnginesRemove()
 {
     SearchSettings *search = m_core->searchSettings();
@@ -6600,8 +6314,6 @@ void tst_qmlload::searchEnginesRemove()
     QCOMPARE(list->engineNames().at(search->engineIndex()), QStringLiteral("Third"));
 }
 
-// Reader look: colour swatches painted as reader, typeface tiles in own face, set one lit;
-// Firefox middle size labelled in full; entry summarises all three.
 void tst_qmlload::readerSettingsPage()
 {
     openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -6710,7 +6422,6 @@ void tst_qmlload::readerSettingsPage()
     QCOMPARE(fontOf(heading).family(), QStringLiteral("serif"));
 }
 
-// Last value page gave engine for pref, or null.
 QVariant lastPreferenceGiven(const QVariantList &given, const QString &name)
 {
     for (int i = given.count() - 1; i >= 0; --i) {
@@ -6721,8 +6432,6 @@ QVariant lastPreferenceGiven(const QVariantList &given, const QString &name)
     return {};
 }
 
-// HTTPS-Only on Privacy and security: Firefox Android name, on default; engine told at once,
-// HTTPS-First on either way. Line under it says what Salama does for state shown.
 void tst_qmlload::httpsOnlyMode()
 {
     QObject *page = openPrivacyPage();
@@ -6755,9 +6464,6 @@ void tst_qmlload::httpsOnlyMode()
              QStringLiteral("HTTPS only. Asks before opening a site without HTTPS"));
 }
 
-// DoH: Firefox Android levels minus Default, Increased default, wording, set one lit; level sent at
-// once as GeckoView resolver mode after provider and exceptions. Provider choosable only when
-// used.
 void tst_qmlload::dohSettingsPage()
 {
     openPrivacyPage();
@@ -6859,8 +6565,6 @@ void tst_qmlload::dohSettingsPage()
     QCOMPARE(currentPage()->objectName(), QStringLiteral("privacySettingsPage"));
 }
 
-// Custom provider: Firefox Android dialog + its two errors; invalid can't be added; choice
-// reverts to set one when dialog left either way.
 void tst_qmlload::dohProviderDialog()
 {
     m_core->dohSettings()->setProtection(DohSettings::ProtectionIncreased);
@@ -6870,7 +6574,6 @@ void tst_qmlload::dohProviderDialog()
     QObject *provider = find(QStringLiteral("dohProviderCombo"));
     const QList<QObject *> choices = findAll(QStringLiteral("dohProviderChoice"));
 
-    // Silica combo takes tapped item as choice before dialog opens.
     provider->setProperty("currentIndex", 3);
     click(choices.at(3));
     QObject *dialog = currentPage();
@@ -6924,8 +6627,6 @@ void tst_qmlload::dohProviderDialog()
     QCOMPARE(provider->property("description").toString(), QString());
 }
 
-// Exceptions: domains with remove menu; pulley adds (Firefox Android dialog) or removes all
-// after remorse.
 void tst_qmlload::dohExceptionsPage()
 {
     DohSettings *doh = m_core->dohSettings();
@@ -6979,10 +6680,6 @@ void tst_qmlload::dohExceptionsPage()
     QVERIFY(findAll(QStringLiteral("dohException")).isEmpty());
 }
 
-// Privacy and security: Firefox's three tracking levels shown together, each described, set one
-// lit, change reaching engine at once; engine's limits under them; line, then GPC as own switch;
-// HTTPS-Only and DoH under Secure connections; site permissions and Clear browsing data under
-// Sites. Clear asks first, clears under remorse on this page.
 void tst_qmlload::privacySettingsPage()
 {
     QObject *page = openPrivacyPage();
@@ -6998,7 +6695,6 @@ void tst_qmlload::privacySettingsPage()
                           QStringLiteral("sitePermissionsSettingsEntry"),
                           QStringLiteral("clearDataSettingsEntry")}));
 
-    // Browsing page writes prefs, so read via BrowserPage.qml item.
     QObject *pageScope = find(QStringLiteral("viewArea"));
     const QList<QObject *> levels = findAll(choice);
     QCOMPARE(levels.count(), 3);
@@ -7047,7 +6743,6 @@ void tst_qmlload::privacySettingsPage()
                 .toString()
                 .contains(QStringLiteral("some trackers may still get through")));
 
-    // GPC: switch, not fourth level; line keeps it apart.
     const auto lastPreference = [&](const char *name) {
         return lastPreferenceGiven(
             evaluate(pageScope, QStringLiteral("WebEngineSettings.preferences")).toList(),
@@ -7106,7 +6801,6 @@ void tst_qmlload::privacySettingsPage()
         QCOMPARE(currentPage(), page);
     }
 
-    // Clear from here: same dialog as History's, remorse on this page.
     m_core->tabs()->newTab(QStringLiteral("https://kept.example/"));
     QTRY_VERIFY(m_core->history()->count() > 0);
     const int remorses = evaluate(page, QStringLiteral("Remorse.popupCount")).toInt();
@@ -7127,14 +6821,11 @@ void tst_qmlload::privacySettingsPage()
     QCOMPARE(m_core->history()->count(), 0);
 }
 
-// History: keep-pages and clear-on-close switches; kept data counted; clear-data button asks
-// first. Entry says whether/how long kept.
 void tst_qmlload::historySettingsPage()
 {
     PrivacySettings *settings = m_core->privacySettings();
     TabModel *tabs = m_core->tabs();
     openMenuItem(QStringLiteral("settingsMenuButton"));
-    // Settings' startup engine asks (settingsPage()) not this page's.
     forgetStartupMessages();
     QObject *entry = find(QStringLiteral("historySettingsEntry"));
     click(entry);
@@ -7204,15 +6895,12 @@ void tst_qmlload::historySettingsPage()
     QCOMPARE(m_core->history()->count(), again);
 }
 
-// Clear data dialog: time range + kinds (all on except open tabs, Clear dimmed when none on);
-// accepted kinds cleared under one remorse on history page, each as its old button did.
 void tst_qmlload::clearDataDialog()
 {
     TabModel *tabs = m_core->tabs();
     tabs->newTab(QStringLiteral("https://two.example/"));
     QVERIFY(m_core->history()->count() > 0);
     openMenuItem(QStringLiteral("settingsMenuButton"));
-    // Settings' startup engine asks (settingsPage()) not this page's.
     forgetStartupMessages();
     click(find(QStringLiteral("historySettingsEntry")));
     QObject *privacy = currentPage();
@@ -7220,7 +6908,6 @@ void tst_qmlload::clearDataDialog()
     const auto remorses = [this, privacy]() {
         return evaluate(privacy, QStringLiteral("Remorse.popupCount")).toInt();
     };
-    // Page no longer imports WebEngine (BrowsingDataClearer does): ask from view's scope.
     QObject *engineScope = find(QStringLiteral("viewArea"));
     const auto sent = [this, engineScope]() {
         return evaluate(engineScope, QStringLiteral("WebEngine.notifications.length")).toInt();
@@ -7236,8 +6923,6 @@ void tst_qmlload::clearDataDialog()
         QStringLiteral("clearSiteDataSwitch"),
         QStringLiteral("clearCacheSwitch"),
     };
-    // Reopen with switches in order above, accept. Stub stack leaves popping accepted dialog to
-    // caller.
     const auto clear = [this, &switches](const QList<bool> &on) {
         click(find(QStringLiteral("clearDataButton")));
         QObject *dialog = currentPage();
@@ -7375,7 +7060,6 @@ void tst_qmlload::clearDataDialog()
         QStringLiteral("https://old.example/"));
     QCOMPARE(tabs->closedTabs()->count(), closedBefore);
 
-    // Tabs cleared first so history cleared after doesn't keep replacement page.
     tabs->newTab(QStringLiteral("https://four.example/"));
     clear({true, true, true, true});
     QCOMPARE(remorses(), 6);
@@ -7388,8 +7072,6 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(notification(3, QStringLiteral("value")), QStringLiteral("cache"));
 }
 
-// Cover quick action: row per action with glyph, under cover preview showing it; bookmark's
-// icon picker right under its row (as piirit). Entry names action in choice wording.
 void tst_qmlload::coverSettingsPage()
 {
     openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -7461,7 +7143,6 @@ bool shown(QObject *coverItem, const QString &name)
     return coverPart(coverItem, name)->property("visible").toBool();
 }
 
-// Visible cover view: where-you-were, downloads, media, or none (halftone only).
 QString coverView(QObject *coverItem)
 {
     QStringList up;
@@ -7479,15 +7160,12 @@ qreal halftoneStrength(QObject *coverItem)
     return coverPart(coverItem, QStringLiteral("coverHalftone"))->property("strength").toReal();
 }
 
-} // namespace
+}
 
-// Idle cover: front tab site + title over faint halftone, bolt centred. Quick action = search
-// by default.
 void tst_qmlload::cover()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
     QVERIFY(coverItem != nullptr);
-    // Home screen size, so layout measurable.
     coverItem->setProperty("width", 234);
     coverItem->setProperty("height", 374);
     TabModel *tabs = m_core->tabs();
@@ -7516,7 +7194,6 @@ void tst_qmlload::cover()
     QCOMPARE(text(QStringLiteral("coverPlaceHost")), QStringLiteral("yle.fi"));
     tabs->closeTabById(second);
 
-    // Halftone taller than cover, cropped equally top/bottom so bolt stays centred.
     auto *halftone =
         qobject_cast<QQuickItem *>(coverPart(coverItem, QStringLiteral("coverHalftone")));
     QCOMPARE(halftone->width(), 234.0);
@@ -7529,7 +7206,6 @@ void tst_qmlload::cover()
              evaluate(dots, QStringLiteral("Image.PreserveAspectCrop")).toInt());
     QCOMPARE(dots->property("verticalAlignment").toInt(),
              evaluate(dots, QStringLiteral("Image.AlignVCenter")).toInt());
-    // Decoded off UI thread at cover's width, no mipmaps: full art held 8 MB, slowed launch.
     QVERIFY(dots->property("asynchronous").toBool());
     QVERIFY(!dots->property("mipmap").toBool());
     QCOMPARE(dots->property("sourceSize").toSizeF().width(), halftone->width());
@@ -7555,7 +7231,6 @@ void tst_qmlload::cover()
     QCOMPARE(tabs->count(), 2);
 }
 
-// Nothing to show (no tab, or front on start page): halftone only, quick action stays.
 void tst_qmlload::coverWithNothingToSay()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
@@ -7575,7 +7250,6 @@ void tst_qmlload::coverWithNothingToSay()
     QCOMPARE(halftoneStrength(coverItem), 1.0);
 }
 
-// Downloads progress in 5% steps; takes precedence over media.
 void tst_qmlload::coverShowsDownloads()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
@@ -7638,13 +7312,10 @@ void tst_qmlload::coverShowsDownloads()
     QCOMPARE(coverView(coverItem), QStringLiteral("coverPlace"));
 }
 
-// Front tab playing: with artwork, artwork + page's caption under; without, large site over
-// halftone. Muted: reads paused, artwork dims.
 void tst_qmlload::coverShowsWhatPlays()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
     QVERIFY(coverItem != nullptr);
-    // Home screen size, so layout measurable.
     coverItem->setProperty("width", 234);
     coverItem->setProperty("height", 374);
     TabModel *tabs = m_core->tabs();
@@ -7709,9 +7380,6 @@ void tst_qmlload::coverShowsWhatPlays()
 }
 
 namespace {
-
-// Cover action picture is named own file, for stub small icon size + dark ambience, readable
-// by home screen, URL stamped with drawing (tst_settings checks stamp's value).
 bool drawnFrom(const QUrl &picture, const QString &file)
 {
     return picture.adjusted(QUrl::RemoveQuery)
@@ -7720,13 +7388,11 @@ bool drawnFrom(const QUrl &picture, const QString &file)
            picture.hasQuery() && QFile::exists(picture.toLocalFile());
 }
 
-// Cover action picture is platform's cover icon: theme draws it, size and ink.
 bool themed(const QUrl &picture, const QString &icon)
 {
     return picture.toString() == QStringLiteral("image://theme/") + icon;
 }
 
-// Cover preview action glyphs, left to right.
 QStringList previewGlyphs(QObject *preview)
 {
     QList<QObject *> actions = findObjects(preview, QStringLiteral("previewAction"));
@@ -7740,10 +7406,8 @@ QStringList previewGlyphs(QObject *preview)
     return glyphs;
 }
 
-} // namespace
+}
 
-// Quick action from any app state: top page popped, browsing overlays (sheet, address edit,
-// grid) dismissed, then action opens target.
 void tst_qmlload::quickActions()
 {
     ScriptErrors errors;
@@ -7827,9 +7491,6 @@ void tst_qmlload::quickActions()
     QVERIFY2(errors.all().isEmpty(), qPrintable(errors.all()));
 }
 
-// Home screen actions: quick action alone (target's glyph) while nothing plays; plus front tab
-// mute while playing/muted; mute alone without quick action; nothing if neither. Home screen
-// draws only enabled list.
 void tst_qmlload::quickActionLists()
 {
     ScriptErrors errors;
@@ -7888,9 +7549,6 @@ void tst_qmlload::quickActionLists()
     QVERIFY2(errors.all().isEmpty(), qPrintable(errors.all()));
 }
 
-// Quick action choice: row writes it, lit when set, wears cover glyph, previews draw it.
-// "Open a bookmark" asks which (back out = no change); row then names bookmark, glyph choices
-// listed under rows, drawn from cover's files.
 void tst_qmlload::quickActionChoice()
 {
     ScriptErrors errors;
@@ -8001,7 +7659,6 @@ void tst_qmlload::quickActionChoice()
              evaluate(page, QStringLiteral("Theme.itemSizeMedium")));
 
     QVERIFY(icons->property("visible").toBool());
-    // Icons only, no heading over them (as piirit). Place under its row: coverSettingsPage.
     auto *pickerItem = qobject_cast<QQuickItem *>(icons);
     for (QQuickItem *child : pickerItem->childItems()) {
         QCOMPARE(child->objectName(), QStringLiteral("quickActionIcons"));
@@ -8061,8 +7718,6 @@ void tst_qmlload::quickActionChoice()
     QVERIFY2(errors.all().isEmpty(), qPrintable(errors.all()));
 }
 
-// Action bookmark kept by id, refound by url: rename -> new name; removed + re-added via menu
-// (new id) -> still it; gone -> row says so, cover action opens bookmarks.
 void tst_qmlload::quickActionBookmarkFollows()
 {
     ScriptErrors errors;
@@ -8152,8 +7807,6 @@ void tst_qmlload::thumbnailCapturedOnLeavingTheApp()
     QVERIFY(!thumbnail().isEmpty());
 }
 
-// Shortly after going out of sight, loaded pages sleep unless one makes sound; each wakes when its
-// view next shown. Timing is PageActivity's (tst_pageactivity); this = browsing page's response.
 void tst_qmlload::pagesSleepOutOfSight()
 {
     const int firstTab = m_core->tabs()->activeTabId();
@@ -8163,7 +7816,6 @@ void tst_qmlload::pagesSleepOutOfSight()
     QObject *front = currentWebView();
     QObject *behind = views.at(0) == front ? views.at(1) : views.at(0);
     QObject *page = find(QStringLiteral("browserPage"));
-    // BrowserPage.qml item: its scope has engine; page item's is root file's.
     QObject *scope = find(QStringLiteral("viewArea"));
     Salama::PageActivity *activity = m_core->pageActivity();
     const auto calls = [](QObject *view, const char *name) {
@@ -8172,8 +7824,6 @@ void tst_qmlload::pagesSleepOutOfSight()
     const auto setState = [page](Qt::ApplicationState state) {
         QMetaObject::invokeMethod(page, "applicationStateChanged", Q_ARG(QVariant, state));
     };
-    // Page's own reloads held while asleep (#75): hold before view sleeps, release after it
-    // wakes, so no reload runs in sleeping view.
     const QHash<QString, QString> sleepEvents{
         {EngineMessages().refreshMessage() + QStringLiteral(" {\"hold\":true}"),
          QStringLiteral("hold")},
@@ -8199,7 +7849,6 @@ void tst_qmlload::pagesSleepOutOfSight()
         QStringList{m_core->downloads()->topic(), m_core->notificationPermissions()->topic()};
     QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.observers")).toStringList(), topics);
 
-    // Until sleep, front stays active: inactive view hides document, hidden document pauses media.
     QVERIFY(front->property("active").toBool());
     QVERIFY(!behind->property("active").toBool());
     setState(Qt::ApplicationInactive);
@@ -8214,7 +7863,6 @@ void tst_qmlload::pagesSleepOutOfSight()
     QCOMPARE(sleeps(front), QStringLiteral("hold suspendView"));
     QCOMPARE(sleeps(behind), QStringLiteral("hold suspendView"));
 
-    // Reload ends while asleep: engine restarts queued refreshes at load end, held again.
     front->setProperty("loading", true);
     front->setProperty("loading", false);
     QCOMPARE(calls(front, "suspendView"), 3);
@@ -8228,8 +7876,6 @@ void tst_qmlload::pagesSleepOutOfSight()
     QVERIFY(!front->property("suspended").toBool());
     QCOMPARE(calls(behind, "resumeView"), 0);
     QVERIFY(behind->property("suspended").toBool());
-    // New document in sleeping behind view left awake: suspending stops shared window all views
-    // draw into.
     behind->setProperty("loading", true);
     behind->setProperty("loading", false);
     QCOMPARE(calls(behind, "suspendView"), 1);
@@ -8260,7 +7906,6 @@ void tst_qmlload::pagesSleepOutOfSight()
     setState(Qt::ApplicationActive);
 }
 
-// Grid cell = picture only; active tab marked by surrounding frame only.
 void tst_qmlload::gridCellsArePicturesAlone()
 {
     m_core->tabs()->newTab(QStringLiteral("https://two.example/"));
@@ -8269,8 +7914,6 @@ void tst_qmlload::gridCellsArePicturesAlone()
     QCOMPARE(previews.count(), 2);
     QObject *cell = previews.at(1);
 
-    // Rounded box: clipping always rectangular, so shader cuts corners at shot's radius, no
-    // mask texture per cell.
     QObject *shot = findObjects(cell, QStringLiteral("tabPreviewShot")).first();
     QVERIFY(shot->property("radius").toReal() > 0);
     QVERIFY(evaluate(shot, QStringLiteral("layer.enabled")).toBool());
@@ -8318,7 +7961,6 @@ void tst_qmlload::gridCellsArePicturesAlone()
     QVERIFY(cell->property("highlighted").toBool());
 }
 
-// Grid head/foot tint opaque like nav bar: no cell shows through.
 void tst_qmlload::gridRowsAreOpaque()
 {
     QObject *headRow = find(QStringLiteral("gridHeadRow"));
@@ -8342,13 +7984,10 @@ void tst_qmlload::mediaControls()
     const int second = tabs->newTab(QStringLiteral("https://two.example/"));
     QObject *front = currentWebView();
     QVERIFY(front != behind);
-    // Real window: bar row laid out on draw, grid controls tapped by finger.
     auto *root = qobject_cast<QQuickItem *>(m_window.data());
     FingerWindow fingers(root);
     QQuickWindow &window = *fingers.window();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    // Tab switch queries pages queryDelay later. Let it land, else on slow runner it lands
-    // between engine's play and check below; on fast one, counted as play's query.
     QTRY_VERIFY(!switchAsked.isEmpty());
     front->setProperty("scripts", QStringList());
     behind->setProperty("scripts", QStringList());
@@ -8391,7 +8030,6 @@ void tst_qmlload::mediaControls()
     QVERIFY(!mute->property("visible").toBool());
     QVERIFY(quickActions->property("enabled").toBool());
     QVERIFY(!mediaActions->property("enabled").toBool());
-    // Anchors snap centred item to whole pixel: tolerance 0.5.
     const auto centred = [bar, centreX](QObject *object) {
         return qAbs(centreX(object) - bar->width() / 2) <= 0.5;
     };
@@ -8441,7 +8079,6 @@ void tst_qmlload::mediaControls()
     QVERIFY(front->property("lastScript").toString().contains(QLatin1String("muted = false,")));
     QCOMPARE(tabs->mediaState(second), TabModel::MediaPlaying);
 
-    // Paused while view still front, before page told hidden.
     QVERIFY(front->property("active").toBool());
     front->setProperty("scriptResult", QStringLiteral("paused"));
     tabs->activateTabById(first);
@@ -8454,7 +8091,6 @@ void tst_qmlload::mediaControls()
     QCOMPARE(asked(front).last(), QStringLiteral("play"));
     QCOMPARE(tabs->mediaState(second), TabModel::MediaPlaying);
 
-    // Behind page claiming playing is engine-held, shown paused.
     behind->setProperty("scriptResult", QStringLiteral("playing"));
     engineSays("play");
     QTRY_COMPARE(asked(behind).last(), QStringLiteral("pause"));
@@ -8548,8 +8184,6 @@ void tst_qmlload::muteOnTheGrid()
 }
 
 namespace {
-
-// Frame script payload to view: page message + origin + Gecko-held permission.
 void relay(QObject *view, const QVariantMap &message,
            const QString &origin = QLatin1String(ChatSite),
            const QString &permission = QStringLiteral("default"))
@@ -8579,7 +8213,6 @@ QVariantMap message(const QString &type, int id, const QString &title = QString(
     return message;
 }
 
-// Replies run in view, as "type:id" or "permission:id:state".
 QStringList repliesIn(QObject *view)
 {
     static const QRegularExpression reply(
@@ -8607,10 +8240,8 @@ QStringList repliesIn(QObject *view)
     return list;
 }
 
-} // namespace
+}
 
-// Page notifications: frame script + Notification shim per view; shown -> platform
-// notification; tap, swipe, page gone.
 void tst_qmlload::webNotifications()
 {
     WebNotifications *notifications = m_core->webNotifications();
@@ -8621,8 +8252,6 @@ void tst_qmlload::webNotifications()
         view->property("messageListeners").toStringList().contains(notifications->messageName()));
     QCOMPARE(view->property("frameScripts").toStringList().count(notifications->relayScriptUrl()),
              1);
-    // Notification shim installed on document arrival and again after load (engine runs no script
-    // before view made). In-page address change keeps document: no reinstall.
     const auto installs = [view, notifications]() {
         return view->property("scripts").toStringList().count(notifications->pageScript());
     };
@@ -8726,8 +8355,6 @@ void tst_qmlload::webNotifications()
     QVERIFY(notifications->keys().isEmpty());
 }
 
-// Asking server for last run's leftovers is blocking D-Bus round trip: after launch, not in it.
-// This run's own, shown before then, kept.
 void tst_qmlload::leftoverNotificationsSweptAfterLaunch()
 {
     auto *center =
@@ -8742,7 +8369,6 @@ void tst_qmlload::leftoverNotificationsSweptAfterLaunch()
     QObject *own = findAll(QStringLiteral("webNotification")).first();
     const int ownId = own->property("replacesId").toInt();
     QVERIFY(ownId != 0);
-    // Timer's file imports Nemo.Notifications; center's outer scope doesn't.
     evaluate(sweep,
              QStringLiteral("NotificationServer.left = ["
                             " center.probeComponent.createObject(center, { replacesId: 41 }),"
@@ -8758,8 +8384,6 @@ void tst_qmlload::leftoverNotificationsSweptAfterLaunch()
     QCOMPARE(findAll(QStringLiteral("webNotification")), QList<QObject *>{own});
 }
 
-// Permission prompt Firefox-style (allow, always block, not now); only for on-screen page;
-// platform's own refusal retracted.
 void tst_qmlload::notificationPermissions()
 {
     NotificationPermissions *permissions = m_core->notificationPermissions();
@@ -8877,8 +8501,6 @@ void tst_qmlload::notificationPermissions()
                               Q_ARG(QVariant, Qt::ApplicationActive));
 }
 
-// Settings > Notifications: may-ask switch; engine-kept sites, allowed/blocked under own
-// headings, each changeable/forgettable.
 void tst_qmlload::notificationSettingsPage()
 {
     NotificationPermissions *permissions = m_core->notificationPermissions();
@@ -8964,8 +8586,6 @@ void tst_qmlload::notificationSettingsPage()
 }
 
 namespace {
-
-// Engine permission list as qtmozembed delivers it.
 QString permissionList(const QList<QStringList> &entries)
 {
     QStringList items;
@@ -8977,11 +8597,8 @@ QString permissionList(const QList<QStringList> &entries)
         .arg(items.join(QLatin1Char(',')));
 }
 
-} // namespace
+}
 
-// Site permissions: row per kind with default + exception count; tap changes default or opens
-// exceptions. Cookies row only while tracking protection off or site has cookie exception;
-// TP-off sites under own heading. Choices saved live and sent to engine.
 void tst_qmlload::sitePermissionsPage()
 {
     SitePermissionSettings *defaults = m_core->sitePermissionSettings();
@@ -9002,7 +8619,6 @@ void tst_qmlload::sitePermissionsPage()
         }
         return QVariant();
     };
-    // Notifications row counts its sites: page asks for them (Settings no longer does).
     QSignalSpy notificationsAsked(m_core->notificationPermissions(),
                                   &NotificationPermissions::engineRequest);
     evaluate(scope,
@@ -9059,7 +8675,6 @@ void tst_qmlload::sitePermissionsPage()
           "cameraPermissionRow", "microphonePermissionRow"}) {
         QCOMPARE(description(name), QStringLiteral("No exceptions"));
     }
-    // Tracking on: cookies row stays, dimmed, says who decides.
     QVERIFY(shownIn(page, "cookiesPermissionRow"));
     QVERIFY(!row("cookiesPermissionRow")->property("enabled").toBool());
     QCOMPARE(value("cookiesPermissionRow"), QStringLiteral("Set by tracking protection"));
@@ -9140,7 +8755,6 @@ void tst_qmlload::sitePermissionsPage()
     QVERIFY(!defaults->cameraBlocked());
     QCOMPARE(given("permissions.default.camera"), QVariant(0));
 
-    // JavaScript: one engine switch for all sites, so no exceptions entry.
     PrivacySettings *privacy = m_core->privacySettings();
     QObject *javascript = row("javascriptPermissionRow");
     QCOMPARE(textOf(javascript, "sitePermissionName"), QStringLiteral("JavaScript"));
@@ -9174,8 +8788,6 @@ void tst_qmlload::sitePermissionsPage()
     QCOMPARE(given("javascript.enabled"), QVariant(true));
 }
 
-// Cookies on Site permissions belong to TP while on: row always shown, live when TP off or site
-// has cookie exception; choice = engine cookie behaviour while TP off. Choice-less rows navigate.
 void tst_qmlload::sitePermissionsCookiesAndWaysOn()
 {
     SitePermissionSettings *defaults = m_core->sitePermissionSettings();
@@ -9242,7 +8854,6 @@ void tst_qmlload::sitePermissionsCookiesAndWaysOn()
         findObjects(row("cookiesPermissionRow"), QStringLiteral("sitePermissionChoice")).isEmpty());
     evaluate(scope, permissionList({{QStringLiteral("cookie"), QStringLiteral("https://c.example"),
                                      QStringLiteral("1")}}));
-    // Exception exists: row live again so its exceptions stay reachable.
     QVERIFY(row("cookiesPermissionRow")->property("enabled").toBool());
     QCOMPARE(description("cookiesPermissionRow"), QStringLiteral("1 exception(s)"));
     click(row("cookiesPermissionRow"));
@@ -9269,8 +8880,6 @@ void tst_qmlload::sitePermissionsCookiesAndWaysOn()
     QCOMPARE(currentPage()->objectName(), QStringLiteral("sitePermissionsPage"));
 }
 
-// Per-kind exceptions: allowed/blocked headings, row menu change/remove; pulley adds by
-// address, removes all.
 void tst_qmlload::siteExceptionsPage()
 {
     SitePermissions *sites = m_core->sitePermissions();
@@ -9390,7 +8999,6 @@ void tst_qmlload::siteExceptionsPage()
     popPage();
     QCOMPARE(findAll(QStringLiteral("siteException")).count(), 3);
 
-    // Allow default (Silica combo starts at first item); invalid site not added.
     click(find(QStringLiteral("addSiteMenuItem")));
     dialog = currentPage();
     find(QStringLiteral("siteExceptionAddress"))
@@ -9445,7 +9053,6 @@ void tst_qmlload::siteExceptionsPage()
         int(SitePermissions::Allow));
 }
 
-// Askable kind: ask-each-time sites under own heading; ask is choice in rows and add dialog.
 void tst_qmlload::siteExceptionsAskEachTime()
 {
     SitePermissions *sites = m_core->sitePermissions();
@@ -9507,8 +9114,6 @@ void tst_qmlload::siteExceptionsAskEachTime()
     evaluate(scope, QStringLiteral("pageStack.pop(null, PageStackAction.Immediate)"));
 }
 
-// Sheet head opens site details (chevron after title); copy button keeps own tap; start page:
-// no site, no entry.
 void tst_qmlload::menuHeadOpensSiteDetails()
 {
     QObject *menu = find(QStringLiteral("browserMenu"));
@@ -9549,7 +9154,6 @@ void tst_qmlload::menuHeadOpensSiteDetails()
                  .toBool());
 }
 
-// Site details: secure or not, certificate issuer, engine certificate info.
 void tst_qmlload::siteDetailsConnection()
 {
     QObject *scope = find(QStringLiteral("viewArea"));
@@ -9567,7 +9171,6 @@ void tst_qmlload::siteDetailsConnection()
     m_core->tabs()->updateTitle(m_core->tabs()->activeTabId(),
                                 QStringLiteral("Qwant, the search engine"));
 
-    // Engine's issuerDisplayName = issuer common name, CA's intermediate code; CA in O (issue 44).
     const QVariantMap letsEncrypt{
         {QStringLiteral("Issuer"),
          QVariantMap{{QStringLiteral("commonName"), QStringLiteral("R11")},
@@ -9606,11 +9209,9 @@ void tst_qmlload::siteDetailsConnection()
     QCOMPARE(detail("siteCipherSuite", "label"), QStringLiteral("Cipher suite"));
     QCOMPARE(detail("siteCipherSuite", "value"), QStringLiteral("TLS_AES_128_GCM_SHA256"));
 
-    // Issuer with common name only, or engine without serverCertDetails: code is all there is.
     security()->setProperty("serverCertDetails", QVariantMap());
     QCOMPARE(textOf(page, "siteSecurityDetail"), QStringLiteral("Verified by R11"));
     QCOMPARE(detail("siteVerifiedBy", "value"), QStringLiteral("R11"));
-    // Organization only: engine's display name falls back to it, no code to add.
     security()->setProperty(
         "serverCertDetails",
         QVariantMap{{QStringLiteral("Issuer"), QVariantMap{{QStringLiteral("organizationName"),
@@ -9706,8 +9307,6 @@ void tst_qmlload::siteDetailsConnection()
     popPage();
 }
 
-// Per-site TP: switch adds/removes origin on engine allow list, reloads; off in Settings = off
-// everywhere, said so.
 void tst_qmlload::siteDetailsTrackingProtection()
 {
     SitePermissions *sites = m_core->sitePermissions();
@@ -9789,8 +9388,6 @@ void tst_qmlload::siteDetailsTrackingProtection()
     QCOMPARE(reloads(), before + 2);
 }
 
-// Site's grants, row per kind, edited in place; cookies only while TP off (global or site) or
-// site has cookie exception; clear-all button.
 void tst_qmlload::siteDetailsPermissions()
 {
     SitePermissions *sites = m_core->sitePermissions();
@@ -9964,8 +9561,6 @@ void tst_qmlload::siteDetailsPermissions()
 
 QTEST_MAIN(tst_qmlload)
 namespace {
-
-// Tutorial sketch cells (not real grid), layout order: by row, left to right.
 QList<QObject *> tutorialCells(QObject *grid)
 {
     QList<QObject *> found = findObjects(grid, QStringLiteral("tabPreview"));
@@ -9978,10 +9573,8 @@ QList<QObject *> tutorialCells(QObject *grid)
     return found;
 }
 
-} // namespace
+}
 
-// First start: tutorial over browsing page, first card: mark + name + blurb, start/skip.
-// Shown once: next start page only.
 void tst_qmlload::tutorialOnFirstStart()
 {
     QVERIFY(startWithoutTabs(false));
@@ -10036,9 +9629,6 @@ void tst_qmlload::tutorialOnFirstStart()
     QTRY_VERIFY(!find(QStringLiteral("tutorialWelcome"))->property("visible").toBool());
 }
 
-// Tutorial from Settings, straight into lessons like platform Tutorial: hint where finger goes,
-// label at opposite end, waits for own gesture (others ignored). Address bar (go + search),
-// menu; every step unique text.
 void tst_qmlload::tutorial()
 {
     openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -10148,7 +9738,6 @@ void tst_qmlload::tutorial()
                                .y();
     QVERIFY(sheetTop > 0);
     QCOMPARE(findObjects(menu, QStringLiteral("menuButtonIcon")).count(), 9);
-    // Same signs as real menu: plus on bookmark button, list on Bookmarks row.
     QStringList signs;
     for (QObject *icon : findObjects(menu, QStringLiteral("menuButtonIcon"))) {
         signs.append(icon->property("badge").toString());
@@ -10169,9 +9758,6 @@ void tst_qmlload::tutorial()
     QVERIFY(moving());
 }
 
-// Tutorial grid: bar drag up (short release springs back); grid of four fake pages, tab closed,
-// moved, moved to other group; pull down. Sketch only, no real tab touched. End card; close
-// returns to opener.
 void tst_qmlload::tutorialGrid()
 {
     QObject *settings = openMenuItem(QStringLiteral("settingsMenuButton"));
@@ -10241,7 +9827,6 @@ void tst_qmlload::tutorialGrid()
     QVERIFY(QFile::exists(evaluate(cells().first(), QStringLiteral("model.thumbnail")).toString()));
     QCOMPARE(touchHint->property("direction"), enumValue("Left"));
     QCOMPARE(touchHint->property("interactionMode"), enumValue("Swipe"));
-    // Placed at first row's final spot while deck still springing.
     auto *gridItem = qobject_cast<QQuickItem *>(grid);
     const auto inGrid = [&](QObject *item) {
         auto *quick = qobject_cast<QQuickItem *>(item);
@@ -10330,9 +9915,6 @@ void tst_qmlload::tutorialGrid()
     QCOMPARE(currentPage(), settings);
 }
 
-// Tutorial gestures by real finger from first card: bar/menu-side taps, drag up via bar's own
-// gesture, cell slide/hold/carry, carry onto group through real grid cells, pull down = sketch
-// grid overscroll.
 void tst_qmlload::tutorialUnderAFinger()
 {
     evaluate(m_window.data(), QStringLiteral("showTutorial()"));
@@ -10421,8 +10003,6 @@ void tst_qmlload::tutorialUnderAFinger()
     QCOMPARE(step(), QStringLiteral("done"));
 }
 
-// Menu, tab history and link sheets (about 230 items) made a slice per frame after launch, not
-// for first frame. First use before then makes that one at once.
 void tst_qmlload::sheetsMadeAfterLaunch()
 {
     cleanup();
@@ -10431,7 +10011,6 @@ void tst_qmlload::sheetsMadeAfterLaunch()
                           m_dir->path() + QStringLiteral("/Downloads/Salama")));
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
-    // Incubates only when told, as view does between frames.
     m_incubation.reset(new QQmlIncubationController);
     QVERIFY(loadWindow());
     QObject *page = find(QStringLiteral("browserPage"));
@@ -10442,7 +10021,6 @@ void tst_qmlload::sheetsMadeAfterLaunch()
     QVERIFY(m_incubation->incubatingObjectCount() > 0);
     QVERIFY(currentWebView() != nullptr);
     QVERIFY(currentWebView()->property("visible").toBool());
-    // Declared sheets sat beside deck; made ones too.
     QQuickItem *layer = qobject_cast<QQuickItem *>(find(QStringLiteral("tabDeck")))->parentItem();
 
     tapBar(QStringLiteral("menu"));

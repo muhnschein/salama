@@ -1,4 +1,3 @@
-// Stub: press outside never arrives by itself; tests emit pressedOutside.
 import QtQuick 2.6
 
 Item {

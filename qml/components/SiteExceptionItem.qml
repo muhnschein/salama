@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Engine keeps no icon per permission, so initial tile.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -13,7 +11,6 @@ ListItem {
     property string origin
     property string host
     property int decision
-    // Tracking protection: no blocking; only action is remove.
     property bool listOnly: false
     property SitePermissionNames siteNames: SitePermissionNames {}
 

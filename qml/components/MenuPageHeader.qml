@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Menu sheet head: page icon, title, host, copy-address button; tap opens site details.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -13,8 +11,6 @@ Item {
     property string title
     property string favicon
     property bool tlsBroken: false
-    // Icon fetched only once shown: closed menu fetched every page's icon over Qt's network
-    // stack, past Gecko's cache and privacy settings. Kept while page keeps its icon.
     property bool shown: true
     property string fetched: ""
     readonly property bool hasPage: url.length > 0
@@ -39,7 +35,6 @@ Item {
     }
     Component.onCompleted: fetch()
 
-    // Copy button on top takes own taps.
     BackgroundItem {
         objectName: "menuHeaderDetails"
         anchors {
@@ -52,7 +47,6 @@ Item {
         onClicked: header.detailsRequested()
     }
 
-    // Tile so favicon drawn for light page still has ground.
     Rectangle {
         id: tile
 

@@ -1,19 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
-#
-# Harbour package. Every Requires must be in ci/harbour/allowed_requires.conf (or library
-# from allowed_libraries.conf); see docs/HARBOUR.md. OS floor (>= 5.2.0) can't be
-# `Requires: sailfish-version` (Harbour rejects it); carried by SDK target
-# (__libc_start_main check) and package versions below.
 
-# Reproducible package (docs/VERIFYING.md). SOURCE_DATE_EPOCH set (ci/build-in-container.sh:
-# commit time): build time = it, file dates clamped to it. Unset: rpm's defaults. Host name
-# fixed either way (rpm records it).
 %define use_source_date_epoch_as_buildtime 1
 %define clamp_mtime_to_source_date_epoch 1
 %define _buildhost salama-build
 
-# Version = release version (docs/RELEASING.md); CI refuses mismatching tag. Release stays 1;
-# CI stamps 1.<run number> on non-release builds.
 Name:       harbour-salama
 Summary:    Web browser
 Version:    0.9.0
@@ -38,11 +28,8 @@ Requires:   sailfish-components-webview-qt5 >= 1.7.0
 Requires:   sailfish-components-webview-qt5-popups >= 1.7.0
 Requires:   sailfish-components-webview-qt5-pickers >= 1.7.0
 Requires:   qt5-plugin-imageformat-ico
-# JPEG: tab pictures.
 Requires:   qt5-plugin-imageformat-jpeg
-# QtGraphicalEffects: rounded tab preview corners.
 Requires:   qt5-qtgraphicaleffects
-# Nemo.Notifications: page notifications.
 Requires:   nemo-qml-plugin-notifications-qt5
 
 %description

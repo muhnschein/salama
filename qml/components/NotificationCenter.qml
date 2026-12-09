@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Web notifications: Nemo Notification per WebNotifications key, permission prompts, and
-// single entry point for engine permission answers (NotificationPermissions, SitePermissions).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.WebEngine 1.0
@@ -14,7 +11,6 @@ QtObject {
 
     property Item page
     property var shown: ({})
-    // Installed path (rpm/harbour-salama.spec).
     readonly property string appIcon:
         Qt.resolvedUrl("../../../icons/hicolor/172x172/apps/harbour-salama.png")
 
@@ -25,7 +21,6 @@ QtObject {
             objectName: "webNotification"
             appName: "Salama"
             appIcon: center.appIcon
-            // No D-Bus call named -> platform tells this process.
             remoteActions: [{ "name": "default" }]
             onClicked: WebNotifications.activate(key)
             onClosed: center.gone(key)
@@ -56,7 +51,6 @@ QtObject {
         }
     }
 
-    // Swiped away or platform-closed.
     function gone(key) {
         var notification = shown[key]
         if (notification) {
@@ -66,7 +60,6 @@ QtObject {
         }
     }
 
-    // Ask only while page on screen with nothing over it, else refuse this time.
     function ask(tabId, host) {
         if (tabId !== TabModel.activeTabId || PageActivity.background
                 || pageStack.currentPage !== page || pageStack.busy || page.tabsOpen) {
@@ -85,8 +78,6 @@ QtObject {
         }
     }
 
-    // Leftovers from unclean exit: their pages are gone. This run's own kept: shown before
-    // sweep.
     function sweep() {
         var own = {}
         for (var key in shown) {
@@ -123,7 +114,6 @@ QtObject {
         Notification {}
     }
 
-    // Asking server is blocking D-Bus round trip: after launch animation, not in it.
     property Timer leftovers: Timer {
         interval: 3000
         running: true
@@ -144,7 +134,6 @@ QtObject {
     }
 
     Component.onCompleted: {
-        // Not via Connections, so connected before first request.
         NotificationPermissions.engineRequest.connect(center.tellEngine)
         SitePermissions.engineRequest.connect(center.tellEngine)
         WebEngine.addObserver(NotificationPermissions.topic)

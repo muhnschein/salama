@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// viewport-fit=cover via script: Harbour-allowed WebView lacks web page item exposing it.
 import QtQuick 2.6
 import harbour.salama 1.0
 

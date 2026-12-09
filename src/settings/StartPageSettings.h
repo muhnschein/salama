@@ -25,7 +25,6 @@ public:
     void setBlank(bool blank);
     bool topSites() const;
     void setTopSites(bool shown);
-    // Rows of frequently visited tiles; outside [MinTopSiteRows, MaxTopSiteRows] refused.
     int topSiteRows() const;
     void setTopSiteRows(int rows);
     bool bookmarks() const;
@@ -37,4 +36,4 @@ signals:
     void changed();
 };
 
-} // namespace Salama
+}

@@ -33,11 +33,9 @@ void tst_searchwords::splitsOnWhitespace_data()
     QTest::newRow("trimmed and collapsed")
         << QStringLiteral("  news \t  helsinki ")
         << QStringList{QStringLiteral("news"), QStringLiteral("helsinki")};
-    // No-break space is whitespace (phone keyboards type it).
     QTest::newRow("no-break space")
         << QStringLiteral("jolla phone")
         << QStringList{QStringLiteral("jolla"), QStringLiteral("phone")};
-    // Address = one word: only whitespace divides.
     QTest::newRow("address") << QStringLiteral("example.org/a?b=c")
                              << QStringList{QStringLiteral("example.org/a?b=c")};
 }
@@ -62,7 +60,6 @@ void tst_searchwords::everyWordInSomeField()
     QVERIFY(SearchWords(QStringLiteral("ki ne")).matches(page));
     QVERIFY(!SearchWords(QStringLiteral("news tampere")).matches(page));
     QVERIFY(!SearchWords(QStringLiteral("weather")).matches(page));
-    // Word not phrase: no match across space between field words.
     QVERIFY(!SearchWords(QStringLiteral("inews")).matches(page));
 
     QVERIFY(SearchWords().matches(page));
@@ -71,7 +68,6 @@ void tst_searchwords::everyWordInSomeField()
     QVERIFY(!SearchWords(QStringLiteral("news")).matches({QString()}));
 }
 
-// Unicode case folding, not ASCII (SQLite LIKE would miss).
 void tst_searchwords::unicodeCase()
 {
     QVERIFY(SearchWords(QStringLiteral("äly")).matches({QStringLiteral("Älypuhelin")}));
@@ -105,7 +101,6 @@ void tst_searchwords::prefixesAWord_data()
     QTest::newRow("after a dash") << QStringLiteral("news") << QStringLiteral("Yle-news") << true;
     QTest::newRow("inside a word")
         << QStringLiteral("fish") << QStringLiteral("Sailfish OS") << false;
-    // Mid-word hit first, word-start later: later counts.
     QTest::newRow("second occurrence")
         << QStringLiteral("fish") << QStringLiteral("Sailfish fishing") << true;
     QTest::newRow("unicode") << QStringLiteral("äly") << QStringLiteral("Uusi Älypuhelin") << true;
@@ -123,7 +118,6 @@ void tst_searchwords::prefixesAWord()
     QCOMPARE(SearchWords(query).prefixesAWordOf(text), expected);
 }
 
-// Every hit bold, any case; touching/overlapping hits merge; rest escaped, page markup too.
 void tst_searchwords::marked_data()
 {
     QTest::addColumn<QString>("typed");

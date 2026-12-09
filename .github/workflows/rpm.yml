@@ -1,13 +1,3 @@
-# Device RPM: cross-compile for aarch64 in Sailfish platform SDK image, run Jolla's
-# validator. Same as postivene's rpm.yml minus Rust; releases as piirit/vuo: workflow
-# publishes what it built (docs/RELEASING.md), once a second build matched it byte for
-# byte (docs/VERIFYING.md).
-#
-# Not in ci.yml: multi-GB image, minutes of runner time. Run from Actions tab; release via
-# main dispatch with `release` or `v*` tag; `build-*` tag builds branch before this file
-# reaches default branch (workflow_dispatch only sees workflows there).
-#
-# Actions pinned to commits: tags can be repointed.
 name: rpm
 
 on:
@@ -38,7 +28,6 @@ on:
   push:
     tags: ["v*", "build-*"]
 
-# Build only reads tree; release job holds more, build never does.
 permissions:
   contents: read
 
@@ -50,20 +39,11 @@ jobs:
     env:
       ARCH: aarch64
       SFOS: ${{ inputs.sfos_version || '5.2.0.15' }}
-      # Dispatch free text: via env, never spliced into script; checked vs spec Version first.
       RELEASE: ${{ inputs.release || '' }}
       REHEARSE: ${{ inputs.rehearse && '1' || '' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      # Version = spec's. Release = `v*` tag or main dispatch with `release`; must match
-      # spec, else package and release page disagree. Dispatch limited to main: release
-      # job tags that commit. Runs first so mistake costs seconds, not SDK pull.
-      #
-      # Release and its rehearsal build spec as committed (Release: 1, what Harbour
-      # gets; `reproduce` rebuilds that). Others get
-      # 1.<run number> so each upgrades previous (rpm -U, pkcon skip known NEVRA).
-      # Digits and periods only (Harbour).
       - name: Stamp the release
         run: |
           version=$(sed -n 's/^Version:[[:space:]]*//p' rpm/harbour-salama.spec)
@@ -93,8 +73,6 @@ jobs:
           grep -E '^(Version|Release):' rpm/harbour-salama.spec
           echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
-      # Same script as local build, so the two can't drift (its comments say why). Image
-      # pinned in ci/sdk-images. Docker here; `reproduce` rebuilds with Podman.
       - name: Build the RPM
         env:
           SALAMA_ENGINE: docker
@@ -110,16 +88,13 @@ jobs:
       - name: Show what was built
         run: find RPMS -name '*.rpm' -print -exec rpm -qip {} \;
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: harbour-salama-${{ env.ARCH }}-sfos${{ env.SFOS }}-${{ env.SHORT_SHA }}
           path: RPMS/**/*.rpm
           if-no-files-found: error
           retention-days: 30
 
-      # Authority. Only built package shows generated Requires/Provides, stripped
-      # symbols, real file modes. After upload on purpose: rejected package still
-      # useful on phone.
       - name: Validate the RPM against Harbour's rules
         run: |
           rpm=$(find RPMS -name 'harbour-salama-*.rpm' ! -name '*debug*' ! -name '*.src.rpm' | head -1)
@@ -127,12 +102,6 @@ jobs:
           echo "Validating $rpm"
           ci/harbour-validate-rpm.sh "$rpm"
 
-  # Release gate: fresh clone of same commit, rebuilt the way docs/VERIFYING.md tells users
-  # (ci/verify-release.sh), on another runner, with Podman not Docker, another time zone
-  # and umask. Not byte-identical: no release. Users' check is then one CI already passed.
-  #
-  # Beside `rpm`, not after: needs that package only to compare (`compare`). Release waits
-  # for slower of two builds, not their sum.
   reproduce:
     name: Rebuild from a fresh clone
     if: startsWith(github.ref, 'refs/tags/v') || inputs.release != '' || inputs.rehearse
@@ -141,10 +110,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      # SDK image unpacks to ~7 GB; runner's spare toolchains make room. Its build user is
-      # uid 1000: no subordinate id widening (docs/VERIFYING.md).
       - name: Make room
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
@@ -162,15 +129,13 @@ jobs:
             ci/verify-release.sh --no-download --ref "$GITHUB_SHA" \
               --save reproduced/reproduced.rpm
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: reproduced
           path: reproduced/reproduced.rpm
           if-no-files-found: error
           retention-days: 30
 
-  # Release package against rebuild, verify-release.sh's own comparison: byte for byte,
-  # else what differs inside. Own job: holds no write.
   compare:
     name: Rebuild byte for byte
     needs: [rpm, reproduce]
@@ -183,14 +148,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Fetch both packages
         run: |
           gh run download "$GITHUB_RUN_ID" --dir rpms --pattern 'harbour-salama-*'
           gh run download "$GITHUB_RUN_ID" --dir rpms --name reproduced
 
-      # Identical: done in seconds. Different: unpacks both in SDK image to say what differs.
       - name: Compare
         env:
           SALAMA_ENGINE: docker
@@ -202,14 +166,6 @@ jobs:
           ci/verify-release.sh --no-download --rpm "$rpm" --ref "$GITHUB_SHA" \
             --rebuilt rpms/reproduced.rpm
 
-  # Release: built package on GitHub release v<version>, text = version's
-  # docs/CHANGELOG.md section. Own job so `contents: write` never reaches privileged
-  # third-party SDK build. Needs build, which ends with validator: rejected package gets
-  # no release; and `compare`: package nobody can rebuild gets none either.
-  #
-  # `v*` tag: tag exists, `--verify-tag` won't invent one. Dispatch: release creates tag
-  # on checked-out commit, so tag, release, RPM = one commit. Existing release is added
-  # to, so re-run finishes after transient failure. Runner's own `gh`, job token.
   release:
     name: GitHub release
     needs: [rpm, compare]
@@ -224,12 +180,11 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RELEASE: ${{ inputs.release || '' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Fetch the package this run built
         run: gh run download "$GITHUB_RUN_ID" --dir rpms --pattern 'harbour-salama-*'
 
-      # Device RPM + checksum only; debug/source RPMs are for developers.
       - name: Gather the assets
         run: |
           mkdir -p assets

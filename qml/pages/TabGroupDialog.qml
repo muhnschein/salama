@@ -7,7 +7,6 @@ import harbour.salama 1.0
 Dialog {
     id: dialog
 
-    // 0 = new group.
     property int groupId: 0
     property alias name: nameField.text
 

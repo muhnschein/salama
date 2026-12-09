@@ -14,10 +14,7 @@ class ReaderSettings : public SettingsSection
     Q_PROPERTY(int textSize READ textSize WRITE setTextSize NOTIFY textSizeChanged)
 
 public:
-    // Stored: values are file format.
-    // Unscoped: QML reads scoped enums only from Qt 5.8; target 5.6 (SCOPE.md §4). `enum class`
-    // compiles on host but leaves choice unset on phone.
-    enum Colors // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum Colors // NOSONAR(cpp:S3642)
     {
         Automatic = 0,
         Light = 1,
@@ -27,15 +24,14 @@ public:
     };
     Q_ENUM(Colors)
 
-    enum Typeface // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum Typeface // NOSONAR(cpp:S3642)
     {
         SansSerif = 0,
         Serif = 1
     };
     Q_ENUM(Typeface)
 
-    // Firefox reader.font_size steps.
-    enum TextSize // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum TextSize // NOSONAR(cpp:S3642)
     {
         TextSizeMin = 1,
         TextSizeDefault = 5,
@@ -58,4 +54,4 @@ signals:
     void textSizeChanged();
 };
 
-} // namespace Salama
+}

@@ -26,7 +26,6 @@ Page {
             title: qsTr("Tab groups")
         }
 
-        // Row under dragged one animates aside rather than jumps.
         moveDisplaced: Transition {
             NumberAnimation {
                 properties: "y"
@@ -35,7 +34,6 @@ Page {
             }
         }
 
-        // Add row under last (where reader already looks), not pulley. Icon has own ring.
         footer: ListItem {
             id: newGroupRow
 

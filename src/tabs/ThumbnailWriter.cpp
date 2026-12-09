@@ -9,9 +9,6 @@
 namespace Salama {
 
 namespace {
-
-// Start page picture is see-through (ambience shows through in grid). JPEG drops alpha: tiles
-// came out black, colours saturated. Scan on worker thread; page pictures stay JPEG.
 bool seeThrough(const QImage &image)
 {
     if (!image.hasAlphaChannel()) {
@@ -27,7 +24,6 @@ bool seeThrough(const QImage &image)
     return false;
 }
 
-// QThreadPool::start(function) needs Qt 5.15; device has 5.6.
 class WriteJob : public QRunnable
 {
 public:
@@ -39,9 +35,6 @@ public:
     {
     }
 
-    // Writer waits for pool before dying, so still alive to signal. JPEG: PNG took 8x as long
-    // to encode, on core Gecko paints with. Suffix follows format: Qt 5.6 Image picks decoder
-    // by suffix, PNG named .jpg never loaded (empty start page tile on device).
     void run() override
     {
         if (!seeThrough(m_image)) {
@@ -62,7 +55,7 @@ private:
     QString m_path;
 };
 
-} // namespace
+}
 
 ThumbnailWriter::ThumbnailWriter(QObject *parent)
     : QObject(parent)
@@ -85,4 +78,4 @@ void ThumbnailWriter::waitForDone()
     m_pool.waitForDone();
 }
 
-} // namespace Salama
+}

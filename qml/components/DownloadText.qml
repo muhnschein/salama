@@ -18,7 +18,6 @@ QtObject {
         return state(download) || arrived(download, SearchSettings.displayAddress(download.url))
     }
 
-    // status() as StyledText: site as given (search-marked, escaped by model), rest escaped.
     function markedStatus(download, markedSite) {
         var said = state(download)
         return said ? escaped(said) : arrived(download, markedSite)
@@ -28,12 +27,10 @@ QtObject {
         return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     }
 
-    // Arrived file's size and site.
     function arrived(download, site) {
         return download.size > 0 ? DownloadModel.formatSize(download.size) + " · " + site : site
     }
 
-    // Running, failed, paused or file gone; "" for arrived file.
     function state(download) {
         if (download.status === DownloadModel.Running) {
             return progress(download.size, download.progress)
@@ -54,7 +51,6 @@ QtObject {
         return ""
     }
 
-    // By extension when mime type is generic bytes.
     function fileIcon(mimeType, name) {
         var type = String(mimeType).toLowerCase()
         var ending = String(name).toLowerCase().replace(/^.*\./, "")

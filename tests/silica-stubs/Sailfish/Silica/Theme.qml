@@ -1,4 +1,3 @@
-// Stub: values only so bindings resolve; no layout imitation.
 pragma Singleton
 import QtQuick 2.6
 
@@ -43,15 +42,12 @@ QtObject {
     readonly property size coverSizeLarge: Qt.size(234, 374)
     readonly property real pixelRatio: 2.0
     readonly property real _lineWidth: 2
-    // Silica: ambience glass pattern. Stub: image from own theme provider.
     readonly property url _patternImage: "image://theme/glass-pattern"
 
     function rgba(color, opacity) {
         return Qt.rgba(color.r, color.g, color.b, opacity)
     }
 
-    // Like Silica: escaped StyledText, every match (case-insensitive string or RegExp) in given
-    // colour, so tests can read highlights.
     function highlightText(text, pattern, color) {
         text = String(text)
         var escape = function (plain) {

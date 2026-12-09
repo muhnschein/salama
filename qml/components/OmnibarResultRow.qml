@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Marked strings escaped by model; everything else plain text.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -27,7 +25,6 @@ ListItem {
         }
         return model.downloadStatus === DownloadModel.Canceled ? qsTr("Cancelled") : ""
     }
-    // Plain text for tab rows: group name is user text.
     readonly property string detail: {
         if (switches) {
             if (model.groupId === TabModel.currentGroupId) {

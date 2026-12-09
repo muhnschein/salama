@@ -9,8 +9,6 @@
 namespace Salama {
 
 namespace {
-
-// Gecko name (dom/notification/Notification.cpp, ContentPermissionPrompt.js).
 const QString PermissionType = QStringLiteral("desktop-notification");
 const QString DefaultPreference = QStringLiteral("permissions.default.desktop-notification");
 
@@ -24,13 +22,12 @@ bool byHost(const QString &one, const QString &other)
     return oneHost == otherHost ? one < other : oneHost < otherHost;
 }
 
-// Allowed, then blocked, each by host.
 bool before(const QString &one, bool oneAllowed, const QString &other, bool otherAllowed)
 {
     return oneAllowed == otherAllowed ? byHost(one, other) : oneAllowed;
 }
 
-} // namespace
+}
 
 NotificationPermissions::NotificationPermissions(QObject *parent)
     : QAbstractListModel(parent)
@@ -101,7 +98,6 @@ void NotificationPermissions::observe(const QString &topic, const QVariant &data
     }
     QVector<Site> sites;
     for (const EnginePermissions::Entry &permission : EnginePermissions::parse(data)) {
-        // Ask-each-time sites not listed.
         if (permission.type != PermissionType ||
             (permission.capability != AllowAction && permission.capability != DenyAction)) {
             continue;
@@ -236,7 +232,6 @@ int NotificationPermissions::positionOf(const QString &origin, bool allowed) con
                             m_sites.cbegin());
 }
 
-// Move row, not remove+insert: keeps row under finger.
 void NotificationPermissions::put(const QString &origin, bool allowed)
 {
     const int row = rowOf(origin);
@@ -273,4 +268,4 @@ void NotificationPermissions::send(const QString &message, const QString &origin
                        EnginePermissions::request(message, origin, PermissionType, capability));
 }
 
-} // namespace Salama
+}

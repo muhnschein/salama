@@ -1,4 +1,3 @@
-// Stub: Silica's = NumberAnimation of opacity at theme pace.
 import QtQuick 2.6
 
 NumberAnimation {

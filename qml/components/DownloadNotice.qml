@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Download start, arrival and failure said for a moment, Silica's way. Progress lives in menu's
-// Downloads row and on Downloads page.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
 
-// Item root: device Notice takes no children, so Connections sits beside it.
 Item {
     id: host
 
@@ -21,7 +17,6 @@ Item {
 
         objectName: "downloadNotice"
         duration: Notice.Short
-        // Over nav bar.
         verticalOffset: -Theme.itemSizeLarge
     }
 

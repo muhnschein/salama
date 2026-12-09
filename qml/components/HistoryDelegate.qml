@@ -14,7 +14,6 @@ ListItem {
 
     objectName: "historyDelegate"
     contentHeight: Theme.itemSizeMedium
-    // Built on hold, not with each row: ContextMenu per row stalled list's first frame.
     menu: Component {
         ContextMenu {
             MenuItem {
@@ -34,7 +33,6 @@ ListItem {
         id: marks
     }
 
-    // As bookmark's row.
     Image {
         id: favicon
 
@@ -59,7 +57,6 @@ ListItem {
             verticalCenter: parent.verticalCenter
         }
 
-        // Page text plain, unless marked (model escaped it).
         Label {
             objectName: "historyTitle"
             width: parent.width

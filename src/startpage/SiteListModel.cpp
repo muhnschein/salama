@@ -68,4 +68,4 @@ void SiteListModel::setSites(const QList<Site> &sites)
     }
 }
 
-} // namespace Salama
+}

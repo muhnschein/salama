@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Measures from cover/CoverPage.qml scaled by real cover size.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -9,7 +7,6 @@ import harbour.salama 1.0
 Item {
     id: preview
 
-    // CoverSettings.iconSource name; "" for none.
     property string glyph
     property bool onDark: true
 
@@ -41,7 +38,6 @@ Item {
             anchors.fill: parent
         }
 
-        // Home screen layout: centred, or one per half.
         Repeater {
             model: preview.actions
 

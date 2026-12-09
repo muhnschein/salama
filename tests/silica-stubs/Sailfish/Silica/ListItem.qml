@@ -1,4 +1,3 @@
-// Stub: remorseAction runs callback immediately.
 import QtQuick 2.6
 
 Item {
@@ -6,9 +5,7 @@ Item {
 
     property real contentHeight: 0
 
-    // Silica ListItem height = content; load tests sort rows by it.
     implicitHeight: contentHeight
-    // Item or Component, as Silica: Component made on first open.
     property var menu
     property Item _menuItem: null
     property bool down: false

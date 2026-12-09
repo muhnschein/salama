@@ -1,33 +1,4 @@
 #!/bin/sh
-# Rebuilds a release from its source, checks it against the published RPM.
-#
-#     ci/verify-release.sh [--podman | --docker] [--rpm <file>] [--no-download]
-#                          [--ref <ref>] [--save <file>] [--rebuilt <file>] [<version>]
-#
-#   <version>       release to check, e.g. 0.9.0; default: latest
-#   --rpm <file>    check this file too (e.g. one copied off a phone); version from its
-#                   name unless given
-#   --no-download   don't check GitHub's copy; only --rpm's
-#   --ref <ref>     build this tag, branch or commit, not v<version> (rpm.yml checks a
-#                   release before it is tagged)
-#   --save <file>   keep rebuilt RPM there; with --no-download and no --rpm, only
-#                   rebuild (rpm.yml: rebuild beside release build)
-#   --rebuilt <file>  don't rebuild: compare against this earlier rebuild
-#   --podman, --docker  engine to use; default: Docker if running, else Podman
-#
-# Needs git, curl, sha256sum, Podman or Docker. First run: ~2.3 GB pull. Builds in fresh
-# clone under SALAMA_WORKDIR, never in this tree; checks for 2 GB free there.
-#
-# Exit, worst of copies checked: 0 same file, byte for byte; 1 same files inside,
-# different packaging (releases before reproducible builds); 2 files differ; 3 couldn't
-# check.
-#
-# Environment, all optional:
-#   SALAMA_REPO     where to clone from; default GitHub
-#   SALAMA_KEEP     1: keep clone and build
-#   SALAMA_WORKDIR  where to clone and build; default ~/.cache/salama-verify (not $TMPDIR:
-#                   /tmp often RAM disk, small and shared)
-#   build-in-container.sh's SALAMA_* pass through.
 
 set -eu
 
@@ -68,7 +39,6 @@ pick_engine
 
 fail() { echo "$prog: $*" >&2; exit 3; }
 
-# Before build, not during.
 need_gb=2
 parent=${SALAMA_WORKDIR:-${XDG_CACHE_HOME:-$HOME/.cache}/salama-verify}
 mkdir -p "$parent" || fail "can't create $parent"
@@ -76,7 +46,7 @@ free_gb=$(df -Pk "$parent" | awk 'NR == 2 { print int($4 / 1048576) }')
 [ "${free_gb:-0}" -ge "$need_gb" ] ||
     fail "$parent: ${free_gb:-?} GB free, build needs $need_gb GB; set SALAMA_WORKDIR to a roomier disk"
 work=$(mktemp -d "$parent/run.XXXXXX")
-# shellcheck disable=SC2317,SC2329 # run by trap.
+# shellcheck disable=SC2317,SC2329
 cleanup() {
     if [ "${SALAMA_KEEP:-0}" = 1 ]; then
         echo "kept: $work"
@@ -87,7 +57,6 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$work/cmp"
 
-# What to check against: GitHub's copy, --rpm's, or both; none: rebuild only.
 [ "$download" = 1 ] || [ -n "$rpm" ] || [ -n "$save" ] ||
     fail "--no-download: nothing to check; give --rpm, or --save to only rebuild"
 [ -z "$rebuilt" ] || [ -f "$rebuilt" ] || fail "no such file: $rebuilt"
@@ -102,7 +71,6 @@ if [ -n "$rpm" ]; then
     fi
 fi
 if [ "$download" = 1 ]; then
-    # https only, redirects too.
     get() { curl -sSfL --proto '=https' --proto-redir '=https' "$@"; }
     if [ -z "$version" ]; then
         version=$(get "https://api.github.com/repos/$github/releases/latest" |
@@ -125,10 +93,8 @@ ref=${ref:-v$version}
 if [ -n "$rebuilt" ]; then
     echo ">> comparing against the rebuild in $rebuilt"
     cp "$rebuilt" "$work/cmp/rebuilt.rpm"
-    # Image to unpack in: this tree's pin (rpm.yml: same commit).
     src=$here
 else
-    # Fresh clone: nothing uncommitted from anywhere gets in.
     echo ">> cloning $ref"
     src="$work/harbour-salama"
     if printf '%s\n' "$ref" | grep -Eq '^[0-9a-f]{7,40}$'; then
@@ -140,19 +106,15 @@ else
             fail "can't clone $ref from $repo"
     fi
 
-    # Source's own recipe. Releases from before it had one: this tree's, same pinned image
-    # their rpm.yml used.
     if [ ! -f "$src/ci/build-in-container.sh" ]; then
         echo ">> $ref predates reproducible releases: expect same files inside," \
              "different packaging"
         for f in ci/build-in-container.sh ci/container-engine.sh ci/sdk-images; do
             cp "$here/$f" "$src/$f"
-            # Build tooling, not packaged: hide from uncommitted-changes warning.
             echo "/$f" >> "$src/.git/info/exclude"
         done
     fi
 
-    # Commit time, from clone: never caller's.
     unset SOURCE_DATE_EPOCH
     sh "$src/ci/build-in-container.sh" || fail "the build failed"
 
@@ -180,13 +142,10 @@ if [ ! -f "$work/cmp/github.rpm" ] && [ ! -f "$work/cmp/local.rpm" ]; then
     exit 0
 fi
 
-# Unpacked in SDK image (rpm2cpio, cpio there, maybe not here). As root: rootless, that's
-# us; reads our files whatever image's user.
 image=${SALAMA_SDK_IMAGE:-$(awk -v v="${SALAMA_SFOS:-5.2.0.15}" '$1 == v { print $2; exit }' "$src/ci/sdk-images")}
 chmod 755 "$work/cmp"
 chmod 644 "$work/cmp"/*.rpm
 
-# One copy against rebuild: 0 same file, 1 same files inside, 2 differ.
 check() {
     copy=$1
     [ "$(sum "$copy")" != "$ours" ] || {
@@ -195,7 +154,7 @@ check() {
     }
     echo ">> $copy: file differs; comparing what's inside"
     rc=0
-    # shellcheck disable=SC2016 # expanded by container's shell.
+    # shellcheck disable=SC2016
     ctr_run --user 0 -v "$work/cmp:/cmp:ro" "$image" sh -c '
         set -e
         for s in "$1" rebuilt; do

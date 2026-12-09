@@ -65,9 +65,6 @@ struct OmnibarRow
     }
 };
 
-// Address bar results, Firefox-ranked: learnt pages first (even unmatched), then match
-// quality (host prefix first, stands in for autofill), then frecency(); downloads last. Same
-// kind+id rebuild updates in place: no reset under finger.
 class OmnibarModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -83,7 +80,6 @@ public:
         Title,
         Url,
         Host,
-        // Rest escaped: titles may hold no markup.
         MarkedTitle,
         MarkedHost,
         Favicon,
@@ -98,7 +94,6 @@ public:
         Date
     };
 
-    // ~ what pane shows above keyboard without scrolling.
     static const int MaxRows = 8;
     static const int MaxDownloads = 2;
     static const int MaxLearnt = 3;
@@ -121,8 +116,6 @@ public:
 
     Q_INVOKABLE void learn(const QString &typed, const QString &url) const;
 
-    // Firefox CalculateFrecency: visit 50, bookmark 100, halves every 30 days. Returns epoch day
-    // score decays to 1, so same-day equal use ties.
     static qint64 frecency(int visitCount, bool bookmarked, qint64 lastUsed, qint64 now);
 
 signals:
@@ -131,11 +124,9 @@ signals:
     void resultsChanged();
 
 private:
-    // Parsed sources kept between keystrokes; part dropped when its source changes.
     struct Cache;
 
     bool active() const;
-    // Coalesced: one page load signals several changes.
     void sourceChanged();
     void rebuild();
     QList<OmnibarRow> collect() const;
@@ -156,4 +147,4 @@ private:
     std::unique_ptr<Cache> m_cache;
 };
 
-} // namespace Salama
+}

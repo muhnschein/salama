@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Only file importing Sailfish.WebView (SCOPE.md §5): missing engine breaks browsing, not app.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.WebView 1.0
@@ -11,7 +10,6 @@ import "../components"
 WebViewPage {
     id: browserPage
 
-    // null while creating or on start page.
     property Item currentView: null
     property Item currentLoader: null
     property NotificationCenter notifications: NotificationCenter { page: browserPage }
@@ -28,7 +26,6 @@ WebViewPage {
     property alias fullHeight: deck.fullHeight
     property alias pullThreshold: deck.pullThreshold
 
-    // Mid-animation view sized to slim end: per-frame resize relaid out page (keyboard stretch).
     readonly property real barHeight: navigationBar.height
     readonly property real viewHeight: fullHeight - banners.height
                                        - (navigationBar.compact || navigationBar.resizing
@@ -39,12 +36,10 @@ WebViewPage {
     readonly property real cutoutInset: cutout.inset
     readonly property real pageCutoutInset: cutout.pageInset
 
-    // Not during deck drag: mid-drag resize relaid out page.
     readonly property bool barCompact: {
         if (!currentView || navigationBar.editing || findBar.active || Settings.fixedToolbar) {
             return false
         }
-        // undefined on engine without chrome gesture -> bar unchanged.
         return currentView.chrome === false
     }
 
@@ -111,7 +106,6 @@ WebViewPage {
         }
     }
 
-    // sink(tabId, image) takes picture instead of storing it.
     function captureCurrent(sink) {
         if (currentView) {
             currentView.captureThumbnail(sink)
@@ -120,7 +114,6 @@ WebViewPage {
         }
     }
 
-    // Capture on leaving so cover is fresh. Named so load tests can call without window manager.
     function applicationStateChanged(state) {
         if (state !== Qt.ApplicationActive) {
             captureCurrent()
@@ -128,7 +121,6 @@ WebViewPage {
         PageActivity.background = state !== Qt.ApplicationActive
     }
 
-    // Notification-allowed pages stay awake.
     function suspendPages() {
         for (var i = 0; i < webViews.count; ++i) {
             var loader = webViews.itemAt(i)
@@ -138,7 +130,6 @@ WebViewPage {
         }
     }
 
-    // Named so load tests skip 10 min wait.
     function trimMemory() {
         WebEngine.notifyObservers(EngineMessages.memoryPressureTopic,
                                   EngineMessages.heapMinimizePayload)
@@ -180,7 +171,6 @@ WebViewPage {
         }
     }
 
-    // Touch taken above bar from page foot, replayed to engine; focus ends address edit.
     function touchPage(position, phase) {
         if (!currentView) {
             return
@@ -197,7 +187,6 @@ WebViewPage {
         }
     }
 
-    // Function so load tests can compare with engine value.
     function pageZoom() {
         return Settings.pageZoom(Theme.pixelRatio)
     }
@@ -216,7 +205,6 @@ WebViewPage {
         }
     }
 
-    // Playing media keeps page awake.
     Connections {
         target: WebEngine
         onRecvObserve: {
@@ -249,7 +237,6 @@ WebViewPage {
         WebEngine.addObserver(DownloadModel.topic)
         ensureTab()
         updateCurrentView()
-        // Parent as declared items get.
         browserMenu.make(deck.parent)
         tabHistory.make(deck.parent)
         linkMenu.make(deck.parent)
@@ -282,7 +269,6 @@ WebViewPage {
                    ? browserPage.currentView.pageThemeColor : Theme.highlightDimmerColor
         }
 
-        // Engine gets page between cutout and bar only, so page foot stays reachable.
         Item {
             id: viewArea
 
@@ -294,7 +280,6 @@ WebViewPage {
             y: browserPage.pageCutoutInset
             height: browserPage.viewHeight - browserPage.pageCutoutInset
 
-            // Restored tabs load on first activation; not recently read ones drop view until in front.
             Repeater {
                 id: webViews
 
@@ -319,7 +304,6 @@ WebViewPage {
 
             objectName: "navigationBar"
             width: parent.width
-            // Page height, not layer's: Silica shrinks page for keyboard, field must follow.
             y: browserPage.height - height
 
             view: browserPage.currentView
@@ -333,7 +317,6 @@ WebViewPage {
             onBackHeld: browserPage.showBackHistory()
             onReloadOrStop: browserPage.reloadOrStop()
             onShowMenu: browserMenu.get().show()
-            // Capture and prime grid while finger down: both in drag's first frame stuttered.
             onDragArmed: {
                 pressPicture.arm()
                 browserPage.captureCurrent(function (id, image) { pressPicture.take(id, image) })
@@ -372,7 +355,6 @@ WebViewPage {
             view: browserPage.currentView
         }
 
-        // After both bars so nothing of theirs draws over it.
         OmnibarView {
             id: omnibar
 
@@ -398,7 +380,6 @@ WebViewPage {
 
             anchors.fill: parent
             cutoutHeight: browserPage.cutoutInset
-            // Drawn once drag may start: first drawn frame uploads all previews, stutters drag.
             visible: deck.tabsOffset > 0 || deck.primed
             onPullStarted: deck.beginDrag()
             onPulled: deck.dragTo(browserPage.height - distance)
@@ -448,11 +429,9 @@ WebViewPage {
             id: webView
 
             objectName: "webView"
-            // Active until pages sleep: Sailfish Gecko pauses media of inactive (hidden) documents.
             active: isCurrent && !PageActivity.asleep && !browserPage.linkPreviewShown
                     && (browserPage.status === PageStatus.Active
                         || browserPage.status === PageStatus.Deactivating)
-            // Link preview holds engine's single picture.
             visible: !browserPage.linkPreviewShown
             downloadsEnabled: true
 
@@ -461,7 +440,6 @@ WebViewPage {
                 cutoutInset: browserPage.pageCutoutInset
             }
 
-            // Engine doesn't expose it; C++ validates colour.
             property string pageThemeColor: ""
 
             function fetchThemeColor() {
@@ -481,7 +459,6 @@ WebViewPage {
                 })
             }
 
-            // Only out of sight: Gecko draws all views in one window; suspendView() stops it.
             property bool suspended: false
 
             function suspend() {
@@ -509,7 +486,6 @@ WebViewPage {
                     return
                 }
                 var id = tabId
-                // Half size: GPU readback at gesture start. Encode/write off GUI thread in model.
                 grabToImage(function (result) {
                     if (sink) {
                         sink(id, result.image)
@@ -528,9 +504,6 @@ WebViewPage {
             property PageRefreshes refreshes: PageRefreshes { view: webView }
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
-            // Engine shows asked address at once, unresolved (qtmozembed's pending url): typed
-            // host gains slash, link its redirect. Only where it went is
-            // visit, else history keeps rows no title or icon ever reaches.
             property bool requesting: false
 
             function open(address) {
@@ -548,14 +521,11 @@ WebViewPage {
             }
             onTitleChanged: TabModel.updateTitle(tabId, title)
             onLoadingChanged: {
-                // Doc arriving while asleep arrives awake (redirect, reload): re-suspend. Only
-                // while asleep: suspending after return stops shared window drawing.
                 if (suspended && PageActivity.asleep) {
                     refreshes.hold()
                     suspendView()
                 }
                 if (loading) {
-                    // Else bar stays slim from previous page's scroll.
                     chrome = true
                     pageThemeColor = ""
                 } else {

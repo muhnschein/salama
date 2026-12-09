@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Opaque: see-through was one more thing to read past. Glow so edge shows over dark pages.
-// Split: head (page and its actions) lighter, lists below deeper, both from ambience.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 Rectangle {
     id: ground
 
-    // Top part in head shade; 0: one shade throughout.
     property real headHeight: 0
     readonly property color headColor: Qt.tint(Theme.highlightDimmerColor,
                                                Theme.rgba(Theme.highlightBackgroundColor, 0.18))

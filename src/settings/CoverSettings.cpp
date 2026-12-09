@@ -16,7 +16,6 @@ const char *const QuickActionBookmarkUrlKey = "quickActionBookmarkUrl";
 const char *const QuickActionBookmarkTitleKey = "quickActionBookmarkTitle";
 const char *const QuickActionIconKey = "quickActionIcon";
 
-// Star last: it's bookmarks overview glyph; as default would read as overview.
 const QStringList &quickActionIconNames()
 {
     static const QStringList names{
@@ -27,8 +26,6 @@ const QStringList &quickActionIconNames()
     return names;
 }
 
-// Glyphs platform's cover set has: theme draws them at right size and ink, as stock apps'.
-// Speaker not among them: icon-cover-mute/unmute are microphone.
 const QHash<QString, QString> &themeIcons()
 {
     static const QHash<QString, QString> icons{
@@ -38,11 +35,9 @@ const QHash<QString, QString> &themeIcons()
     return icons;
 }
 
-// Home screen caches cover pictures by URL till it restarts: redrawn icons need new URL.
-// icons/render.sh sets it: hash of art/cover icon PNGs.
 const char *const IconDrawing = "f5a6fa3e3199";
 
-} // namespace
+}
 
 CoverSettings::CoverSettings(QSettings &file, QObject *parent)
     : SettingsSection(file, parent)
@@ -81,7 +76,6 @@ void CoverSettings::setQuickActionBookmark(int id, const QString &url, const QSt
     if (id < 0) {
         return;
     }
-    // id 0 clears url+title too.
     const QString keptUrl = id == 0 ? QString() : url;
     const QString keptTitle = id == 0 ? QString() : title;
     if (id == quickActionBookmark() && keptUrl == quickActionBookmarkUrl() &&
@@ -114,7 +108,6 @@ QStringList CoverSettings::quickActionIcons() const
     return quickActionIconNames();
 }
 
-// Home screen draws cover icons unscaled: snap to rendered 32-64 px step 8. Clamp first.
 QString CoverSettings::iconPath(const QString &name, qreal iconSize, bool onDark)
 {
     const int size = qRound(qBound(qreal(32), iconSize, qreal(64)) / 8) * 8;
@@ -134,4 +127,4 @@ QString CoverSettings::iconSource(const QString &name, qreal iconSize, bool onDa
     return base + iconPath(name, iconSize, onDark) + QLatin1Char('?') + QLatin1String(IconDrawing);
 }
 
-} // namespace Salama
+}

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Bookmark action set only once picked; back-out keeps old. Controls write live.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -11,20 +10,16 @@ Page {
 
     property SettingNames names: SettingNames {}
     readonly property string glyph: glyphOf(CoverSettings.quickAction)
-    // Computed as cover does.
     readonly property bool onDark: {
         var ink = Theme.primaryColor
         return 0.299 * ink.r + 0.587 * ink.g + 0.114 * ink.b > 0.5
     }
-    // By id, else by address (menu Bookmark re-adds under new id; harbour-salama.qml
-    // repoints setting). 0 if neither. Revision read -> re-query on change.
     readonly property int bookmarkId: (BookmarkModel.revision,
                                        BookmarkModel.hasBookmark(CoverSettings.quickActionBookmark)
                                        ? CoverSettings.quickActionBookmark
                                        : BookmarkModel.idForUrl(CoverSettings.quickActionBookmarkUrl))
     readonly property string bookmarkTitle: (BookmarkModel.revision,
                                              BookmarkModel.titleOf(bookmarkId))
-    // Names picked bookmark even when action isn't bookmark now.
     readonly property bool bookmarkPicked: CoverSettings.quickActionBookmark > 0
                                            || CoverSettings.quickActionBookmarkUrl.length > 0
 
@@ -52,7 +47,6 @@ Page {
         })
     }
 
-    // Rows in order; split round bookmark's icon picker.
     readonly property var actions: [
         { "action": CoverSettings.QuickActionNone, "key": "none" },
         { "action": CoverSettings.QuickActionSearch, "key": "search" },
@@ -110,7 +104,6 @@ Page {
                     highlighted: actionRow.lit
                 }
 
-                // Dot keeps place for no-action row.
                 Rectangle {
                     anchors.centerIn: parent
                     visible: actionRow.rowGlyph.length === 0
@@ -166,7 +159,6 @@ Page {
                 title: qsTr("Cover")
             }
 
-            // 2/3 real cover width: rows start on screen, glyph still legible.
             QuickActionPreview {
                 objectName: "coverPreview"
                 x: (parent.width - width) / 2
@@ -201,8 +193,6 @@ Page {
                 delegate: actionRowComponent
             }
 
-            // Right under its row, no heading (as piirit): first icon under row's glyph. Same
-            // files cover uses, so pick = what's seen.
             Column {
                 objectName: "quickActionIconPicker"
                 x: Theme.horizontalPageMargin + (Theme.iconSizeMedium - Theme.itemSizeSmall) / 2

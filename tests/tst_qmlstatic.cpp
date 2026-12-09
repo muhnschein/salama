@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Static checks host Qt would pass silently:
-//  * Sailfish.WebView imported only where SCOPE.md §5 allows.
-//  * Every `model.<role>` in delegate exists on its model.
-//  * Every `<Singleton>.<member>` resolves to property, method or signal.
 #include "Core.h"
 #include "downloads/DownloadSearch.h"
 #include "tabs/ClosedTabModel.h"
@@ -83,7 +78,6 @@ QSet<QString> metaMembers(const QMetaObject *meta)
     for (int i = 0; i < meta->methodCount(); ++i) {
         members.insert(QString::fromLatin1(meta->method(i).name()));
     }
-    // Enumerators too: QML reads `CoverSettings.QuickActionSearch` like property.
     for (int i = 0; i < meta->enumeratorCount(); ++i) {
         const QMetaEnum metaEnum = meta->enumerator(i);
         members.insert(QString::fromLatin1(metaEnum.name()));
@@ -103,7 +97,7 @@ QSet<QString> roleSet(const QAbstractItemModel &model)
     return roles;
 }
 
-} // namespace
+}
 
 class tst_qmlstatic : public QObject
 {
@@ -130,8 +124,6 @@ void tst_qmlstatic::webViewImportOnlyInBrowserPage()
                                      QRegularExpression::MultilineOption);
     const QRegularExpression webEngine(QStringLiteral("^\\s*import\\s+Sailfish\\.WebEngine\\b"),
                                        QRegularExpression::MultilineOption);
-    // Engine users: BrowserPage drives it; clearer (History, Privacy and security) clears its data;
-    // notifications (site permissions) and preferences (settings) keep state in it.
     const QStringList engineAllowed{QStringLiteral("pages/BrowserPage.qml"),
                                     QStringLiteral("components/BrowsingDataClearer.qml"),
                                     QStringLiteral("components/NotificationCenter.qml"),
@@ -174,8 +166,6 @@ void tst_qmlstatic::delegateRolesExist()
     NotificationPermissions notificationSites;
     SitePermissions sitePermissions;
 
-    // Model behind `model.` refs per file. Grid rows from GroupTabs (tab model roles); grid
-    // view also lists search results.
     const QHash<QString, QSet<QString>> expected{
         {QStringLiteral("pages/BrowserPage.qml"), roleSet(tabs)},
         {QStringLiteral("components/TabViewLoader.qml"), roleSet(tabs)},
@@ -191,7 +181,6 @@ void tst_qmlstatic::delegateRolesExist()
         {QStringLiteral("components/HistoryDelegate.qml"), roleSet(history)},
         {QStringLiteral("pages/BookmarksPage.qml"), roleSet(bookmarks)},
         {QStringLiteral("components/BookmarkDelegate.qml"), roleSet(bookmarks)},
-        // Page lists DownloadSearch over DownloadModel.
         {QStringLiteral("pages/DownloadsPage.qml"), roleSet(downloadSearch)},
         {QStringLiteral("components/DownloadDelegate.qml"), roleSet(downloadSearch)},
         {QStringLiteral("components/OmnibarView.qml"), roleSet(omnibar)},

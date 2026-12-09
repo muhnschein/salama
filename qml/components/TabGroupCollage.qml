@@ -6,10 +6,8 @@ import Sailfish.Silica 1.0
 Item {
     id: collage
 
-    // Most recent first, max 4, "" for tab without preview.
     property var previews: []
     property bool current: false
-    // Also current frame width.
     readonly property real gap: Theme.paddingSmall / 2
     readonly property int tabCount: previews ? previews.length : 0
 
@@ -40,7 +38,6 @@ Item {
             spacing: collage.gap
 
             Repeater {
-                // TabGroupModel::PreviewLimit.
                 model: 4
 
                 Rectangle {
@@ -54,7 +51,6 @@ Item {
                                                  Theme.highlightBackgroundOpacity)
                                     : Theme.rgba(Theme.primaryColor, Theme.opacityFaint / 2)
 
-                    // Top-cropped; decoded at drawn size (preview is half screen).
                     Image {
                         objectName: "tabGroupCollageImage"
                         anchors.fill: parent
@@ -70,7 +66,6 @@ Item {
         }
     }
 
-    // No dashed borders in Qt Quick and Canvas dashes post-date Qt 5.6, so rows of bars.
     Item {
         id: outline
 

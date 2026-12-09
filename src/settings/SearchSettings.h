@@ -10,7 +10,6 @@ namespace Salama {
 
 class SearchEngines;
 
-// Owns address-bar heuristics: typed text meaning depends on engine.
 class SearchSettings : public SettingsSection
 {
     Q_OBJECT
@@ -25,7 +24,6 @@ class SearchSettings : public SettingsSection
                    omnibarDownloadsChanged)
 
 public:
-    // `engines` must outlive this.
     SearchSettings(QSettings &file, SearchEngines &engines, QObject *parent = nullptr);
 
     QString engine() const;
@@ -45,12 +43,10 @@ public:
 
     Q_INVOKABLE QString searchUrl(const QString &query) const;
     Q_INVOKABLE QString urlForInput(const QString &input) const;
-    // True iff urlForInput() wouldn't search. Empty -> false.
     Q_INVOKABLE bool isAddress(const QString &input) const;
     Q_INVOKABLE static QString displayAddress(const QString &url);
 
 signals:
-    // Also when selected engine's index moves.
     void engineChanged();
     void omnibarTabsChanged();
     void omnibarBookmarksChanged();
@@ -60,12 +56,10 @@ signals:
 private:
     static QString addressFor(const QString &text);
 
-    // No emit: engineChanged() follows list change.
     void chooseAdded(const QString &key);
-    // Resets choice if its engine removed.
     void enginesWereChanged();
 
     SearchEngines &m_engines;
 };
 
-} // namespace Salama
+}

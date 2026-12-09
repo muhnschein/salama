@@ -10,7 +10,6 @@ namespace Salama {
 
 SearchWords::SearchWords(const QString &text)
 {
-    // simplified() collapses Unicode whitespace too: split yields no empties.
     const QString simple = text.simplified();
     if (!simple.isEmpty()) {
         m_words = simple.split(QLatin1Char(' '));
@@ -84,4 +83,4 @@ QString SearchWords::marked(const QString &text) const
     return styled + text.mid(written).toHtmlEscaped();
 }
 
-} // namespace Salama
+}

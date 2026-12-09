@@ -17,13 +17,14 @@ and `ci/qml-lint.sh` catch what 5.15 accepts and 5.6 rejects.
 | Target | What | Fails on |
 |---|---|---|
 | `fmt` | clang-format, `.clang-format` | drift (`make fmt-apply` fixes) |
+| `comment-lint` | `ci/no_comments.py`, own tests first | any code comment but SPDX/copyright header, shebang, `//:`, bare `NOSONAR(rule)`, `shellcheck` directive (`--fix` strips) |
 | `qml-lint` | `ci/qml-lint.sh` | qmllint, console calls, pixel counts, Qt 5.6 syntax, untranslated strings, >400 lines |
 | `packaging-lint` | `ci/packaging-lint.sh` | spec, desktop entry, shellcheck, translations warn or stale, dead docs refs |
 | `harbour-check` | `ci/harbour-check.sh` | unwaived Harbour rule |
 | `harbour-selftest` | `ci/harbour-check-selftest.sh` | checker misses broken rule |
 | `build` | CMake, `-Wall -Wextra -Wpedantic -Werror` | warnings |
 | `test` | ctest, one process per test (`tst_qmlload`: per test function), `TEST_JOBS` (default cores) at once, no retries | any failure |
-| `coverage` | gcovr over `src/` (minus `main.cpp`) | line coverage < 80% |
+| `coverage` | gcovr over `src/` (minus `main.cpp`); `ci/*.py` coverage for Sonar | line coverage < 80% |
 | `sonar-selftest` | `ci/sonar-report-selftest.sh` vs stub server | report script drops field |
 | `ci-selftest` | `ci/apt-install-selftest.sh`, `ci/changes-selftest.sh`, `ci/core-backtraces-selftest.sh` | apt keeps wrong list or misses slow mirror; docs-only rule skips code; crash leaves no stack |
 | `tidy` | clang-tidy, `.clang-tidy`, one process per file, `TIDY_JOBS` (default cores) at once | any finding |

@@ -22,9 +22,6 @@ const QString AskMessage = QStringLiteral("salama:tabhistory");
 const QString ResultMessage = QStringLiteral("salama:tabhistory-result");
 const QString GoMessage = QStringLiteral("salama:tabhistory-go");
 
-// Child-side nsISHistory exists while session history stays in content process (embedlite runs
-// without Fission, so no sessionHistoryInParent). Moved to parent -> legacySHistory throws ->
-// empty answer -> hold acts as tap. Go checks entry still same: list may be stale.
 const char *const ScriptTemplate = R"((function () {
     "use strict";
     var ask = "%1", result = "%2", go = "%3", limit = %4;
@@ -57,7 +54,7 @@ const char *const ScriptTemplate = R"((function () {
 })();
 )";
 
-} // namespace
+}
 
 TabHistory::TabHistory(const Storage &storage, QObject *parent)
     : QObject(parent)
@@ -91,7 +88,6 @@ QString TabHistory::goMessage() const
     return GoMessage;
 }
 
-// Index whole, strictly falling, in int range: anything else not what script sends.
 QVariantList TabHistory::entries(const QVariant &data) const
 {
     QVariantList entries;
@@ -124,8 +120,6 @@ QVariantList TabHistory::entries(const QVariant &data) const
     return entries;
 }
 
-// Page's own icon, else site's latest: page reached by script (pushState) never loads, so never
-// gets icon of its own.
 QString TabHistory::faviconOf(const QString &url) const
 {
     QString site = QUrl(url, QUrl::TolerantMode)
@@ -148,4 +142,4 @@ QString TabHistory::faviconOf(const QString &url) const
     return query.next() ? query.value(0).toString() : QString();
 }
 
-} // namespace Salama
+}

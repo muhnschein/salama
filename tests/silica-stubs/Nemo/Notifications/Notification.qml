@@ -1,5 +1,3 @@
-// Stub of Nemo.Notifications Notification: records publish/close; tests raise platform side
-// (tap, swipe) via signals. Names follow nemo-qml-plugin-notifications src/notification.h.
 import QtQuick 2.6
 
 QtObject {
@@ -31,7 +29,6 @@ QtObject {
         isClosed = true
     }
 
-    // Platform's shown notifications for app: none on host unless test leaves some.
     function notifications() {
         return NotificationServer.left
     }

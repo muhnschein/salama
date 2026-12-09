@@ -1,25 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Two screens tall: browsing above, tab grid below. Layers are slots BrowserPage.qml fills
-// (only file importing engine).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 Item {
     id: deck
 
-    // Silica shrinks it while keyboard up.
     property real pageHeight: 0
 
-    // tabsOpen = settled target; tabsOffset = drawn position, springs there.
     property bool tabsOpen: false
     property bool dragging: false
     property real dragOffset: 0
     property real tabsOffset: dragging ? dragOffset : (tabsOpen ? fullHeight : 0)
     property bool primed: false
 
-    // Max height seen: resizing engine view mid-animation stretches content; keyboard covers.
     property real fullHeight: 0
 
     readonly property real pullThreshold: Theme.itemSizeLarge
@@ -39,8 +33,6 @@ Item {
     onPageHeightChanged: measure()
     Component.onCompleted: measure()
 
-    // Toggled in functions, not binding: two bindings aren't ordered, and spring must be
-    // on before tabsOffset rebinds.
     Behavior on tabsOffset {
         id: deckSpring
 
@@ -50,8 +42,6 @@ Item {
         }
     }
 
-    // Disabling Behavior doesn't stop running animation, but next written value does.
-    // Can't stop by hand: Behavior owns it, Qt warns and ignores.
     function beginDrag() {
         deckSpring.enabled = false
         dragOffset = tabsOffset

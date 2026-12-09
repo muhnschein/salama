@@ -7,7 +7,6 @@ Item {
     id: menu
 
     property bool open: false
-    // Site's own title: not translated.
     readonly property string pageTitle: "Sailfish OS"
     readonly property real sheetHeight: sheet.height
 

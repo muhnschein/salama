@@ -22,13 +22,12 @@ int id(const QVariant &value)
         return 0;
     }
     const double number = value.toDouble();
-    // NaN fails last check: equals nothing, itself included.
     if (number < 1 || number > std::numeric_limits<int>::max() || std::floor(number) != number) {
         return 0;
     }
     return static_cast<int>(number);
 }
 
-} // namespace EngineData
+}
 
-} // namespace Salama
+}

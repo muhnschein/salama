@@ -7,8 +7,6 @@
 #include <QVariant>
 
 namespace Salama {
-
-// One per process; models borrow connection. Bump SchemaVersion on schema change.
 class Storage
 {
 public:
@@ -25,13 +23,11 @@ public:
     QString databasePath() const;
     int userVersion() const;
 
-    // Sailjail allows writes only below these; see docs/HARBOUR.md.
     static QString defaultDataDirectory();
     static QString defaultConfigFilePath();
     static QString defaultCacheDirectory();
     static QString defaultDownloadDirectory();
 
-    // For TEXT NOT NULL: null QString binds SQL NULL.
     static QVariant text(const QString &value);
 
 private:
@@ -43,4 +39,4 @@ private:
     QString m_databasePath;
 };
 
-} // namespace Salama
+}

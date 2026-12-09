@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Same carryOver()/dropTab()/endCarry() API as TabGroupStrip, for TabPreview.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -9,7 +7,6 @@ Item {
     id: strip
 
     property int tabCount: 0
-    // 1 while carried tab over other group, else -1.
     property int dropIndex: -1
 
     signal tabDropped(int tabId)
@@ -43,7 +40,6 @@ Item {
         dropIndex = -1
     }
 
-    // Deferred past release: cell's handler must keep its context.
     Timer {
         id: dropMove
 

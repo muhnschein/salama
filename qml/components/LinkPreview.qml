@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// View from browsing page: only it imports Sailfish.WebView (SCOPE.md §5). Engine renders
-// all views into one picture, so sheet swaps in still of pressed page first.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -10,7 +7,6 @@ import harbour.salama 1.0
 Column {
     id: preview
 
-    // Page link and front page not playing: hiding it would pause media.
     property bool offered: false
     property bool shown: false
     property Component pageView
@@ -88,7 +84,6 @@ Column {
                 sourceComponent: preview.pageView
             }
 
-            // View only: swallow all touches.
             MouseArea {
                 objectName: "linkPreviewTap"
                 anchors.fill: parent

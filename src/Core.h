@@ -26,8 +26,6 @@
 #include <QString>
 
 namespace Salama {
-
-// Owns all models + wiring. One per process; tests build one per case on temp dir.
 class Core : public QObject
 {
     Q_OBJECT
@@ -63,7 +61,6 @@ public:
     WebNotifications *webNotifications();
     ShareReceiver *shareReceiver();
 
-    // Called on quit and on start too: browser may be killed before quit.
     void clearOnClose();
 
 private:
@@ -75,7 +72,6 @@ private:
     BookmarkModel m_bookmarks;
     DownloadModel m_downloads;
     SettingsSections m_settings;
-    // Declared after everything it searches: init order.
     OmnibarModel m_omnibar;
     EngineMessages m_engineMessages;
     PageActivity m_pageActivity;
@@ -85,9 +81,8 @@ private:
     StartPage m_startPage;
     NotificationPermissions m_notificationPermissions;
     SitePermissions m_sitePermissions;
-    // After permissions: reads them at init.
     WebNotifications m_webNotifications;
     ShareReceiver m_shareReceiver;
 };
 
-} // namespace Salama
+}

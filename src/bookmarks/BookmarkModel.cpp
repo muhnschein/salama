@@ -49,7 +49,7 @@ int indexOfUrl(const QList<BookmarkModel::Bookmark> &bookmarks, const QString &u
     return -1;
 }
 
-} // namespace
+}
 
 BookmarkModel::BookmarkModel(const Storage &storage, QObject *parent)
     : QAbstractListModel(parent)
@@ -345,4 +345,4 @@ void BookmarkModel::bump()
     emit revisionChanged();
 }
 
-} // namespace Salama
+}

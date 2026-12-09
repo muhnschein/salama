@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Sent at browsing page creation (engine queues until up) and on each setting or ambience
-// change. Only browsing page creates it: it imports Sailfish.WebEngine.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.WebEngine 1.0
@@ -12,7 +9,6 @@ QtObject {
     id: preferences
 
     readonly property bool darkAmbience: Reader.isDarkAmbience(Theme.primaryColor)
-    // Last colours sent, so ambience settling at startup doesn't send twice.
     property var givenColors: null
 
     function give(list) {
@@ -21,7 +17,6 @@ QtObject {
         }
     }
 
-    // Cookies follow tracking protection while on, user choice while off: either change resends.
     function applyTrackingProtection() {
         give(EngineMessages.trackingProtectionPreferences(PrivacySettings.trackingProtection,
                                                           SitePermissionSettings.cookies))

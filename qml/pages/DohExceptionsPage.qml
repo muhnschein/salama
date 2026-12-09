@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-// Domain covers subdomains.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -56,7 +55,6 @@ Page {
         delegate: ListItem {
             id: site
 
-            // Held outside row, which removal destroys.
             property string domain: modelData
 
             objectName: "dohException"

@@ -8,7 +8,6 @@ Rectangle {
 
     property bool showLogo: false
     property bool showCheck: false
-    // Each {icon, text}.
     property var topics: []
     property string heading
     property string subheading
@@ -22,7 +21,6 @@ Rectangle {
         FadeAnimation {}
     }
 
-    // Blocks sketch drags below.
     MouseArea {
         anchors.fill: parent
     }
@@ -36,7 +34,6 @@ Rectangle {
         width: parent.width - 2 * Theme.horizontalPageMargin
         spacing: Theme.paddingLarge
 
-        // art/logo.png rendered from icons/harbour-salama.svg by icons/render.sh.
         Image {
             objectName: "tutorialLogo"
             x: (parent.width - width) / 2
@@ -50,7 +47,6 @@ Rectangle {
             source: card.showLogo ? Qt.resolvedUrl("../../art/logo.png") : ""
         }
 
-        // Drawn, not theme icon, so same on every ambience.
         Canvas {
             id: check
 

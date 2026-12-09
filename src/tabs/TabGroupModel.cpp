@@ -122,7 +122,6 @@ void TabGroupModel::removed(int row)
 
 void TabGroupModel::moved(int from, int to)
 {
-    // beginMoveRows wants dest + 1 when moving down.
     if (beginMoveRows(QModelIndex(), from, from, QModelIndex(), to > from ? to + 1 : to)) {
         endMoveRows();
     }
@@ -146,4 +145,4 @@ void TabGroupModel::changedAll(Role role)
     emit dataChanged(index(0, 0), index(last, 0), QVector<int>{roleId(role)});
 }
 
-} // namespace Salama
+}

@@ -93,7 +93,6 @@ void GroupTabModel::moveTabRow(int from, int to)
     if (from == to || from < 0 || from > last || to < 0 || to > last) {
         return;
     }
-    // beginMoveRows wants dest + 1 when moving down.
     const int destination = to > from ? to + 1 : to;
     if (!beginMoveRows(QModelIndex(), from, from, QModelIndex(), destination)) {
         return;
@@ -112,4 +111,4 @@ void GroupTabModel::changed(int tabId, int role)
     emit dataChanged(modelIndex, modelIndex, QVector<int>{role});
 }
 
-} // namespace Salama
+}

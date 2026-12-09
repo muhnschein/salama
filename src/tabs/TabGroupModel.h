@@ -24,7 +24,6 @@ public:
         TabCount,
         Current,
         Default,
-        // Newest first, max PreviewLimit. No preview = ""
         Previews
     };
 
@@ -46,7 +45,6 @@ public:
     Q_INVOKABLE bool moveGroup(int from, int to);
     Q_INVOKABLE bool moveTab(int tabId, int groupId);
 
-    // Kept by TabModel.
     void inserted(int row);
     void removed(int row);
     void moved(int from, int to);
@@ -60,4 +58,4 @@ private:
     TabModel *m_tabs;
 };
 
-} // namespace Salama
+}

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Own pull: DockedPanel drag ignores pulls begun on icons, so icons sit in SilicaFlickable
-// whose overscroll drives sheet.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.Share 1.0
@@ -14,7 +11,6 @@ DockedPanel {
     property Item view: null
     readonly property bool hasPage: TabModel.activeUrl.length > 0
     readonly property QtObject reader: view !== null && view.reader ? view.reader : null
-    // Never for reader view: no connection behind it.
     readonly property bool tlsBroken: {
         if (view === null || TabModel.activeUrl.indexOf("https://") !== 0
                 || (reader !== null && reader.active)) {
@@ -23,7 +19,6 @@ DockedPanel {
         var security = view.security
         return !!security && !!security.validState && !security.allGood
     }
-    // Overscroll is half finger travel (rubber band); x2 so sheet follows finger.
     readonly property real pull: 2 * sheet.overscroll
     readonly property real closeDistance: Math.min(height / 3, Theme.itemSizeLarge)
 
@@ -33,7 +28,6 @@ DockedPanel {
     width: parent.width
     height: content.height
     dock: Dock.Bottom
-    // Shade sits one under: over page, so taps beside sheet reach it.
     z: 2
 
     function openPage(page) {
@@ -41,7 +35,6 @@ DockedPanel {
         pageStack.push(Qt.resolvedUrl("../pages/" + page))
     }
 
-    // Page reads view via bindings that survive view going away.
     function openSiteDetails() {
         hide()
         pageStack.push(Qt.resolvedUrl("../pages/SiteDetailsPage.qml"), {
@@ -51,14 +44,12 @@ DockedPanel {
                        })
     }
 
-    // Readability check only while menu shows its button.
     function askReader() {
         if (open && reader !== null) {
             reader.ask()
         }
     }
 
-    // Not once closing: DockedPanel moves it then.
     onPullChanged: {
         if (open) {
             y = parent.height - height + pull
@@ -67,7 +58,6 @@ DockedPanel {
     onOpenChanged: askReader()
     onReaderChanged: askReader()
 
-    // Address changed under open menu: new document, ask again.
     Connections {
         target: menu.open ? menu.reader : null
         onAskedChanged: menu.askReader()
@@ -90,13 +80,11 @@ DockedPanel {
             }]
     }
 
-    // Head: page's name and actions, to middle of gap before browser's rows.
     SheetBackground {
         anchors.fill: parent
         headHeight: headGap.y + headGap.height / 2
     }
 
-    // Over nav bar: sheet already hidden by then.
     Notice {
         id: copiedNotice
 
@@ -178,7 +166,6 @@ DockedPanel {
                     width: menu.width / 5
                     enabled: menu.hasPage
                     checked: BookmarkModel.activeUrlBookmarked
-                    // Plus to add, lit check once added; Bookmarks row below has list.
                     iconSource: checked ? "image://theme/icon-m-favorite-selected"
                                         : "image://theme/icon-m-favorite"
                     badge: checked ? "check" : "add"
@@ -204,7 +191,6 @@ DockedPanel {
                     }
                 }
 
-                // Lasts view's life: view unloaded past loaded-page limit returns as phone.
                 MenuIconButton {
                     objectName: "desktopMenuButton"
                     width: menu.width / 5

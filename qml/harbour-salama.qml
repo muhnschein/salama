@@ -15,8 +15,6 @@ ApplicationWindow {
     }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
 
-    // Here, not on cover: needs browsing page and page stack. Top pages popped and overlays
-    // cleared first. Search makes no tab until something chosen.
     function quickAction() {
         var page = pageStack.find(function (candidate) {
             return candidate.objectName === "browserPage"
@@ -52,8 +50,6 @@ ApplicationWindow {
         }
     }
 
-    // By picked id, else by address (menu Bookmark twice re-adds under new id). Setting
-    // silently updated when found so renamed/re-addressed bookmark still matches. 0 if neither.
     function findQuickActionBookmark() {
         var id = CoverSettings.quickActionBookmark
         if (!BookmarkModel.hasBookmark(id)) {
@@ -65,7 +61,6 @@ ApplicationWindow {
         return id
     }
 
-    // Page handles tap itself.
     function showNotifiedTab(tabId) {
         var page = pageStack.find(function (candidate) {
             return candidate.objectName === "browserPage"
@@ -103,14 +98,12 @@ ApplicationWindow {
 
     Component.onCompleted: ShareReceiver.setReady()
 
-    // Counted shown on appearance so skip/back won't force it again.
     function showTutorial() {
         Settings.tutorialShown = true
         pageStack.push(Qt.resolvedUrl("pages/TutorialPage.qml"), { welcome: true },
                        PageStackAction.Immediate)
     }
 
-    // Zero-length timer fires next event loop turn (Qt 5.6).
     Timer {
         objectName: "tutorialTimer"
         interval: 0
@@ -118,7 +111,6 @@ ApplicationWindow {
         onTriggered: window.showTutorial()
     }
 
-    // On bookmark change too: edited address after re-add under new id would stop matching.
     Connections {
         target: BookmarkModel
         onRevisionChanged: window.findQuickActionBookmark()

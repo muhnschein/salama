@@ -30,7 +30,6 @@ Page {
                 title: qsTr("History")
             }
 
-            // Off keeps existing history until cleared.
             TextSwitch {
                 objectName: "rememberHistorySwitch"
                 text: qsTr("Remember browsing history")
@@ -86,7 +85,6 @@ Page {
                 height: Theme.paddingLarge
             }
 
-            // Button, not row: acts, doesn't navigate.
             Button {
                 objectName: "clearDataButton"
                 anchors.horizontalCenter: parent.horizontalCenter

@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Drag down on head returns to page at any scroll. Claimed below grid's drag distance:
-// flickable can't hand drag back. Taps forwarded to search field, except while it has
-// keyboard or on clear button.
 import QtQuick 2.6
 
 MouseArea {
@@ -11,7 +7,6 @@ MouseArea {
 
     property Item field
 
-    // Window coords: row rides deck, which follows finger.
     property point pressedAt
     property bool pulling: false
     property bool moved: false
@@ -27,7 +22,6 @@ MouseArea {
         return gesture.mapToItem(null, mouse.x, mouse.y)
     }
 
-    // Silica field's clear button = rightItem, shown when text present.
     function overClearButton(mouse) {
         var clear = field ? field.rightItem : null
         if (!clear || !clear.visible || !clear.enabled || field.text.length === 0) {
@@ -50,7 +44,6 @@ MouseArea {
         var at = scenePoint(mouse)
         var across = Math.abs(at.x - pressedAt.x)
         var down = at.y - pressedAt.y
-        // Qt's drag distance, not Silica's: grid measures by Qt's.
         var claim = Qt.styleHints.startDragDistance * 0.75
         if (Math.max(across, Math.abs(down)) > claim) {
             moved = true
@@ -69,7 +62,6 @@ MouseArea {
             gesture.pullFinished(Math.max(0, scenePoint(mouse).y - pressedAt.y))
         }
     }
-    // Grab stolen mid-pull (system edge gesture). Finish at 0 so grid springs back.
     onCanceled: {
         if (pulling) {
             pulling = false

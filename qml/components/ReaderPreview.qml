@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Real size (Settings.pageZoom px per css px), not scaled. Measures in css px, from
-// Reader style sheet.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
@@ -14,7 +11,6 @@ Rectangle {
                                                       Reader.isDarkAmbience(Theme.primaryColor))
     readonly property bool ambience: scheme === "ambience"
     readonly property real cssPixel: Settings.pageZoom(Theme.pixelRatio)
-    // ems below relative to this.
     readonly property real em: Reader.fontSizeFor(ReaderSettings.textSize) * cssPixel
     readonly property bool serif: ReaderSettings.typeface === ReaderSettings.Serif
     readonly property string family: serif ? "serif" : ambience ? Theme.fontFamily : "sans-serif"

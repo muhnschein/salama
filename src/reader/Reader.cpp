@@ -11,8 +11,6 @@
 #include <QtMath>
 #include <array>
 
-// Static-lib resources must be inited by name or linker drops them; outside any namespace per
-// Qt docs.
 inline void initReaderResources()
 {
     Q_INIT_RESOURCE(reader);
@@ -36,7 +34,6 @@ bool isWebScheme(const QString &scheme)
     return scheme == QLatin1String("http") || scheme == QLatin1String("https");
 }
 
-// Firefox's Readerable._blockedHosts: "some high-profile pages have false positives".
 const std::array<const char *, 8> BlockedHosts{{
     "amazon.com",
     "github.com",
@@ -48,8 +45,6 @@ const std::array<const char *, 8> BlockedHosts{{
     "app.slack.com",
 }};
 
-// Firefox reading speeds (chars/min, variance) from
-// http://iovs.arvojournals.org/article.aspx?articleid=2166061. Unknown language = English.
 struct ReadingSpeed
 {
     const char *language;
@@ -97,7 +92,6 @@ QColor themeColor(const QVariantMap &ambience, const char *name, const QColor &o
     return color.isValid() ? color : otherwise;
 }
 
-// Keeps alpha: Silica secondary colours are faded primaries.
 QString cssColor(const QColor &color)
 {
     return QStringLiteral("rgba(%1, %2, %3, %4)")
@@ -107,7 +101,6 @@ QString cssColor(const QColor &color)
         .arg(QString::number(color.alphaF(), 'g', 3));
 }
 
-// Only letters/digits/spaces/hyphens: name can't break out of quotes or attribute.
 QString cssFamily(const QVariantMap &ambience, const char *name)
 {
     QString family = ambience.value(QLatin1String(name)).toString();
@@ -131,23 +124,17 @@ QString unescapeAttribute(QString value)
     return value;
 }
 
-// sourceUrl() parses source back from engine-reported address.
 const char *const HeadStart = R"(<!DOCTYPE html><html><head><meta charset="utf-8">)"
                               R"(<meta name="salama-reader" content=")";
 
-// Doc start percent-encoded, up to 3x length.
 const int SourceWindow = 16384;
 
-// qtmozembed QuickMozView::loadText form.
 const char *const LoadedPrefix = "data:text/html;charset=utf-8,";
 
-// No article script runs. 'unsafe-eval' kept: runJavaScript is eval.
 const char *const ContentSecurityPolicy =
     "default-src 'none'; script-src 'unsafe-eval'; style-src 'unsafe-inline'; "
     "img-src * data: blob:; media-src * data: blob:; font-src * data:";
 
-// Sanitize like about:reader (SanitizerDropForms): drop controls, unwrap forms, strip
-// handlers/script urls, plus frames.
 const char *const ArticleScript = R"JS(
 var classesToPreserve = ["caption", "emoji", "hidden", "invisible", "sr-only",
     "visually-hidden", "visuallyhidden", "wp-caption", "wp-caption-text", "wp-smiley"];
@@ -192,7 +179,6 @@ return JSON.stringify({
 });
 )JS";
 
-// Node counts only if visible (Readerable._isNodeVisible).
 const char *const ReaderableScript = R"JS(
 if (!(document instanceof HTMLDocument) || document.contentType === "application/pdf") {
     return false;
@@ -202,10 +188,9 @@ return isProbablyReaderable(document, function (node) {
 });
 )JS";
 
-// Shadow page's global `module`, else Readability exports into it.
 const char *const ShadowModule = "var module;\n";
 
-} // namespace
+}
 
 Reader::Reader(const ReaderSettings &settings, QObject *parent)
     : QObject(parent)
@@ -246,7 +231,6 @@ bool Reader::checksUrl(const QString &url)
     const QString path = parsed.path().isEmpty() ? QStringLiteral("/") : parsed.path();
     for (const char *blocked : BlockedHosts) {
         if (host.endsWith(QLatin1String(blocked))) {
-            // "Allow github on non-project pages"
             return host == QLatin1String("github.com") &&
                    !path.contains(QLatin1String("/projects")) &&
                    !path.contains(QLatin1String("/issues"));
@@ -326,7 +310,6 @@ QList<QPair<QString, QString>> Reader::bodyProperties(const QVariantMap &ambienc
     };
 }
 
-// Paints cutout strip.
 QString Reader::themeBackground(const QVariantMap &ambience) const
 {
     const QString scheme =
@@ -405,7 +388,6 @@ QString Reader::page(const QString &article, const QString &pageUrl, const QStri
     const QString direction = object.value(QStringLiteral("dir")).toString().trimmed().toLower();
     const int length = object.value(QStringLiteral("length")).toInt();
 
-    // Only valid language tag / direction allowed in attributes.
     static const QRegularExpression languageTag(
         QStringLiteral("^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$"));
     QString textAttributes;
@@ -449,7 +431,6 @@ QString Reader::page(const QString &article, const QString &pageUrl, const QStri
     html += QStringLiteral("<div class=\"meta-data\"><div class=\"reader-estimated-time\">%1"
                            "</div></div></div><hr>")
                 .arg(readingTime(length, language).toHtmlEscaped());
-    // Append, not arg(): article may contain "%1".
     html += QStringLiteral("<div class=\"content\"><div class=\"moz-reader-content\">");
     html += content;
     html += QStringLiteral("</div></div></div></body></html>");
@@ -480,7 +461,6 @@ QString Reader::sourceUrl(const QUrl &url)
 
 QString Reader::styleScript(const QVariantMap &ambience) const
 {
-    // Only quotes are cssFamily()'s, escaped here.
     QString properties;
     for (const auto &property : bodyProperties(ambience)) {
         QString value = property.second;
@@ -532,4 +512,4 @@ QString Reader::displayHost(const QString &host)
     return host;
 }
 
-} // namespace Salama
+}

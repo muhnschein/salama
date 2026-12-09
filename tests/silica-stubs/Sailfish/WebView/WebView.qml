@@ -1,5 +1,3 @@
-// Stub of Sailfish.WebView WebView: records calls for tests. Names follow qtmozembed
-// qmozview_defined_wrapper.h and sailfish-components-webview WebView.qml.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
@@ -22,12 +20,9 @@ Item {
         property var contextMenu: ({ "type": "item", "component": "ContextMenu.qml" })
     }
     property real footerMargin: 0
-    // QuickMozView chrome gesture: engine drops chrome on scroll down, wants it back on scroll up.
     property bool chrome: true
     property bool chromeGestureEnabled: true
     property real chromeGestureThreshold: 0
-    // Display cutout inset handed to engine. Binding like platform's: Binding release restores
-    // binding (Qt 5.15: only binding).
     property real cutoutSafeAreaTop: 90
     property real safeAreaTop: cutoutSafeAreaTop
     property real safeAreaRight: 0
@@ -35,7 +30,6 @@ Item {
     property real safeAreaLeft: 0
     property bool hasThemeColor: false
     property color themeColor: "black"
-    // QuickMozView QMozSecurity. Assign null = engine build without it.
     property QtObject security: QtObject {
         property bool validState: true
         property bool allGood: true
@@ -45,22 +39,17 @@ Item {
         property bool blockedTrackingContent: false
         property string subjectDisplayName: ""
         property string issuerDisplayName: ""
-        // CertificateModel details of server cert; Issuer keyed by long names (organizationName).
         property var serverCertDetails: ({})
         property var expiryDate: null
-        // QMozSecurity::TLS_VERSION: -1 none, 4 TLS 1.3.
         property int protocolVersion: -1
         property string cipherName: ""
     }
 
     property var calls: []
-    // Calls and sent messages (name, data as JSON) in one order, for what must come before what.
     property var events: []
     property string lastScript
-    // Every script run: page asked several things on load, lastScript keeps only last.
     property var scripts: []
     property var activeWhenRun: []
-    // Script answer: answer(script) if set, else scriptResult.
     property var scriptResult: ""
     property var answer: null
     property bool scriptFails: false
@@ -109,9 +98,6 @@ Item {
         url = target
     }
 
-    // qtmozembed (since 2021, JB#56506): setUrl shows address at once, unresolved (pending
-    // url), then reports where engine went (OnLocationChanged), again if same. Writing url is
-    // that request; locate() = move engine makes itself (link, script), reported once.
     property string location
 
     function locate(address) {
@@ -188,8 +174,6 @@ Item {
         touch("end", points)
     }
 
-    // QuickMozView suspend/resume. Record only: real ones set active from C++, keeping QML
-    // binding; assignment here would break page's binding.
     function suspendView() {
         record("suspendView")
     }
@@ -198,8 +182,6 @@ Item {
         record("resumeView")
     }
 
-    // Replaces QQuickItem::grabToImage: offscreen platform has no scene graph. Sync callback,
-    // blank image of asked size; null image when grabSaveFails.
     function grabToImage(callback, targetSize) {
         grabCount += 1
         lastGrabSize = targetSize

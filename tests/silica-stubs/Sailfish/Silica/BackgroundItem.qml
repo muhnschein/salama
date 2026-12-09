@@ -5,7 +5,6 @@ Item {
 
     property bool down: false
     property bool highlighted: down
-    // Wash drawn while highlighted.
     property color highlightedColor: "#4daaccff"
     property int remorseCount: 0
 

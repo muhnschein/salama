@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Silica EnterKey attached property stand-in. Attached props need C++: why plugin exists.
 #pragma once
 
 #include <QObject>

@@ -10,7 +10,6 @@ class Settings : public SettingsSection
 {
     Q_OBJECT
     Q_PROPERTY(int notchGuard READ notchGuard WRITE setNotchGuard NOTIFY notchGuardChanged)
-    // Guard not Disabled: tab grid head row + tutorial sketch avoid cutout.
     Q_PROPERTY(bool cutoutGuard READ cutoutGuard NOTIFY notchGuardChanged)
     Q_PROPERTY(bool fixedToolbar READ fixedToolbar WRITE setFixedToolbar NOTIFY fixedToolbarChanged)
     Q_PROPERTY(
@@ -20,8 +19,7 @@ class Settings : public SettingsSection
     Q_PROPERTY(bool linkPreview READ linkPreview WRITE setLinkPreview NOTIFY linkPreviewChanged)
 
 public:
-    // Stored: file format.
-    enum WebsiteColors // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum WebsiteColors // NOSONAR(cpp:S3642)
     {
         WebsiteColorsAutomatic = 0,
         WebsiteColorsLight = 1,
@@ -29,8 +27,7 @@ public:
     };
     Q_ENUM(WebsiteColors)
 
-    // Automatic: only viewport-fit=cover pages get cutout. Stored: file format.
-    enum NotchGuard // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum NotchGuard // NOSONAR(cpp:S3642)
     {
         NotchGuardAutomatic = 0,
         NotchGuardForced = 1,
@@ -40,7 +37,6 @@ public:
 
     explicit Settings(QSettings &file, QObject *parent = nullptr);
 
-    // Out of range -> default.
     int notchGuard() const;
     void setNotchGuard(int guard);
     bool cutoutGuard() const;
@@ -57,7 +53,6 @@ public:
     bool linkPreview() const;
     void setLinkPreview(bool shown);
 
-    // 1.75 x pixelRatio, 0.5 steps: ~360 CSS px on 1080 wide (phone layout width).
     Q_INVOKABLE static qreal pageZoom(qreal pixelRatio);
 
 signals:
@@ -68,4 +63,4 @@ signals:
     void linkPreviewChanged();
 };
 
-} // namespace Salama
+}

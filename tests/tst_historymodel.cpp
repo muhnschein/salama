@@ -77,7 +77,6 @@ int rowsInDatabase(const Storage &storage)
     return query.next() ? query.value(0).toInt() : -1;
 }
 
-// Many rows in one transaction: url pageN, visits N % 5 + 1, date base + N, every third icon.
 void addPages(const Storage &storage, int count, qint64 base)
 {
     QSqlQuery query(storage.database());
@@ -96,7 +95,6 @@ void addPages(const Storage &storage, int count, qint64 base)
     QVERIFY(query.exec(QStringLiteral("COMMIT")));
 }
 
-// Every row, every role reload() fills.
 QStringList shown(const HistoryModel &model)
 {
     QStringList rows;
@@ -113,7 +111,6 @@ QStringList shown(const HistoryModel &model)
     return rows;
 }
 
-// What reload() gives: fresh model over same table.
 QStringList reloaded(const Storage &storage, const QString &term = QString())
 {
     HistoryModel fresh(storage);
@@ -121,7 +118,7 @@ QStringList reloaded(const Storage &storage, const QString &term = QString())
     return shown(fresh);
 }
 
-} // namespace
+}
 
 void tst_historymodel::visitsAndCounts()
 {
@@ -276,13 +273,11 @@ void tst_historymodel::prunesAndLimits()
     HistoryModel model(storage);
     QCOMPARE(rowsInDatabase(storage), HistoryModel::MaxEntries);
     QCOMPARE(model.count(), HistoryModel::DisplayLimit);
-    // pageCount counts all kept, beyond displayed page.
     QCOMPARE(model.pageCount(), HistoryModel::MaxEntries);
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Url)).toString(),
              QStringLiteral("https://site%1.example/").arg(HistoryModel::MaxEntries + 24));
 }
 
-// Omnibar searches whole table: past display limit, ignores model search term.
 void tst_historymodel::wholeTable()
 {
     QTemporaryDir dir;
@@ -325,8 +320,6 @@ void tst_historymodel::wholeTable()
     QVERIFY(model.allEntries().isEmpty());
 }
 
-// Clear since time: pages visited then or later go, plus input history learnt since;
-// zero or less = all.
 void tst_historymodel::clearSince()
 {
     QTemporaryDir dir;
@@ -358,7 +351,6 @@ void tst_historymodel::clearSince()
     QCOMPARE(inputsInDatabase(storage), 0);
 }
 
-// Firefox time ranges from now; today from local midnight; all/unknown from epoch.
 void tst_historymodel::rangeStart()
 {
     const QDateTime now(QDate(2026, 9, 25), QTime(14, 30));
@@ -377,8 +369,6 @@ void tst_historymodel::rangeStart()
     QCOMPARE(HistoryModel::rangeStart(HistoryModel::ClearEverything), 0.0);
 }
 
-// Firefox input history: text trimmed, lower-cased, + page. Repeat choice: 1 + 0.9 * count.
-// Prefix of typed text leads; exact text 2x.
 void tst_historymodel::learnsWhatWasTyped()
 {
     QTemporaryDir dir;
@@ -405,7 +395,6 @@ void tst_historymodel::learnsWhatWasTyped()
     QCOMPARE(inputsInDatabase(storage), 2);
 }
 
-// Rank decays 1/40 per day since last choice; only most recent kept.
 void tst_historymodel::learningWearsDown()
 {
     QTemporaryDir dir;
@@ -418,7 +407,6 @@ void tst_historymodel::learningWearsDown()
         const qint64 later = now + 10 * qint64(24) * 60 * 60 * 1000;
         QVERIFY(qAbs(model.inputRanks(QStringLiteral("a"), later).value(url) -
                      2 * std::pow(0.975, 10)) < 1e-6);
-        // Future-stamped choice: no decay.
         QCOMPARE(model.inputRanks(QStringLiteral("a"), now - 1000).value(url), 2.0);
 
         QSqlQuery insert(storage.database());
@@ -476,7 +464,6 @@ void tst_historymodel::favicons()
                  QStringLiteral("https://a.example/icon.png"));
         model.updateFavicon(QStringLiteral("https://b.example/"), QStringLiteral("b.png"));
         model.updateFavicon(QStringLiteral("about:blank"), QStringLiteral("c.png"));
-        // Told on every page load: unchanged one no news (start page rebuilds on news).
         model.updateFavicon(url, QStringLiteral("https://a.example/icon.png"));
         QCOMPARE(changed.count(), 1);
         QCOMPARE(model.count(), 1);
@@ -511,7 +498,6 @@ void tst_historymodel::removeByUrl()
     QCOMPARE(inputsInDatabase(storage), 0);
 }
 
-// Firefox for Android's groups, on calendar days back from today.
 void tst_historymodel::dateGroups_data()
 {
     QTest::addColumn<QDate>("day");
@@ -539,7 +525,6 @@ void tst_historymodel::dateGroups()
     QCOMPARE(int(DateGroup::of(day, today)), group);
 }
 
-// Row's group from its last visit, local time; rows newest first, so groups in order.
 void tst_historymodel::dateGroupRole()
 {
     QTemporaryDir dir;
@@ -565,7 +550,6 @@ void tst_historymodel::dateGroupRole()
     QCOMPARE(int(DateGroup::of(qint64(0))), int(DateGroup::Older));
 }
 
-// Search term's words in <b>, rest escaped: rows can show StyledText safely.
 void tst_historymodel::markedRoles()
 {
     QTemporaryDir dir;
@@ -588,12 +572,10 @@ void tst_historymodel::markedRoles()
     QCOMPARE(role(model, 0, url).toString(),
              QStringLiteral("https://<b>tags</b>.example/?a&amp;b"));
 
-    // Untitled page shows its address as title, marked too.
     model.setSearchTerm(QStringLiteral("untitled"));
     QCOMPARE(role(model, 0, title).toString(), QStringLiteral("https://<b>untitled</b>.example/"));
 }
 
-// Visit moves row to top, no reset: delegates and start page keep state; same rows as reload.
 void tst_historymodel::visitMovesRow()
 {
     QTemporaryDir dir;
@@ -633,7 +615,6 @@ void tst_historymodel::visitMovesRow()
             before);
     QCOMPARE(shown(model), reloaded(storage));
 
-    // Already on top: no move, title kept when none given.
     model.visit(QStringLiteral("https://a.example/"));
     QCOMPARE(movedSpy.count(), 1);
     QCOMPARE(changedSpy.count(), 2);
@@ -652,13 +633,11 @@ void tst_historymodel::visitMovesRow()
     QCOMPARE(pagesSpy.count(), 1);
     QCOMPARE(shown(model), reloaded(storage));
 
-    // Inserted row holds its table id: remove deletes that page.
     model.remove(0);
     QCOMPARE(rowsInDatabase(storage), 3);
     QCOMPARE(shown(model), reloaded(storage));
 }
 
-// Page older than shown rows comes back on top as written; shown rows stay DisplayLimit.
 void tst_historymodel::visitPastDisplayLimit()
 {
     QTemporaryDir dir;
@@ -697,7 +676,6 @@ void tst_historymodel::visitPastDisplayLimit()
     QCOMPARE(shown(model), reloaded(storage));
 }
 
-// Search filters rows: visit there gives reload's rows.
 void tst_historymodel::visitWhileSearching()
 {
     QTemporaryDir dir;
@@ -722,7 +700,6 @@ void tst_historymodel::visitWhileSearching()
     QCOMPARE(shown(model), reloaded(storage));
 }
 
-// Clock set back: row dated later stays above visit, as reload orders it.
 void tst_historymodel::visitBelowFutureRows()
 {
     QTemporaryDir dir;
@@ -741,7 +718,6 @@ void tst_historymodel::visitBelowFutureRows()
     QCOMPARE(shown(model), reloaded(storage));
 }
 
-// Days-long session: new pages past MaxEntries drop oldest, not only at launch.
 void tst_historymodel::prunesDuringSession()
 {
     QTemporaryDir dir;
@@ -757,7 +733,6 @@ void tst_historymodel::prunesDuringSession()
     }
     QCOMPARE(rowsInDatabase(storage), HistoryModel::MaxEntries);
     QCOMPARE(pagesSpy.count(), 3);
-    // Pruned rows never shown: no reload.
     QCOMPARE(resetSpy.count(), 0);
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Url)).toString(),
              QStringLiteral("https://session9.example/"));
@@ -768,7 +743,6 @@ void tst_historymodel::prunesDuringSession()
     QCOMPARE(model.allEntries().last().url, QStringLiteral("https://page7.example/"));
 }
 
-// Imported rows can share one date: prune drops lowest, never one on screen.
 void tst_historymodel::prunesTiedRows()
 {
     QTemporaryDir dir;
@@ -787,7 +761,6 @@ void tst_historymodel::prunesTiedRows()
     QCOMPARE(shown(model), reloaded(storage));
 }
 
-// Omnibar keeps whole table read; any row change, shown or not, says so. No-op writes don't.
 void tst_historymodel::tellsEveryWrite()
 {
     QTemporaryDir dir;

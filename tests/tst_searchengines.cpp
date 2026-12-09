@@ -55,7 +55,7 @@ QStringList titlesOf(const QVariantList &offers)
     return titles;
 }
 
-} // namespace
+}
 
 class tst_searchengines : public QObject
 {
@@ -124,8 +124,6 @@ void tst_searchengines::offersAreKept()
              QStringLiteral("find.example"));
 }
 
-// Page offers every visit, maybe twice; already offered, listed or same-named not kept again.
-// Host: page's, else description's.
 void tst_searchengines::offersAreNotKeptTwice_data()
 {
     QTest::addColumn<QString>("title");
@@ -535,8 +533,6 @@ void tst_searchengines::lookupsByIndex()
     QCOMPARE(list->indexOf(QStringLiteral("added-find")), -1);
 }
 
-// Taken engine announced before list change, so engine in use is new one by time index is
-// asked; search settings select it on that signal alone.
 void tst_searchengines::anAddedEngineIsChosen()
 {
     QTemporaryDir dir;
@@ -634,8 +630,6 @@ void tst_searchengines::storedGarbageIsPassedOver()
     QCOMPARE(broken.search()->engine(), SearchSettings::defaultEngine());
 }
 
-// Added engine result pages = searches, like built-in, whatever url shape; start page reads
-// history by this (src/startpage/StartPage.cpp).
 void tst_searchengines::searchPagesOfAddedEngines()
 {
     QTemporaryDir dir;
@@ -673,9 +667,6 @@ void tst_searchengines::searchPagesOfAddedEngines()
     QVERIFY(list->isSearchUrl(QStringLiteral("https://www.qwant.com/?q=a")));
 }
 
-// Typed text searched with engine in use, added or not; addresses stay addresses. Engine
-// with words as whole path still searches, but results not read (start page would take
-// whole site for search).
 void tst_searchengines::typedTextWithAnAddedEngine()
 {
     QTemporaryDir dir;

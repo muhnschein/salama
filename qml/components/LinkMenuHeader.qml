@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Link texts and addresses are page-controlled: plain text only.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 Item {
     id: header
 
-    // EngineMessages.linkTarget() map.
     property var target
     property string appIcon
 
@@ -73,7 +70,6 @@ Item {
             verticalCenter: parent.verticalCenter
         }
 
-        // Textless link (image, bare url): named by target, shown once.
         Label {
             objectName: "linkMenuTitle"
             width: parent.width

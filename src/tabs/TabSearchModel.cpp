@@ -130,8 +130,6 @@ void TabSearchModel::rebuild()
     }
 }
 
-// Term-only change: walk old and new rows together (same tab order), so list never resets per
-// keystroke.
 void TabSearchModel::refine()
 {
     const int before = m_rows.count();
@@ -177,4 +175,4 @@ void TabSearchModel::refine()
     }
 }
 
-} // namespace Salama
+}

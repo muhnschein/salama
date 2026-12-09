@@ -29,20 +29,14 @@ const QString Message = QStringLiteral("salama:notification");
 const QString ReplyEvent = QStringLiteral("salama-notification-reply");
 const QString Mark = QStringLiteral("salamaNotifications");
 
-// Ask only during user gesture (dom.webnotifications.requireuserinteraction), 5 s window
-// (dom.user_activation.transient.timeout). navigator.userActivation needs Firefox 120, so
-// page script tracks last engine-delivered touch/key itself.
 const int ActivationMs = 5000;
 const int IconWaitMs = 3000;
 
-// Platform PopupOpener.qml refusal; title = ContentPermissionPrompt.js entity.
 const QString PermissionsTopic = QStringLiteral("embed:permissions");
 const QString PermissionTitle = QStringLiteral("desktopNotification");
 
 const QString PngDataUrl = QStringLiteral("data:image/png;base64,");
 
-// Own function: shares scope with embedlite helpers. Reads permission via native
-// Notification, not page's replacement. Reports unload: Gecko closes notifications then.
 const char *const RelayTemplate = R"((function () {
     "use strict";
     var pageEvent = "%1", message = "%2", limit = %3;
@@ -66,8 +60,6 @@ const char *const RelayTemplate = R"((function () {
 })();
 )";
 
-// Asks only during touch/key; refused -> no re-ask until reload. SW notifications get no
-// events (notificationclick unreachable). Random document name: stale replies miss next page.
 const char *const PageTemplate = R"( var EVENT = '%1', REPLY = '%2', MARK = '%3';
  var ICON = %4, WAIT = %5, ACTIVATION = %6;
  if (window[MARK]) { return true; }
@@ -312,7 +304,6 @@ QString clipped(const QString &text)
                : text;
 }
 
-// JSON string = valid JS literal since ES2019 (U+2028/9 included).
 QString literal(const QString &text)
 {
     const QString array =
@@ -320,7 +311,7 @@ QString literal(const QString &text)
     return array.mid(1, array.size() - 2);
 }
 
-} // namespace
+}
 
 WebNotifications::WebNotifications(NotificationPermissions *permissions, QString iconDirectory,
                                    QObject *parent)
@@ -328,7 +319,6 @@ WebNotifications::WebNotifications(NotificationPermissions *permissions, QString
     , m_permissions(permissions)
     , m_iconDirectory(std::move(iconDirectory))
 {
-    // Leftover icons from crashed run.
     if (!m_iconDirectory.isEmpty()) {
         QDir directory(m_iconDirectory);
         const QStringList left = directory.entryList({QStringLiteral("*.png")}, QDir::Files);
@@ -386,7 +376,6 @@ void WebNotifications::receive(int tabId, const QVariant &data)
     if (type == QLatin1String("request")) {
         request(tabId, page, id, origin);
     } else if (type == QLatin1String("show")) {
-        // Gecko's answer, or Salama's allow if engine not caught up; never overrides denied.
         const QString permission = relayed.value(QStringLiteral("permission")).toString();
         const bool allowed =
             permission == QLatin1String("granted") ||
@@ -447,7 +436,6 @@ void WebNotifications::show(int tabId, const QString &page, const QVariantMap &m
               {{QStringLiteral("type"), QStringLiteral("error")}, {QStringLiteral("id"), id}});
         return;
     }
-    // Same origin+tag replaces previous silently (Gecko Notification::GetAlertName).
     const QString tag = message.value(QStringLiteral("tag")).toString().left(TextLimit);
     Shown shown;
     if (!tag.isEmpty()) {
@@ -562,14 +550,11 @@ void WebNotifications::popupOpening(const QString &pageUrl, const QString &topic
         request.value(QStringLiteral("title")).toString() != PermissionTitle) {
         return;
     }
-    // Platform gives host only: undo for top page's host, not cross-origin frames (Gecko
-    // refuses those anyway).
     const QString origin = NotificationPermissions::originOf(pageUrl);
     const QString host = request.value(QStringLiteral("host")).toString().toLower();
     if (origin.isEmpty() || QUrl(origin).host(QUrl::FullyEncoded) != host) {
         return;
     }
-    // Deferred: must follow platform's refusal, sent on return. Single channel keeps order.
     NotificationPermissions *permissions = m_permissions;
     QTimer::singleShot(0, permissions,
                        [permissions, origin]() { permissions->undoAutomaticDenial(origin); });
@@ -641,4 +626,4 @@ void WebNotifications::removeIcon(const QString &path) const
     QFile::remove(path);
 }
 
-} // namespace Salama
+}

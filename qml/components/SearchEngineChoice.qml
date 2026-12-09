@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// TextSwitch eats press-and-hold, so row forwards it to open menu.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 

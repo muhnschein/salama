@@ -31,7 +31,6 @@ QString orUrl(const QString &title, const QString &url)
 struct Page
 {
     OmnibarRow row;
-    // 0 host prefix, 1 word prefix, 2 anywhere, 3 none (learnt only).
     int match = 3;
     double learnt = 0;
     int visits = 0;
@@ -75,13 +74,10 @@ struct Pages
 
 using SiteIcons = QHash<QString, QString>;
 
-// URL parse once per source change, not per keystroke.
 struct Sites
 {
     bool valid = false;
-    // url -> displayAddress.
     QHash<QString, QString> hosts;
-    // host -> first favicon in source order.
     SiteIcons icons;
 
     void add(const QString &url, const QString &favicon)
@@ -109,7 +105,6 @@ struct HistoryPage
     qint64 lastUsed = 0;
 };
 
-// Whole table, read once per history change.
 struct HistoryPages
 {
     bool valid = false;
@@ -168,7 +163,6 @@ QString siteIcon(const QString &host, std::initializer_list<const SiteIcons *> s
     return {};
 }
 
-// Most recent first: of two tabs on one page, nearer wins.
 void addTabs(Pages &pages, const TabModel &model, const Search &search, const Sites &sites)
 {
     QList<const Tab *> tabs;
@@ -218,7 +212,6 @@ void addBookmarks(Pages &pages, const BookmarkModel &model, const Search &search
     }
 }
 
-// History icon fills page lacking one.
 void addHistory(Pages &pages, const HistoryPages &history, bool listed, const Search &search)
 {
     for (const HistoryPage &known : history.pages) {
@@ -250,7 +243,6 @@ void addHistory(Pages &pages, const HistoryPages &history, bool listed, const Se
     }
 }
 
-// Tab unknown to history counts as visit now.
 void score(Page &page, const Search &search, bool bookmarked, qint64 now)
 {
     page.row.bookmarked = bookmarked;
@@ -262,9 +254,6 @@ void score(Page &page, const Search &search, bool bookmarked, qint64 now)
     page.frecency = OmnibarModel::frecency(page.visits, bookmarked, page.lastUsed, now);
 }
 
-// Indices of first `room` pages. Order = stable sort by (learnt, frecency), top MaxLearnt
-// learnt kept, then rest stable-sorted by (match, frecency). Ties fall back to that first
-// order (learnt, then source index), so partial_sort gives same rows, sorting only shown.
 QVector<int> rank(const QList<Page> &pages, int room)
 {
     QVector<int> learnt;
@@ -322,7 +311,7 @@ QString kindName(OmnibarKind kind)
     return QStringLiteral("download");
 }
 
-} // namespace
+}
 
 struct OmnibarModel::Cache
 {
@@ -347,7 +336,6 @@ OmnibarModel::OmnibarModel(TabModel *tabs, BookmarkModel *bookmarks, HistoryMode
     m_refresh.setInterval(0);
     connect(&m_refresh, &QTimer::timeout, this, &OmnibarModel::rebuild);
 
-    // Tab order picks site icon: moves count.
     const auto tabsChanged = [this]() {
         m_cache->tabs = Sites();
         sourceChanged();
@@ -361,12 +349,9 @@ OmnibarModel::OmnibarModel(TabModel *tabs, BookmarkModel *bookmarks, HistoryMode
         m_cache->bookmarks = Sites();
         sourceChanged();
     });
-    // Not count: oldest dropped as new arrives keeps count same.
     connect(m_downloads, &DownloadModel::rowsInserted, this, &OmnibarModel::sourceChanged);
     connect(m_downloads, &DownloadModel::rowsRemoved, this, &OmnibarModel::sourceChanged);
     connect(m_downloads, &DownloadModel::dataChanged, this, &OmnibarModel::sourceChanged);
-    // Not row signals: visit moves or inserts rows; title or icon change past shown rows emits
-    // none.
     connect(m_history, &HistoryModel::entriesChanged, this, [this]() {
         m_cache->history = HistoryPages();
         sourceChanged();
@@ -466,7 +451,6 @@ void OmnibarModel::setQuery(const QString &query)
     }
     m_query = trimmed;
     emit queryChanged();
-    // Immediate: pane reads rows right after setting query.
     m_refresh.stop();
     rebuild();
 }
@@ -503,14 +487,12 @@ qint64 OmnibarModel::frecency(int visitCount, bool bookmarked, qint64 lastUsed, 
 {
     const double lambda = std::log(2.0) / HalfLifeDays;
     const qint64 today = now / Day;
-    // Future timestamp (clock set back) = today.
     const qint64 age = today - std::min(lastUsed, now) / Day;
     const double score =
         (bookmarked ? 100 : 50) * std::exp(-lambda * double(age)) * std::max(visitCount, 1);
     return today + qint64(std::floor(std::log(score) / lambda));
 }
 
-// Inactive: source changes ignored.
 bool OmnibarModel::active() const
 {
     return !m_query.isEmpty() || m_bookmarksWhenEmpty;
@@ -586,7 +568,6 @@ QList<OmnibarRow> OmnibarModel::emptyRows() const
     return rows;
 }
 
-// First source holding url decides row action. Visits counted even if history isn't a source.
 QList<OmnibarRow> OmnibarModel::pageRows(const SearchWords &words, int room) const
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -607,7 +588,6 @@ QList<OmnibarRow> OmnibarModel::pageRows(const SearchWords &words, int room) con
         score(page, search, bookmarks.hosts.contains(page.row.url), now);
     }
 
-    // Marking costs: shown rows only.
     QList<OmnibarRow> rows;
     for (const int i : rank(pages.list, room)) {
         OmnibarRow row = pages.list.at(i).row;
@@ -650,4 +630,4 @@ QList<OmnibarRow> OmnibarModel::downloadRows(const SearchWords &words) const
     return rows;
 }
 
-} // namespace Salama
+}

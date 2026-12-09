@@ -63,4 +63,4 @@ SitePermissionSettings *SettingsSections::sitePermissions()
     return &m_sitePermissions;
 }
 
-} // namespace Salama
+}

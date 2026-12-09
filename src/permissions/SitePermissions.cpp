@@ -19,10 +19,8 @@ bool isDecision(int kind, int decision)
            (decision == SitePermissions::Ask && SitePermissions::canAsk(kind));
 }
 
-} // namespace
+}
 
-// Location: platform prompt writes "geolocation", Gecko default pref uses "geo". Unclear
-// which engine reads: write both, read either.
 QStringList permissionTypesOf(int kind)
 {
     switch (kind) {
@@ -133,7 +131,6 @@ void SitePermissions::observe(const QString &topic, const QVariant &data)
     for (const EnginePermissions::Entry &permission : EnginePermissions::parse(data)) {
         const int kind = permissionKindOf(permission.type);
         const int decision = permission.capability;
-        // Allow list has no deny; Ask invalid for unasked kinds.
         if (kind < 0 || (kind == TrackingProtection && decision != Allow) ||
             (decision == Ask && !canAsk(kind))) {
             continue;
@@ -201,7 +198,6 @@ void SitePermissions::remove(int kind, const QString &origin)
     if (site.isEmpty() || permissionTypesOf(kind).isEmpty()) {
         return;
     }
-    // Always sent: engine may hold entry written since last read.
     send(QStringLiteral("remove"), kind, site, 0);
     if (take(kind, site)) {
         touch();
@@ -316,4 +312,4 @@ void SitePermissions::touch()
     emit changed();
 }
 
-} // namespace Salama
+}

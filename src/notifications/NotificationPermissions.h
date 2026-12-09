@@ -11,9 +11,6 @@
 #include <QVector>
 
 namespace Salama {
-
-// In engine permission manager, so page's `Notification.permission` sees it.
-// Permanent decisions only; session ones are platform's.
 class NotificationPermissions : public QAbstractListModel
 {
     Q_OBJECT
@@ -46,28 +43,21 @@ public:
     Q_INVOKABLE void setAllowed(const QString &origin, bool allowed);
     Q_INVOKABLE void remove(const QString &origin);
 
-    // Allowed pages not slept out of sight: asleep page sends nothing.
     Q_INVOKABLE bool isAllowed(const QString &url) const;
     bool isBlocked(const QString &origin) const;
 
-    // {name, value} for WebEngineSettings.setPreference(): 2 = deny, 0 = ask.
     Q_INVOKABLE static QVariantMap defaultPreference(bool blockRequests);
 
-    // Engine already told: no engine message, no decided(). 1 allow, 2 block, else forget.
     void adopt(const QString &origin, int capability);
 
-    // Platform PopupOpener.qml denies non-location permissions for session; site asking
-    // before Salama's UI loaded stays denied unasked. Undo unless permanently decided.
     void undoAutomaticDenial(const QString &origin);
 
-    // "https://host[:port]", ASCII host as Gecko principal. Empty for non-http(s).
     static QString originOf(const QString &url);
     static QString hostOf(const QString &origin);
 
 signals:
     void countChanged();
     void sitesChanged();
-    // 1 allow, 2 block, 0 forget.
     void decided(const QString &origin, int capability);
     void engineRequest(const QString &topic, const QVariant &payload);
 
@@ -87,4 +77,4 @@ private:
     QVector<Site> m_sites;
 };
 
-} // namespace Salama
+}

@@ -1,4 +1,3 @@
-# Engine-independent core: models exposed to QML, plus app entry point.
 add_library(salama-core STATIC
     Core.cpp
     Core.h
@@ -95,9 +94,7 @@ add_library(salama-core STATIC
     tabs/ThumbnailWriter.h
 )
 target_include_directories(salama-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-# For src/reader/reader.qrc.
 set_target_properties(salama-core PROPERTIES AUTORCC ON)
-# Gui: QColor parses theme-color. DBus: share sheet.
 target_link_libraries(salama-core PUBLIC Qt5::Core Qt5::DBus Qt5::Gui Qt5::Qml Qt5::Sql)
 target_compile_definitions(salama-core PUBLIC
     QT_NO_CAST_FROM_ASCII
@@ -108,7 +105,6 @@ target_compile_definitions(salama-core PUBLIC
 
 add_executable(${PROJECT_NAME} main.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE salama-core Qt5::Gui Qt5::Quick)
-# Silica booster dlopen()s binary, calls main(): -pie -rdynamic as libsailfishapp qmake.
 target_link_options(${PROJECT_NAME} PRIVATE -pie -rdynamic)
 
 find_package(PkgConfig)

@@ -94,12 +94,10 @@ void tst_settings::defaults()
     Sections settings(dir.path() + QStringLiteral("/salama.conf"));
     QCOMPARE(settings.search()->engine(), SearchSettings::defaultEngine());
     QCOMPARE(settings.search()->engineIndex(), 0);
-    // Automatic by default, as sailfish-browser: cutout over page's first line isn't design.
     QCOMPARE(settings.general()->notchGuard(), int(Settings::NotchGuardAutomatic));
     QVERIFY(settings.general()->cutoutGuard());
     QVERIFY(!settings.general()->fixedToolbar());
     QVERIFY(settings.general()->linkPreview());
-    // GPC, HTTPS-Only, DoH Increased on by default: user's pick, beyond Firefox's defaults.
     QVERIFY(settings.privacy()->globalPrivacyControl());
     QVERIFY(settings.privacy()->javascript());
     QVERIFY(settings.privacy()->httpsOnly());
@@ -199,7 +197,6 @@ void tst_settings::urlForInput_data()
                                          "https://www.qwant.com/?q=what%20is%20example.org");
     QTest::newRow("question") << QStringLiteral("how? really")
                               << QStringLiteral("https://www.qwant.com/?q=how%3F%20really");
-    // Host:port shape with impossible port: QUrl rejects, so search words, not empty.
     QTest::newRow("port out of range")
         << QStringLiteral("example.org:99999")
         << QStringLiteral("https://www.qwant.com/?q=example.org%3A99999");
@@ -278,7 +275,6 @@ void tst_settings::trackingProtection()
                  int(PrivacySettings::TrackingProtectionOff));
     }
 
-    // Hand-written out-of-range: default, not level engine has no prefs for.
     {
         QSettings raw(path, QSettings::IniFormat);
         raw.setValue(QStringLiteral("trackingProtection"), 9);
@@ -348,8 +344,6 @@ void tst_settings::readerStyle()
     }
 }
 
-// Old format: 0 = theme per ambience -> now Ambience look (also follows ambience); chosen
-// theme kept. Old key removed so later Automatic sticks.
 void tst_settings::readerColorsOfAnEarlierRelease()
 {
     QTemporaryDir dir;
@@ -410,7 +404,6 @@ void tst_settings::isAddress_data()
     QTest::newRow("blank") << QStringLiteral("   ") << false;
 }
 
-// Address iff urlForInput() doesn't search it: omnibar "Go to" and Enter agree.
 void tst_settings::isAddress()
 {
     QFETCH(QString, input);
@@ -520,7 +513,6 @@ void tst_settings::blockNotificationRequests()
     QCOMPARE(raw.value(QStringLiteral("blockNotificationRequests")).toBool(), true);
 }
 
-// 1.75 x screen pixel ratio, steps of 0.5.
 void tst_settings::pageZoom()
 {
     QCOMPARE(Settings::pageZoom(1.0), 2.0);
@@ -537,7 +529,6 @@ void tst_settings::quickAction()
     QSignalSpy spy(settings.cover(), &CoverSettings::quickActionChanged);
 
     QCOMPARE(settings.cover()->quickAction(), int(CoverSettings::QuickActionSearch));
-    // Stored as numbers: values must not change.
     QCOMPARE(int(CoverSettings::QuickActionNone), 0);
     QCOMPARE(int(CoverSettings::QuickActionSearch), 1);
     QCOMPARE(int(CoverSettings::QuickActionBookmarks), 2);
@@ -675,7 +666,6 @@ void tst_settings::coverIconPath_data()
                           << QStringLiteral("art/cover/globe-48-white.png");
     QTest::newRow("up") << QStringLiteral("globe") << qreal(52.1) << true
                         << QStringLiteral("art/cover/globe-56-white.png");
-    // Half rounds up, like Math.round().
     QTest::newRow("halfway") << QStringLiteral("globe") << qreal(36) << false
                              << QStringLiteral("art/cover/globe-40-black.png");
     QTest::newRow("small") << QStringLiteral("history") << qreal(12) << true
@@ -698,9 +688,6 @@ void tst_settings::coverIconPath()
 }
 
 namespace {
-
-// Platform's cover icon set (icon-cover-*, sailfish-content-graphics-default 1.4.6 on SFOS
-// 5.2.0.22, as piirit lists it). Name outside it: home screen draws nothing.
 const QStringList &platformCoverIcons()
 {
     static const QStringList names{
@@ -718,7 +705,6 @@ const QStringList &platformCoverIcons()
     return names;
 }
 
-// Every glyph cover can wear: per kind, bookmark-assignable, speakers.
 QStringList coverGlyphs(Sections &settings)
 {
     return QStringList{QStringLiteral("search"),     QStringLiteral("bookmarks"),
@@ -727,12 +713,8 @@ QStringList coverGlyphs(Sections &settings)
            settings.cover()->quickActionIcons();
 }
 
-} // namespace
+}
 
-// Every glyph, every size, both inks: platform's icon where it has one (search, star; no own
-// drawing kept for those), else own file under base, black != white: icons/render.sh derives
-// black by rewriting white's one colour spelling; other white spelling would yield white
-// twice. Every own drawing worn by some glyph.
 void tst_settings::coverIconSourceDrawsEveryGlyph()
 {
     QTemporaryDir dir;
@@ -789,10 +771,6 @@ void tst_settings::coverIconSourceDrawsEveryGlyph()
     QCOMPARE(drawings, own);
 }
 
-// Own cover icons as bold as platform's icon-cover-* (filled shapes, ~5 px rings at 32), at
-// Theme.iconSizeSmall 32 (ratio 1): 32 unit square, any line at least 4 px, second tones only
-// platform's 0.4 or Lautta's 0.6. Old outline set (2.5 px lines) fails here. Look itself:
-// device, by eye.
 void tst_settings::ownCoverIconsAreAsBoldAsPlatforms()
 {
     const QDir icons(QStringLiteral(SALAMA_SOURCE_DIR "/icons/cover"));
@@ -821,14 +799,10 @@ void tst_settings::ownCoverIconsAreAsBoldAsPlatforms()
             ++tones;
         }
     }
-    // Both rules met something: not vacuous.
     QVERIFY(lines > 0);
     QVERIFY(tones > 0);
 }
 
-// Home screen caches cover pictures by URL till it restarts: own icon URLs carry hash of
-// committed icon PNGs (icons/render.sh writes it), so redrawn icons reach screen after update.
-// Stale stamp = PNGs redrawn without render.sh, or stamp hand-edited.
 void tst_settings::coverIconUrlsCarryDrawingStamp()
 {
     QDir pictures(QStringLiteral(SALAMA_SOURCE_DIR "/art/cover"));
@@ -848,9 +822,6 @@ void tst_settings::coverIconUrlsCarryDrawingStamp()
     }
 }
 
-// Launcher icon (every Harbour size), tutorial logo, cover halftone all show bolt of
-// icons/harbour-salama.svg. All are committed renders (icons/render.sh): stale one, or
-// halftone drawn from other outline, fails here. Colours, exact look: device, by eye.
 void tst_settings::artworkShowsLauncherBolt()
 {
     const QDir source(QStringLiteral(SALAMA_SOURCE_DIR));
@@ -869,8 +840,6 @@ void tst_settings::artworkShowsLauncherBolt()
     const QRectF box = bolt.boundingRect();
     QVERIFY(bolt.containsPoint(box.center(), Qt::OddEvenFill));
 
-    // Icon is 86 units wide. Bolt yellow, ground indigo, outside drop clear; drop's one
-    // square corner (top right) filled.
     const QStringList icons{QStringLiteral("icons/86x86/harbour-salama.png"),
                             QStringLiteral("icons/108x108/harbour-salama.png"),
                             QStringLiteral("icons/128x128/harbour-salama.png"),
@@ -892,8 +861,6 @@ void tst_settings::artworkShowsLauncherBolt()
         QVERIFY2(at(83, 3).alpha() == 255, qPrintable(path));
     }
 
-    // Halftone: dot every 32 px, bolt centred at 12.8 px per icon unit. Dot is solid
-    // exactly where its centre lies in bolt; halo and field dots stay fainter.
     const QImage halftone(source.absoluteFilePath(QStringLiteral("art/cover/halftone.png")));
     QCOMPARE(halftone.size(), QSize(704, 1280));
     const qreal perUnit = 12.8;
@@ -955,7 +922,6 @@ void tst_settings::startPage()
         QCOMPARE(reloaded.startPage()->topSiteRows(), 1);
     }
     {
-        // Hand-edited file: out of range reads default.
         QSettings file(path, QSettings::IniFormat);
         file.setValue(QStringLiteral("startPageTopSiteRows"), 5);
     }
@@ -1061,8 +1027,6 @@ void tst_settings::isSearchUrl()
     QCOMPARE(settings.searchEngines()->isSearchUrl(url), search);
 }
 
-// sailfish-browser's three notch guard modes stored as chosen; out-of-range refused;
-// cutout avoidance follows mode.
 void tst_settings::notchGuard()
 {
     QTemporaryDir dir;
@@ -1094,7 +1058,6 @@ void tst_settings::notchGuardOfAnEarlierRelease_data()
     QTest::addColumn<QVariant>("notchGuard");
     QTest::addColumn<int>("expected");
 
-    // Old switch: on = every page below cutout, off = none.
     QTest::newRow("switched on") << QVariant(true) << QVariant() << int(Settings::NotchGuardForced);
     QTest::newRow("switched off") << QVariant(false) << QVariant()
                                   << int(Settings::NotchGuardDisabled);
@@ -1188,8 +1151,6 @@ void tst_settings::contentSwitches()
     QVERIFY(!reloaded.privacy()->javascript());
 }
 
-// Old Do Not Track file: GPC starts as DNT was, old key removed; existing GPC kept. Neither:
-// default, on.
 void tst_settings::globalPrivacyControlTakesDoNotTracksPlace_data()
 {
     QTest::addColumn<QVariant>("doNotTrack");
@@ -1273,7 +1234,6 @@ void tst_settings::dohProtection()
     Sections edited(path);
     QCOMPARE(edited.doh()->protection(), int(DohSettings::ProtectionIncreased));
 
-    // Fresh file: turning off from default sticks.
     const QString fresh = dir.path() + QStringLiteral("/fresh.conf");
     {
         Sections settings(fresh);
@@ -1336,7 +1296,6 @@ void tst_settings::dohProvider()
     Sections edited(path);
     QCOMPARE(edited.doh()->provider(), DohSettings::defaultProvider());
     QVERIFY(!edited.doh()->customProvider());
-    // Old default picked by hand stays, as built-in, not custom.
     edited.doh()->setProvider(cloudflare);
     Sections chosen(path);
     QCOMPARE(chosen.doh()->provider(), cloudflare);

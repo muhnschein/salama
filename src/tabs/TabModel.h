@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Modelled on sailfish-browser apps/history/declarativetabmodel.{h,cpp}
-// (Copyright (c) 2013 Jolla Ltd., (c) 2021 Open Mobile Platform LLC, MPL-2.0).
+// Copyright (c) 2013 Jolla Ltd., (c) 2021 Open Mobile Platform LLC: sailfish-browser
+// apps/history/declarativetabmodel.{h,cpp}
 #pragma once
 
 #include "ModelRoles.h"
@@ -25,9 +24,7 @@ class TabGroupModel;
 class TabPersistence;
 class ThumbnailWriter;
 
-// All tabs, every group, one list: view per row, so group change must not remove/insert rows.
-// Over S1448 method count on purpose: all state changes signal as row changes, from here.
-class TabModel : public QAbstractListModel // NOSONAR(cpp:S1448) one list of rows, told from here
+class TabModel : public QAbstractListModel // NOSONAR(cpp:S1448)
 {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -55,15 +52,12 @@ public:
         Thumbnail,
         Active,
         Group,
-        // Keeps view: front + most recent, up to limit.
         Live,
-        // As shown (behind-front plays as paused). Not persisted.
         Media,
         Muted
     };
 
-    // Unscoped: Qt 5.6 QML reads no scoped enum.
-    enum MediaState // NOSONAR(cpp:S3642) QML on Qt 5.6 reads no scoped enum
+    enum MediaState // NOSONAR(cpp:S3642)
     {
         NoMedia,
         MediaPlaying,
@@ -71,7 +65,6 @@ public:
     };
     Q_ENUM(MediaState)
 
-    // Kept only while playing.
     struct MediaMetadata
     {
         QString title;
@@ -89,7 +82,6 @@ public:
         }
     };
 
-    // Null persistence = memory only. Empty thumbnail dir = no previews.
     explicit TabModel(TabPersistence *persistence, QString thumbnailDirectory = QString(),
                       QObject *parent = nullptr);
 
@@ -110,10 +102,8 @@ public:
     QString activeMediaArtwork() const;
     const QList<Tab> &tabs() const;
 
-    // 0 if url external (tel:, sms:, ...). No url = start page.
     Q_INVOKABLE int newTab(const QString &url);
     Q_INVOKABLE int newTabInDefaultGroup(const QString &url);
-    // No view until fronted.
     Q_INVOKABLE int newTabBehind(const QString &url, const QString &title);
     Q_INVOKABLE void activateTab(int index);
     Q_INVOKABLE bool activateTabById(int tabId);
@@ -126,20 +116,14 @@ public:
     Q_INVOKABLE int tabIdForUrl(const QString &url) const;
     Q_INVOKABLE QString groupNameOf(int tabId) const;
 
-    // Engine's report of where tab is: visit when new (or tab's first or after request()).
     Q_INVOKABLE void updateUrl(int tabId, const QString &url);
-    // Address asked of engine, not yet resolved (qtmozembed shows it at once): tab shows it, no
-    // visit; engine's next report is the visit, even of same address.
     Q_INVOKABLE void request(int tabId, const QString &url);
-    // Passed on every time: history and bookmarks key by page, and next page often shares both.
     Q_INVOKABLE void updateTitle(int tabId, const QString &title);
     Q_INVOKABLE void updateFavicon(int tabId, const QString &favicon);
     Q_INVOKABLE void showStartPage(int tabId);
 
-    // Fresh name each call so cache never masks new grab.
     Q_INVOKABLE QString thumbnailPath(int tabId);
     Q_INVOKABLE void updateThumbnail(int tabId, const QString &path);
-    // Encodes off GUI thread. Superseded or post-close writes dropped.
     Q_INVOKABLE bool storeThumbnail(int tabId, const QVariant &image);
     ThumbnailWriter *thumbnailWriter() const
     {
@@ -147,7 +131,6 @@ public:
     }
 
     MediaState mediaState(int tabId) const;
-    // Engine holds hidden document's media: playing page behind front shows paused.
     MediaState shownMediaState(int tabId) const;
     void setMediaState(int tabId, MediaState state);
     MediaMetadata mediaMetadata(int tabId) const;
@@ -155,7 +138,6 @@ public:
     bool isMuted(int tabId) const;
     void setMuted(int tabId, bool muted);
 
-    // Default group: first, can't rename/remove/move.
     const QList<TabGroup> &groups() const;
     int groupIndexOf(int groupId) const;
     int defaultGroupId() const;
@@ -168,11 +150,9 @@ public:
     bool removeGroup(int groupId);
     bool ungroup(int groupId);
     bool moveGroup(int from, int to);
-    // Row stays, so view stays.
     bool moveTabToGroup(int tabId, int groupId);
     QStringList groupThumbnails(int groupId, int limit) const;
 
-    // 0 = all.
     static const int LiveTabLimit = 5;
     int liveTabLimit() const;
     void setLiveTabLimit(int limit);
@@ -185,7 +165,6 @@ public:
 
 signals:
     void countChanged();
-    // Emitted first, while leaving page still on screen.
     void activeTabLeaving(int tabId);
     void activeTabChanged();
     void recentTabsChanged();
@@ -222,7 +201,6 @@ private:
     QString m_thumbnailDirectory;
     QList<Tab> m_tabs;
     QList<TabGroup> m_groups;
-    // Next url report = visit even if unchanged: new tabs, requested addresses.
     QList<int> m_awaitingVisit;
     GroupTabModel *m_groupTabs;
     TabGroupModel *m_groupModel;
@@ -236,11 +214,10 @@ private:
     int m_currentGroupId = 0;
     int m_nextTabId = 1;
     int m_nextGroupId = 1;
-    // Counter not ms: immune to clock stepping back.
     qint64 m_activationClock = 0;
     int m_thumbnailCounter = 0;
     ThumbnailWriter *m_thumbnailWriter;
     QHash<int, QString> m_pendingThumbnails;
 };
 
-} // namespace Salama
+}

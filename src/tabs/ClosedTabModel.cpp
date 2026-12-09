@@ -118,7 +118,6 @@ void ClosedTabModel::reopen(int row)
     }
     emit countChanged();
 
-    // Last: newTab re-enters tab model.
     const int tabId = m_tabs->newTab(closed.url);
     if (tabId > 0) {
         m_tabs->updateTitle(tabId, closed.title);
@@ -140,4 +139,4 @@ void ClosedTabModel::clear()
     emit countChanged();
 }
 
-} // namespace Salama
+}

@@ -1,4 +1,3 @@
-// Stub: Silica line fading toward ends.
 import QtQuick 2.6
 
 Item {

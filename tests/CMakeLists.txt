@@ -1,9 +1,5 @@
-# Host test suite: no device, SDK or network.
 find_package(Qt5 5.6 REQUIRED COMPONENTS Test Gui Quick Network)
 
-# --- Stub QML modules ---------------------------------------------------------------
-# Stub QML modules copied next to compiled plugin (attached props, enums pure QML can't do).
-# Sailfish/Nemo: device-only. QtGraphicalEffects: not on host; tests draw nothing.
 set(STUBS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/silica-stubs)
 set(STUBS_DIR ${CMAKE_BINARY_DIR}/silica-stubs)
 file(GLOB_RECURSE STUB_FILES RELATIVE ${STUBS_SOURCE_DIR}
@@ -26,7 +22,6 @@ set_target_properties(silicastubsplugin PROPERTIES
     PREFIX "lib"
 )
 
-# --- Tests ------------------------------------------------------------------------
 function(salama_add_test name)
     add_executable(${name} ${name}.cpp)
     target_link_libraries(${name} PRIVATE salama-core Qt5::Test Qt5::Gui Qt5::Quick)
@@ -42,10 +37,6 @@ function(salama_add_test name)
     endif()
 endfunction()
 
-# One ctest test per test function (`<name>.<function>`), own process each: ctest -j runs
-# them side by side. Whole tst_qmlload in one process was ~2 min, most of `make test`.
-# Names come from built binary (-functions) after each link (split-test.cmake); before
-# first build, a placeholder test fails, saying so.
 set(SALAMA_SPLIT_TESTS tst_qmlload)
 function(salama_split_test name)
     set(list ${CMAKE_CURRENT_BINARY_DIR}/${name}_tests.cmake)
@@ -93,10 +84,8 @@ foreach(test
 )
     salama_add_test(${test})
 endforeach()
-# OpenSearch descriptions served from loopback.
 target_link_libraries(tst_qmlload PRIVATE Qt5::Network)
 add_dependencies(tst_qmlload silicastubsplugin)
-# Catalogs as RPM installs them (translations/CMakeLists.txt).
 target_compile_definitions(tst_translations PRIVATE
     SALAMA_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/translations")
 add_dependencies(tst_translations translations)

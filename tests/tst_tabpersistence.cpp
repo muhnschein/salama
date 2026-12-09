@@ -41,7 +41,7 @@ Tab makeTab(int id, const QString &url)
     return tab;
 }
 
-} // namespace
+}
 
 void tst_tabpersistence::roundTrip()
 {
@@ -58,7 +58,6 @@ void tst_tabpersistence::roundTrip()
     QCOMPARE(tabs.at(0).id, 7);
     QCOMPARE(tabs.at(1).id, 3);
     QCOMPARE(tabs.at(1).title, QStringLiteral("Title 3"));
-    // Cover order stored with tab, not derived on load.
     QCOMPARE(tabs.at(0).lastActive, 7LL);
     QCOMPARE(tabs.at(0).groupId, 1);
 
@@ -89,7 +88,6 @@ void tst_tabpersistence::saveOrderRenumbers()
 
     QList<Tab> tabs = persistence.loadTabs();
     tabs.move(0, 2);
-    // Invalid tab mid-list: no row, takes no position.
     tabs.insert(1, makeTab(0, QStringLiteral("https://nowhere.example/")));
     persistence.saveOrder(tabs);
 
@@ -103,8 +101,6 @@ void tst_tabpersistence::saveOrderRenumbers()
     QCOMPARE(persistence.loadTabs().at(3).id, 4);
 }
 
-// Grid drag saves order on every cell crossed. Each tab its own commit froze drag (50 tabs,
-// 4 disk syncs each): one commit, rows whose place is unchanged left alone.
 void tst_tabpersistence::saveOrderWritesOnceAndOnlyMoves()
 {
     QTemporaryDir dir;
@@ -119,14 +115,12 @@ void tst_tabpersistence::saveOrderWritesOnceAndOnlyMoves()
     };
     QList<Tab> tabs = persistence.loadTabs();
 
-    // Neighbours swapped: two rows written.
     tabs.move(10, 11);
     const int before = scalar(QStringLiteral("SELECT total_changes()"), 0);
     persistence.saveOrder(tabs);
     QCOMPARE(scalar(QStringLiteral("SELECT total_changes()"), 0) - before, 2);
     QCOMPARE(persistence.loadTabs().at(10).id, 12);
 
-    // Every place moved: one commit, so write-ahead log gains a few pages, not one per tab.
     QCOMPARE(scalar(QStringLiteral("PRAGMA wal_checkpoint(TRUNCATE)"), 0), 0);
     std::reverse(tabs.begin(), tabs.end());
     persistence.saveOrder(tabs);

@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
-//
-// Nav bar address in edit; host's size so text doesn't jump. sailfish-browser's entry: faint slab
-// as tall as field, no underline or label, text centred, starting at page margin.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 TextField {
     id: field
 
-    // Silica clears focus on press outside field; pane press isn't end of typing.
     property bool keepsFocus: false
 
     objectName: "addressField"
@@ -33,7 +29,6 @@ TextField {
         font: field.font
     }
 
-    // Via Binding: Silica lacking prop logs, doesn't fail load.
     Binding {
         target: field
         property: "textLeftMargin"
@@ -46,7 +41,6 @@ TextField {
         value: Theme.paddingLarge
     }
 
-    // Always bound: on Qt 5.6 released Binding leaves plain values as-is.
     Binding {
         target: field
         property: "focusOutBehavior"
