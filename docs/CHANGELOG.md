@@ -5,15 +5,17 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
 ### Added
-- Salama can open web links from other apps. When you tap a link, Sailfish OS asks whether to open it in Salama or the Web Browser. Sailfish OS has no default browser setting, so it asks each time
+- Salama can open web links from other apps. When you tap a link, Sailfish OS asks whether to open it in Salama or the Web Browser. Sailfish OS has no default browser setting, so it asks each time (#78)
 
 ### Changed
-- New app icon: yellow bolt on an indigo drop, flat. The cover's dotted bolt and the tutorial's first card follow it. New tagline: "A better web browser for Sailfish OS"
-- Quick action icons on the cover match the stock apps: search and star are the system's own, the rest are redrawn in the same bold, filled style instead of thin outlines. In cover settings, the icons for "Open a bookmark" now sit right under it
+- New app icon: yellow bolt on an indigo drop, flat. The cover's dotted bolt and the tutorial's first card follow it. New tagline: "A better web browser for Sailfish OS" (#71)
+- Quick action icons on the cover match the stock apps: search and star are the system's own, the rest are redrawn in the same bold, filled style instead of thin outlines. In cover settings, the icons for "Open a bookmark" now sit right under it (#80)
 
 ### Fixed
-- Taps no longer turn slow after Salama has run a long time with a self-refreshing page open, such as a dashboard. Pages no longer reload themselves while Salama is in the background; they catch up when you come back (#75)
+- Taps no longer turn slow after Salama has run a long time with a self-refreshing page open, such as a dashboard. Pages no longer reload themselves while Salama is in the background; they catch up when you come back (#75, #77)
 
 ## [0.9.0] - 2026-11-05
 
