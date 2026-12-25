@@ -133,6 +133,8 @@ private:
     QString freePath(const QString &name) const;
     bool pathTaken(int row) const;
     void refuse(int row);
+    void discardUnfinished(const Download &download);
+    void removeLeftovers(const QString &path) const;
     void removeRow(int row);
     void dropOldest();
 
@@ -149,6 +151,7 @@ private:
     int m_runningProgress = 0;
     bool m_runningProgressKnown = false;
     QHash<QString, QString> m_requested;
+    QHash<int, QString> m_stopping;
 };
 
 }

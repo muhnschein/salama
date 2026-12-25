@@ -15,6 +15,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - "Save image", "Save link" and "Download again" say that the download failed when the site sent an error page instead of a picture, video, PDF or archive. They no longer keep that page as the file (#88)
 - The address bar no longer suggests downloads whose file was deleted (#107), and says "Paused" or "Stopped" instead of "Cancelled" (#116)
 - Downloads whose size the site doesn't tell no longer sit at "0%" until they finish. They say "Downloading", without a percentage (#147)
+- Removing a download that hasn't finished deletes the part that already arrived, instead of leaving it in the Downloads folder under an odd name (#148)
 
 ## [0.10.0] - 2026-12-10
 

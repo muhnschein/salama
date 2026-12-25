@@ -89,6 +89,23 @@ bool expectsMediaOrArchive(const DownloadModel::Download &download)
     return !named.isEmpty() && std::all_of(named.cbegin(), named.cend(), isMediaOrArchive);
 }
 
+QStringList partialFiles(const QFileInfo &target)
+{
+    const QString name = target.fileName();
+    const int dot = name.indexOf(QLatin1Char('.'));
+    const QString base = name.left(dot);
+    const QString ending = dot < 0 ? QString() : name.mid(dot);
+    const QRegularExpression partial(
+        QStringLiteral("\\A%1\\.[A-Za-z0-9_-]{8}%2\\.part\\z")
+            .arg(QRegularExpression::escape(base), QRegularExpression::escape(ending)));
+    const QDir directory = target.dir();
+    QStringList paths;
+    for (const QString &entry : directory.entryList(QDir::Files).filter(partial)) {
+        paths.append(directory.filePath(entry));
+    }
+    return paths;
+}
+
 bool holdsErrorPage(const DownloadModel::Download &download)
 {
     return download.answerUnchecked && expectsMediaOrArchive(download) &&
@@ -265,6 +282,11 @@ void DownloadModel::observe(const QString &topic, const QVariant &data)
         return;
     }
     if (row < 0) {
+        if (msg == QLatin1String("dl-done")) {
+            m_stopping.remove(engineId);
+        } else if (msg == QLatin1String("dl-cancel") || msg == QLatin1String("dl-fail")) {
+            removeLeftovers(m_stopping.take(engineId));
+        }
         return;
     }
     if (msg == QLatin1String("dl-progress")) {
@@ -465,15 +487,15 @@ void DownloadModel::clearSince(double since)
 {
     const int before = m_downloads.count();
     for (int row = m_downloads.count() - 1; row >= 0; --row) {
-        const Download &download = m_downloads.at(row);
+        const Download download = m_downloads.at(row);
         if (download.status == Running || double(download.started) < since) {
             continue;
         }
-        const int id = download.id;
         beginRemoveRows(QModelIndex(), row, row);
         m_downloads.removeAt(row);
         endRemoveRows();
-        erase(id);
+        erase(download.id);
+        discardUnfinished(download);
     }
     if (m_downloads.count() != before) {
         emit countChanged();
@@ -496,9 +518,13 @@ void DownloadModel::clear()
     for (int row = 0; row < m_downloads.count(); ++row) {
         pause(row);
     }
+    const QList<Download> removed = m_downloads;
     beginRemoveRows(QModelIndex(), 0, m_downloads.count() - 1);
     m_downloads.clear();
     endRemoveRows();
+    for (const Download &download : removed) {
+        discardUnfinished(download);
+    }
     QSqlQuery query(m_db);
     query.prepare(QStringLiteral("DELETE FROM download"));
     run(query);
@@ -646,6 +672,34 @@ void DownloadModel::refuse(int row)
     setStatus(row, Failed);
 }
 
+void DownloadModel::discardUnfinished(const Download &download)
+{
+    if (download.status == Running) {
+        m_stopping.insert(download.engineId, download.path);
+    } else if (download.status != Done) {
+        removeLeftovers(download.path);
+    }
+}
+
+void DownloadModel::removeLeftovers(const QString &path) const
+{
+    if (path.isEmpty() || m_requested.contains(path) ||
+        std::any_of(m_downloads.cbegin(), m_downloads.cend(),
+                    [&path](const Download &download) { return download.path == path; })) {
+        return;
+    }
+    const QFileInfo target(path);
+    QStringList leftovers = partialFiles(target);
+    if (target.isFile() && target.size() == 0) {
+        leftovers.append(path);
+    }
+    for (const QString &leftover : qAsConst(leftovers)) {
+        if (!QFile::remove(leftover)) {
+            qWarning() << "DownloadModel: cannot delete" << leftover;
+        }
+    }
+}
+
 void DownloadModel::setStatus(int row, Status status)
 {
     Download &download = m_downloads[row];
@@ -703,11 +757,12 @@ void DownloadModel::request(const QVariantMap &data)
 
 void DownloadModel::removeRow(int row)
 {
-    const int id = m_downloads.at(row).id;
+    const Download download = m_downloads.at(row);
     beginRemoveRows(QModelIndex(), row, row);
     m_downloads.removeAt(row);
     endRemoveRows();
-    erase(id);
+    erase(download.id);
+    discardUnfinished(download);
     emit countChanged();
     recount();
 }
@@ -717,11 +772,15 @@ void DownloadModel::dropOldest()
     if (m_downloads.count() <= Limit) {
         return;
     }
+    const QList<Download> removed = m_downloads.mid(Limit);
     beginRemoveRows(QModelIndex(), Limit, m_downloads.count() - 1);
     while (m_downloads.count() > Limit) {
         erase(m_downloads.takeLast().id);
     }
     endRemoveRows();
+    for (const Download &download : removed) {
+        discardUnfinished(download);
+    }
 }
 
 void DownloadModel::load()
