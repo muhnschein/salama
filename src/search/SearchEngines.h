@@ -4,6 +4,7 @@
 
 #include "settings/SettingsSection.h"
 
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -45,8 +46,10 @@ public:
     QString keyAt(int index) const;
     QString templateAt(int index) const;
 
-    Q_INVOKABLE bool offerEngine(const QString &title, const QString &href, const QString &host);
-    Q_INVOKABLE bool addFoundEngine(const QString &href, const QString &description);
+    Q_INVOKABLE bool askForEngine(const QString &title, const QString &href);
+    Q_INVOKABLE bool offerEngine(const QString &title, const QString &href, const QString &host,
+                                 const QString &description);
+    Q_INVOKABLE bool addFoundEngine(const QString &href);
     Q_INVOKABLE void forgetFoundEngine(const QString &href);
     Q_INVOKABLE void forgetFoundEngines();
     Q_INVOKABLE void removeAddedEngine(const QString &key);
@@ -74,10 +77,13 @@ private:
         QString title;
         QString href;
         QString host;
+        QString name;
+        QString urlTemplate;
     };
 
     void rebuildResults();
     QVector<Engine> engines() const;
+    bool mayOffer(const QString &title, const QString &href) const;
     bool hasEngineNamed(const QString &name) const;
     QString uniqueKey(const QString &name) const;
     void readStored();
@@ -87,6 +93,7 @@ private:
     QVector<Engine> m_added;
     QVector<Found> m_found;
     QVector<Results> m_results;
+    QSet<QString> m_asked;
 };
 
 }

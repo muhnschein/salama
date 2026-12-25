@@ -8,6 +8,7 @@ Item {
 
     property var target
     property string appIcon
+    property string picture
 
     readonly property bool hasTitle: target.title.length > 0
 
@@ -36,7 +37,7 @@ Item {
 
             objectName: "linkMenuThumbnail"
             anchors.fill: parent
-            source: header.target.image
+            source: header.picture
             sourceSize.width: width
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

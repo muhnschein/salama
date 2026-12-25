@@ -16,6 +16,18 @@ using Salama::DownloadModel;
 using Salama::HistoryModel;
 using Salama::TabModel;
 
+namespace {
+
+QString findDescription()
+{
+    const QByteArray xml("<OpenSearchDescription><ShortName>Find</ShortName>"
+                         "<Url type=\"text/html\" template=\"https://find.example/results?"
+                         "query={searchTerms}\"/></OpenSearchDescription>");
+    return QString::fromLatin1(xml.toBase64());
+}
+
+}
+
 class tst_core : public QObject
 {
     Q_OBJECT
@@ -294,8 +306,11 @@ void tst_core::clearsOnClose()
                         {QStringLiteral("displayName"), QStringLiteral("a.pdf")},
                         {QStringLiteral("sourceUrl"), QStringLiteral("https://f.example/a.pdf")},
                         {QStringLiteral("targetPath"), QString()}});
-        QVERIFY(core.searchEngines()->offerEngine(
-            QStringLiteral("Find"), QStringLiteral("https://find.example/o"), QString()));
+        QVERIFY(core.searchEngines()->askForEngine(QStringLiteral("Find"),
+                                                   QStringLiteral("https://find.example/o")));
+        QVERIFY(core.searchEngines()->offerEngine(QStringLiteral("Find"),
+                                                  QStringLiteral("https://find.example/o"),
+                                                  QString(), findDescription()));
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
         QCOMPARE(core.tabs()->closedTabs()->count(), 1);
@@ -449,11 +464,10 @@ void tst_core::wiresAddedEnginesToTheStartPage()
     QCOMPARE(core.startPage()->topSites()->count(), 1);
 
     const QString href = QStringLiteral("https://find.example/opensearch.xml");
-    QVERIFY(core.searchEngines()->offerEngine(QStringLiteral("Find"), href, QString()));
-    QVERIFY(core.searchEngines()->addFoundEngine(
-        href, QStringLiteral("<OpenSearchDescription><ShortName>Find</ShortName>"
-                             "<Url type=\"text/html\" template=\"https://find.example/results?"
-                             "query={searchTerms}\"/></OpenSearchDescription>")));
+    QVERIFY(core.searchEngines()->askForEngine(QStringLiteral("Find"), href));
+    QVERIFY(core.searchEngines()->offerEngine(QStringLiteral("Find"), href, QString(),
+                                              findDescription()));
+    QVERIFY(core.searchEngines()->addFoundEngine(href));
     QCOMPARE(core.startPage()->topSites()->count(), 0);
 
     core.searchEngines()->removeAddedEngines();

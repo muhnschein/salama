@@ -5,6 +5,7 @@
 #include "Core.h"
 #include "DateGroup.h"
 #include "downloads/DownloadSearch.h"
+#include "engine/EngineFetch.h"
 #include "engine/PageClipboard.h"
 #include "engine/PageScripts.h"
 #include "permissions/SiteExceptions.h"
@@ -209,6 +210,14 @@ QObject *pageClipboardProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     return keepOwnership(&names);
 }
 
+QObject *engineFetchProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    static EngineFetch names;
+    return keepOwnership(&names);
+}
+
 QObject *pageScriptsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -313,6 +322,7 @@ void registerQmlTypes(Core *core)
     qmlRegisterSingletonType<PageMedia>(ModuleUri, 1, 0, "PageMedia", &pageMediaProvider);
     qmlRegisterSingletonType<PageClipboard>(ModuleUri, 1, 0, "PageClipboard",
                                             &pageClipboardProvider);
+    qmlRegisterSingletonType<EngineFetch>(ModuleUri, 1, 0, "EngineFetch", &engineFetchProvider);
     qmlRegisterSingletonType<PageScripts>(ModuleUri, 1, 0, "PageScripts", &pageScriptsProvider);
     qmlRegisterSingletonType<TabHistory>(ModuleUri, 1, 0, "TabHistory", &tabHistoryProvider);
     qmlRegisterSingletonType<Reader>(ModuleUri, 1, 0, "Reader", &readerProvider);

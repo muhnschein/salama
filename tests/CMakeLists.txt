@@ -1,4 +1,4 @@
-find_package(Qt5 5.6 REQUIRED COMPONENTS Test Gui Quick Network)
+find_package(Qt5 5.6 REQUIRED COMPONENTS Test Gui Quick)
 
 set(STUBS_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/silica-stubs)
 set(STUBS_DIR ${CMAKE_BINARY_DIR}/silica-stubs)
@@ -69,6 +69,7 @@ foreach(test
     tst_opensearch
     tst_searchengines
     tst_omnibarmodel
+    tst_enginefetch
     tst_enginemessages
     tst_pageclipboard
     tst_pagescripts
@@ -89,7 +90,6 @@ foreach(test
 )
     salama_add_test(${test})
 endforeach()
-target_link_libraries(tst_qmlload PRIVATE Qt5::Network)
 add_dependencies(tst_qmlload silicastubsplugin)
 target_compile_definitions(tst_translations PRIVATE
     SALAMA_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/translations")

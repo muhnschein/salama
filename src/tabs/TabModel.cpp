@@ -250,9 +250,9 @@ QString TabModel::activeMediaArtist() const
     return mediaMetadata(m_activeTabId).artist;
 }
 
-QString TabModel::activeMediaArtwork() const
+QString TabModel::activeMediaPicture() const
 {
-    return mediaMetadata(m_activeTabId).artwork;
+    return mediaMetadata(m_activeTabId).picture;
 }
 
 const QList<Tab> &TabModel::tabs() const

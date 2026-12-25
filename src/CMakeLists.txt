@@ -16,6 +16,8 @@ add_library(salama-core STATIC
     downloads/DownloadSearch.h
     engine/EngineData.cpp
     engine/EngineData.h
+    engine/EngineFetch.cpp
+    engine/EngineFetch.h
     engine/EngineMessages.cpp
     engine/EngineMessages.h
     engine/EngineNotices.cpp

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 salama contributors
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 
 namespace Salama {
@@ -19,7 +20,7 @@ class OpenSearch
 public:
     static QString marker();
 
-    static OpenSearchEngine parse(const QString &xml);
+    static OpenSearchEngine parse(const QByteArray &xml);
 
     static bool isTemplate(const QString &urlTemplate);
 

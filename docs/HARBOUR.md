@@ -40,7 +40,7 @@ None.
 
 | Permission | Why |
 |---|---|
-| `Internet` | engine network; Qt for held pictures' thumbnails, cover art of playing media, search engine descriptions |
+| `Internet` | engine network |
 | `WebView` | Gecko embedding: `/usr/share/mozilla`, transfer engine for downloads (needed by any `Sailfish.WebView` user) |
 | `Audio` | page sound. `Base` profile blocks PulseAudio (`nosound`) without it; `WebView` lacks it, so engine plays silent. Also admits mic at PulseAudio level; recording gated by `Microphone` |
 | `Downloads` | engine saves to `~/Downloads/Salama`, app creates folder |
