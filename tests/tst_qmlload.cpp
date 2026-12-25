@@ -337,6 +337,7 @@ private slots:
     void siteExceptionsPage();
     void siteExceptionsAskEachTime();
     void menuHeadOpensSiteDetails();
+    void siteTextIsNeverMarkup();
     void siteDetailsConnection();
     void sitePermissionsReadOnceTheEngineIsUp();
     void brokenConnectionIsMarkedEverywhere_data();
@@ -10629,6 +10630,30 @@ void tst_qmlload::sitePermissionsReadOnceTheEngineIsUp()
                  .value(QStringLiteral("msg"))
                  .toString(),
              QStringLiteral("get-all"));
+}
+
+void tst_qmlload::siteTextIsNeverMarkup()
+{
+    const QString hostile = QStringLiteral("<img src=\"http://leak.example/x.png\">");
+    m_core->tabs()->updateTitle(m_core->tabs()->activeTabId(), hostile);
+    const auto plain = [this](const char *name) {
+        return evaluate(find(QLatin1String(name)), QStringLiteral("textFormat === Text.PlainText"))
+            .toBool();
+    };
+
+    tapBar(QStringLiteral("menu"));
+    click(find(QStringLiteral("menuHeaderDetails")));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("siteDetailsPage"));
+    QCOMPARE(find(QStringLiteral("pageHeaderDescription"))->property("text").toString(), hostile);
+    QVERIFY(plain("pageHeaderDescription"));
+    QVERIFY(plain("pageHeaderTitle"));
+    popPage();
+
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    click(find(QStringLiteral("searchSettingsEntry")));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("searchSettingsPage"));
+    QVERIFY(plain("textSwitchText"));
+    QVERIFY(plain("textSwitchDescription"));
 }
 
 void tst_qmlload::siteDetailsConnection()

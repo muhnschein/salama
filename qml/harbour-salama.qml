@@ -15,6 +15,12 @@ ApplicationWindow {
     }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
 
+    Binding {
+        target: window
+        property: "_defaultLabelFormat"
+        value: Text.PlainText
+    }
+
     function quickAction() {
         var page = pageStack.find(function (candidate) {
             return candidate.objectName === "browserPage"
