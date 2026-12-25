@@ -227,6 +227,13 @@ QObject *notificationPermissionsProvider(QQmlEngine *engine, QJSEngine *scriptEn
     return keepOwnership(registeredCore()->notificationPermissions());
 }
 
+QObject *iconCacheProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->iconCache());
+}
+
 QObject *shareReceiverProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -293,6 +300,7 @@ void registerQmlTypes(Core *core)
                                                       &notificationPermissionsProvider);
     qmlRegisterSingletonType<ShareReceiver>(ModuleUri, 1, 0, "ShareReceiver",
                                             &shareReceiverProvider);
+    qmlRegisterSingletonType<IconCache>(ModuleUri, 1, 0, "IconCache", &iconCacheProvider);
     qmlRegisterSingletonType<WebNotifications>(ModuleUri, 1, 0, "WebNotifications",
                                                &webNotificationsProvider);
     qmlRegisterSingletonType<SitePermissions>(ModuleUri, 1, 0, "SitePermissions",

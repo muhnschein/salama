@@ -109,6 +109,7 @@ private slots:
     void webViewImportOnlyInBrowserPage();
     void delegateRolesExist();
     void singletonMembersExist();
+    void textsDoNotMeasureThemselves();
 };
 
 void tst_qmlstatic::filesExist()
@@ -267,6 +268,42 @@ void tst_qmlstatic::singletonMembersExist()
         }
     }
     QVERIFY(checked > 20);
+}
+
+void tst_qmlstatic::textsDoNotMeasureThemselves()
+{
+    const QRegularExpression opening(QStringLiteral("\\b(?:Label|Text)\\s*\\{"));
+    const QRegularExpression named(QStringLiteral("^[^{]*\\{\\s*id:\\s*(\\w+)"));
+    const QString measure = QStringLiteral("(?:implicit|content|painted)(?:Width|Height)\\b");
+    const QStringList files = qmlFiles();
+    QStringList offences;
+    int texts = 0;
+    for (const QString &file : files) {
+        const QString source = readFile(file);
+        QRegularExpressionMatchIterator it = opening.globalMatch(source);
+        while (it.hasNext()) {
+            const QRegularExpressionMatch match = it.next();
+            int depth = 1;
+            int end = match.capturedEnd();
+            for (; end < source.size() && depth > 0; ++end) {
+                if (source.at(end) == QLatin1Char('{')) {
+                    ++depth;
+                } else if (source.at(end) == QLatin1Char('}')) {
+                    --depth;
+                }
+            }
+            const QString block = source.mid(match.capturedStart(), end - match.capturedStart());
+            const QString id = named.match(block).captured(1);
+            const QString own = QStringLiteral("(?<![\\w.])") +
+                                (id.isEmpty() ? QString() : QStringLiteral("(?:%1\\.)?").arg(id));
+            ++texts;
+            if (QRegularExpression(own + measure).match(block).hasMatch()) {
+                offences.append(file);
+            }
+        }
+    }
+    QVERIFY(texts > 50);
+    QVERIFY2(offences.isEmpty(), qPrintable(offences.join(QLatin1Char(' '))));
 }
 
 QTEST_GUILESS_MAIN(tst_qmlstatic)

@@ -9,6 +9,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
 
 ### Changed
+- Site icons in the start page, History, bookmarks and tab lists are kept on the phone for 30 days instead of being fetched again after every start. Clear browsing data removes them (#96)
 - The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
 
 ### Fixed
@@ -35,6 +36,15 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - One tap on the reader button leaves reader view again, also after you tapped a footnote (#117)
 - Links from other apps open even if their address holds a space or another unusual character. They were dropped without a word (#149)
 - Czech and Latvian no longer promise that DNS over HTTPS hides which site you open, Finnish certificate details say "Valid until" again, and stray formal wording is gone from nine languages (#124)
+- Salama no longer contacts the sites of open and recently closed tabs at every start to load icons for lists nobody sees (#97)
+- A long site name in the address bar uses all the room between the buttons, and is cut at its start, not its end, so the part that says whose site it is stays visible (#98)
+- Long names under start page tiles end in "…" instead of losing both ends (#83)
+- Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
+- Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)
+- Taps and scrolls just above the address bar work on the start page (#105)
+- The cover's Downloads, History and Bookmarks buttons open their page also when Salama was left on another page, such as Settings (#144)
+- The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
+- With every section switched off, the start page stays empty instead of saying "Nothing here yet" (#122)
 
 ## [0.10.0] - 2026-12-10
 
