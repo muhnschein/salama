@@ -38,6 +38,7 @@ void tst_core::wiresTabsToHistory()
     Core core(dir.path(), dir.path() + QStringLiteral("/salama.conf"), downloads);
     QVERIFY(core.storage().isOpen());
     QVERIFY(core.engineMessages() != nullptr);
+    QVERIFY(core.engineNotices() != nullptr);
     QVERIFY(core.settings() != nullptr);
     QVERIFY(core.tabSearch() != nullptr);
     QCOMPARE(core.tabSearch()->count(), 0);
@@ -233,12 +234,15 @@ void tst_core::clearsOnClose()
                         {QStringLiteral("displayName"), QStringLiteral("a.pdf")},
                         {QStringLiteral("sourceUrl"), QStringLiteral("https://f.example/a.pdf")},
                         {QStringLiteral("targetPath"), QString()}});
+        QVERIFY(core.searchEngines()->offerEngine(
+            QStringLiteral("Find"), QStringLiteral("https://find.example/o"), QString()));
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
         QCOMPARE(core.tabs()->closedTabs()->count(), 1);
 
         QVERIFY(!core.privacySettings()->clearHistoryOnClose());
         core.clearOnClose();
+        QCOMPARE(core.searchEngines()->foundEngines().count(), 1);
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
 
@@ -247,6 +251,7 @@ void tst_core::clearsOnClose()
         QCOMPARE(core.history()->count(), 0);
         QCOMPARE(core.downloads()->count(), 0);
         QCOMPARE(core.tabs()->closedTabs()->count(), 0);
+        QVERIFY(core.searchEngines()->foundEngines().isEmpty());
         QCOMPARE(core.tabs()->count(), 1);
         QCOMPARE(core.bookmarks()->count(), 1);
 

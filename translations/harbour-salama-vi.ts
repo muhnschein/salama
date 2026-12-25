@@ -262,6 +262,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Bạn sẽ bị đăng xuất khỏi hầu hết các trang web</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Mật khẩu đã lưu</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Xóa tất cả mật khẩu đã lưu, bất kể khoảng thời gian</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

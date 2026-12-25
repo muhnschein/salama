@@ -18,6 +18,8 @@ add_library(salama-core STATIC
     engine/EngineData.h
     engine/EngineMessages.cpp
     engine/EngineMessages.h
+    engine/EngineNotices.cpp
+    engine/EngineNotices.h
     engine/EnginePermissions.cpp
     engine/EnginePermissions.h
     engine/ExitWatchdog.cpp
