@@ -14,22 +14,17 @@ const QString AnswerMessage = QStringLiteral("salama:fetch-answer");
 const char *const Functions = R"js(    var classes = Components.classes;
     var interfaces = Components.interfaces;
     var mostPixels = 32 * 1024 * 1024;
-    function channelOf(page, address, type, asNobody) {
+    function channelOf(page, address, type, anonymous) {
         var security = interfaces.nsILoadInfo;
         var io = classes["@mozilla.org/network/io-service;1"].getService(interfaces.nsIIOService);
         var uri = io.newURI(address);
         var flags = security.SEC_ALLOW_CROSS_ORIGIN_INHERITS_SEC_CONTEXT
             | security.SEC_DISALLOW_SCRIPT;
-        var channel;
-        if (asNobody) {
-            var nobody = classes["@mozilla.org/scriptsecuritymanager;1"]
-                .getService(interfaces.nsIScriptSecurityManager).createNullPrincipal({});
-            channel = io.newChannelFromURI(uri, null, nobody, nobody, flags, type);
+        var channel = io.newChannelFromURI(uri, anonymous ? null : page, page.nodePrincipal,
+                                           page.nodePrincipal, flags, type);
+        if (anonymous) {
             channel.loadInfo.cookieJarSettings = page.cookieJarSettings;
             channel.loadFlags |= interfaces.nsIRequest.LOAD_ANONYMOUS;
-        } else {
-            channel = io.newChannelFromURI(uri, page, page.nodePrincipal, page.nodePrincipal,
-                                           flags, type);
         }
         channel.loadGroup = page.documentLoadGroup;
         return channel;
@@ -73,7 +68,7 @@ const char *const Functions = R"js(    var classes = Components.classes;
             done(-1);
         }
     }
-    function downloadAsNobody(page, address, type, limit, done) {
+    function downloadAnonymously(page, address, type, limit, done) {
         try {
             load(channelOf(page, address, type, true), limit, done);
         } catch (e) {
@@ -156,9 +151,12 @@ const char *const ScriptTemplate = R"js((function () {
             return Math.sqrt(request.area / (width * height));
         }
         if (!request.area) {
-            downloadAsNobody(page, request.address, types.TYPE_OTHER, textLimit,
-                             function (code, type, bytes) {
-                answer(code === 200 ? btoa(bytes) : "");
+            var address = page.location.protocol === "https:"
+                ? request.address.replace(/^http:/i, "https:") : request.address;
+            downloadAnonymously(page, address, types.TYPE_OTHER, textLimit,
+                                function (code, type, bytes) {
+                answer(code === 0 || code >= 500
+                    ? "" : btoa(code === 200 && bytes || "<missing/>"));
             });
             return;
         }
@@ -180,8 +178,8 @@ const char *const ScriptTemplate = R"js((function () {
         download(page, request.address, types.TYPE_INTERNAL_IMAGE, pictureLimit,
                  function (code, type, bytes) {
             if (code === -1 && request.seen) {
-                downloadAsNobody(page, request.address, types.TYPE_INTERNAL_IMAGE, pictureLimit,
-                                 picture);
+                downloadAnonymously(page, request.address, types.TYPE_INTERNAL_IMAGE,
+                                    pictureLimit, picture);
             } else {
                 picture(code, type, bytes);
             }

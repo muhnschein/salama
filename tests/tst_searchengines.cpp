@@ -76,6 +76,7 @@ private slots:
     void addingAnEngine();
     void uselessDescriptionsAreNotOffered_data();
     void uselessDescriptionsAreNotOffered();
+    void anInterruptedOfferIsAskedForAgain();
     void forgottenOffersDoNotComeBackLate_data();
     void forgottenOffersDoNotComeBackLate();
     void offersOfAnOlderVersionLeaveTheFile();
@@ -271,7 +272,6 @@ void tst_searchengines::uselessDescriptionsAreNotOffered_data()
 {
     QTest::addColumn<QString>("text");
     QTest::newRow("garbage") << "<html><body>Not found";
-    QTest::newRow("empty") << "";
     QTest::newRow("post only") << "<OpenSearchDescription><ShortName>Find</ShortName>"
                                   "<Url type=\"text/html\" method=\"POST\" "
                                   "template=\"https://find.example/\"/>"
@@ -292,6 +292,18 @@ void tst_searchengines::uselessDescriptionsAreNotOffered()
     QVERIFY(list->foundEngines().isEmpty());
     QVERIFY(!list->askForEngine(QStringLiteral("Find"), QLatin1String(FindHref)));
     QVERIFY(list->askForEngine(QStringLiteral("Seek"), QLatin1String(SeekHref)));
+}
+
+void tst_searchengines::anInterruptedOfferIsAskedForAgain()
+{
+    QTemporaryDir dir;
+    Sections settings(dir.path() + QStringLiteral("/salama.conf"));
+    SearchEngines *list = settings.searchEngines();
+    const QString title = QStringLiteral("Find");
+    QVERIFY(list->askForEngine(title, QLatin1String(FindHref)));
+    QVERIFY(!list->askForEngine(title, QLatin1String(FindHref)));
+    QVERIFY(!list->offerEngine(title, QLatin1String(FindHref), QString(), QString()));
+    QVERIFY(offer(list, title, QLatin1String(FindHref)));
 }
 
 void tst_searchengines::forgottenOffersDoNotComeBackLate_data()

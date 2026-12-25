@@ -6224,9 +6224,9 @@ void tst_qmlload::linkMenuForPictures()
     click(find(QStringLiteral("saveImageButton")));
     const QVariantList sent = evaluate(scope, QStringLiteral("WebEngine.notifications")).toList();
     QCOMPARE(sent.count(), 1);
-    const QVariantMap asked = sent.first().toMap().value(QStringLiteral("value")).toMap();
-    QCOMPARE(asked.value(QStringLiteral("from")).toString(), photo);
-    QCOMPARE(asked.value(QStringLiteral("to")).toString(),
+    const QVariantMap saved = sent.first().toMap().value(QStringLiteral("value")).toMap();
+    QCOMPARE(saved.value(QStringLiteral("from")).toString(), photo);
+    QCOMPARE(saved.value(QStringLiteral("to")).toString(),
              QDir(m_core->downloads()->directory()).filePath(QStringLiteral("ridge.jpg")));
     holdOn(view, heldOn(mapLink, QString(), photo));
     click(find(QStringLiteral("copyImageLinkButton")));
@@ -6235,6 +6235,10 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(find(QStringLiteral("linkCopiedNotice"))->property("shownText").toString(),
              QStringLiteral("Image link copied"));
     QVERIFY(!find(QStringLiteral("linkMenuOverlay"))->property("shown").toBool());
+    const int asked = fetchesOf(view).count();
+    holdOn(view, heldOn(mapLink));
+    QVERIFY(menu->property("open").toBool());
+    QCOMPARE(fetchesOf(view).count(), asked);
     QCOMPARE(errors.all(), QString());
 }
 
@@ -7412,7 +7416,7 @@ void answerDescriptions(QObject *view)
                     "<Url type=\"text/html\" template=\"https://q.example/?q="
                     "{searchTerms}\"/></OpenSearchDescription>")},
         {QStringLiteral("/broken.xml"), QByteArray("<html><body>Sign in")},
-        {QStringLiteral("/missing.xml"), QByteArray()}};
+        {QStringLiteral("/missing.xml"), QByteArray("<missing/>")}};
     QVariantMap answers;
     for (auto file = files.cbegin(); file != files.cend(); ++file) {
         answers.insert(xmlAt(file.key()), QString::fromLatin1(file.value().toBase64()));

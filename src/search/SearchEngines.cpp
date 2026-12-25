@@ -310,6 +310,10 @@ bool SearchEngines::offerEngine(const QString &title, const QString &href, const
     if (!mayOffer(title, href) || !m_asked.contains(address)) {
         return false;
     }
+    if (description.isEmpty()) {
+        m_asked.remove(address);
+        return false;
+    }
     const OpenSearchEngine read = OpenSearch::parse(QByteArray::fromBase64(description.toLatin1()));
     if (!read.isValid()) {
         return false;

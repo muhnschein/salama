@@ -20,7 +20,6 @@ var Components = {
         nsIContentPolicy: {
             TYPE_OTHER: 1, TYPE_INTERNAL_IMAGE: 32, TYPE_INTERNAL_IMAGE_FAVICON: 41
         },
-        nsIScriptSecurityManager: 5,
         nsIRequest: { LOAD_BACKGROUND: 1, LOAD_ANONYMOUS: 4 }
     },
     classes: {
@@ -56,9 +55,6 @@ var Components = {
                     return channel;
                 }
             };
-        } },
-        "@mozilla.org/scriptsecuritymanager;1": { getService: function () {
-            return { createNullPrincipal: function () { return "nobody"; } };
         } },
         "@mozilla.org/scriptableinputstream;1": { createInstance: function () {
             return {
