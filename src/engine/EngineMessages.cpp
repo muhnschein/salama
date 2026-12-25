@@ -254,6 +254,17 @@ QVariantMap EngineMessages::searchOffered(const QVariant &data)
     };
 }
 
+QString EngineMessages::contentLoadedMessage() const
+{
+    return QStringLiteral("chrome:contentloaded");
+}
+
+bool EngineMessages::isErrorPage(const QVariant &data)
+{
+    const QString document = data.toMap().value(QStringLiteral("docuri")).toString();
+    return document.startsWith(QLatin1String("about:")) && document != QLatin1String("about:blank");
+}
+
 QString EngineMessages::contextMenuMessage() const
 {
     return QStringLiteral("Content:ContextMenu");

@@ -204,6 +204,9 @@ private slots:
     void sharedLinkLoadsOnlyItself();
     void deletingTheOnlyGroupWithTabs();
     void restoredTabsLoadLazily();
+    void placesInsideAPageKeepItsNameAndIcon();
+    void errorPageKeepsNameAndIcon_data();
+    void errorPageKeepsNameAndIcon();
     void browserMenu();
     void menuSheetLayout();
     void menuBookmarkSigns();
@@ -279,6 +282,8 @@ private slots:
 private:
     bool loadWindow();
     bool restart();
+    QString newestVisit(HistoryModel::Role role) const;
+    void visitPage(const QString &url, const QString &title, const QString &icon);
     void forgetStartupMessages();
     bool startWithoutTabs(bool tutorialShown = true);
     QObject *find(const QString &name) const;
@@ -366,6 +371,23 @@ bool tst_qmlload::restart()
     m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
                           m_dir->path() + QStringLiteral("/Downloads/Salama")));
     return loadWindow();
+}
+
+QString tst_qmlload::newestVisit(HistoryModel::Role role) const
+{
+    HistoryModel *history = m_core->history();
+    return history->data(history->index(0, 0), roleId(role)).toString();
+}
+
+void tst_qmlload::visitPage(const QString &url, const QString &title, const QString &icon)
+{
+    QObject *view = currentWebView();
+    view->setProperty("scriptResult", icon);
+    view->setProperty("loading", true);
+    view->setProperty("url", url);
+    QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), url);
+    view->setProperty("title", title);
+    view->setProperty("loading", false);
 }
 
 bool tst_qmlload::startWithoutTabs(bool tutorialShown)
@@ -3558,6 +3580,85 @@ void tst_qmlload::restoredTabsLoadLazily()
     QCOMPARE(currentWebView()->property("url").toUrl().toString(),
              QStringLiteral("https://three.example/"));
     QCOMPARE(m_core->history()->count(), 3);
+}
+
+void tst_qmlload::placesInsideAPageKeepItsNameAndIcon()
+{
+    const QString topic = QStringLiteral("https://forum.example/t/battery-life/123");
+    const QString icon = QStringLiteral("https://forum.example/icon.png");
+    visitPage(topic, QStringLiteral("Battery life"), icon);
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Battery life"));
+
+    QObject *view = currentWebView();
+    view->setProperty("url", topic + QStringLiteral("/7"));
+    QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), topic + QStringLiteral("/7"));
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Battery life"));
+    QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
+
+    const QString next = QStringLiteral("https://next.example/");
+    view->setProperty("loading", true);
+    view->setProperty("url", next);
+    QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), next);
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), next);
+    QCOMPARE(newestVisit(HistoryModel::Role::Favicon), QString());
+}
+
+void tst_qmlload::errorPageKeepsNameAndIcon_data()
+{
+    QTest::addColumn<bool>("titleFirst");
+    QTest::newRow("title before the document") << true;
+    QTest::newRow("title after the document") << false;
+}
+
+void tst_qmlload::errorPageKeepsNameAndIcon()
+{
+    QFETCH(bool, titleFirst);
+    const QString url = QStringLiteral("https://two.example/");
+    const QString icon = QStringLiteral("https://two.example/icon.png");
+    const QString problem = QStringLiteral("Problem loading page");
+    QObject *view = currentWebView();
+    const auto documentLoaded = [view](const QString &document) {
+        QMetaObject::invokeMethod(
+            view, "recvAsyncMessage", Q_ARG(QString, QStringLiteral("chrome:contentloaded")),
+            Q_ARG(QVariant, QVariantMap({{QStringLiteral("docuri"), document}})));
+    };
+    QVERIFY(view->property("messageListeners")
+                .toStringList()
+                .contains(QStringLiteral("chrome:contentloaded")));
+    visitPage(url, QStringLiteral("Two"), icon);
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two"));
+    QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
+
+    view->setProperty("scriptFails", true);
+    view->setProperty("loading", true);
+    if (titleFirst) {
+        view->setProperty("title", problem);
+    }
+    documentLoaded(QStringLiteral("about:neterror?e=dnsNotFound"));
+    if (!titleFirst) {
+        view->setProperty("title", problem);
+    }
+    view->setProperty("loading", false);
+    QCOMPARE(m_core->tabs()->activeTitle(), problem);
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two"));
+    QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
+
+    view->setProperty("loading", true);
+    documentLoaded(url);
+    view->setProperty("title", QStringLiteral("Two again"));
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two again"));
+    view->setProperty("loading", false);
+    QCOMPARE(m_core->tabs()->activeTitle(), QStringLiteral("Two again"));
+
+    view->setProperty("loading", true);
+    documentLoaded(QStringLiteral("about:neterror?e=dnsNotFound"));
+    view->setProperty("loading", false);
+    view->setProperty("loading", true);
+    view->setProperty("title", QStringLiteral("Two restored"));
+    view->setProperty("loading", false);
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two restored"));
+    QCOMPARE(newestVisit(HistoryModel::Role::Favicon),
+             QStringLiteral("https://two.example/favicon.ico"));
 }
 
 void tst_qmlload::browserMenu()

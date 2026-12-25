@@ -451,15 +451,6 @@ WebViewPage {
                 })
             }
 
-            function fetchFavicon() {
-                var pageUrl = reader.active ? reader.source : url
-                runJavaScript(EngineMessages.faviconScript, function (href) {
-                    TabModel.updateFavicon(tabId, EngineMessages.resolveFavicon(pageUrl, href))
-                }, function () {
-                    TabModel.updateFavicon(tabId, EngineMessages.defaultFavicon(pageUrl))
-                })
-            }
-
             property bool suspended: false
 
             function suspend() {
@@ -497,6 +488,7 @@ WebViewPage {
             }
 
             property ReaderMode reader: ReaderMode { view: webView }
+            property PageIdentity identity: PageIdentity { view: webView; pageTabId: tabId }
             property PageMediaLink media: PageMediaLink { view: webView; pageTabId: tabId }
             property PageNotificationLink notices: PageNotificationLink { view: webView; pageTabId: tabId }
             property PageViewport viewport: PageViewport { view: webView }
@@ -517,10 +509,9 @@ WebViewPage {
                 if (requesting) {
                     TabModel.request(tabId, reader.follow(url))
                 } else {
-                    TabModel.updateUrl(tabId, reader.follow(url))
+                    TabModel.updateUrl(tabId, reader.follow(url), !loading && !identity.failed)
                 }
             }
-            onTitleChanged: TabModel.updateTitle(tabId, title)
             onLoadingChanged: {
                 if (suspended && PageActivity.asleep) {
                     refreshes.hold()
@@ -530,7 +521,6 @@ WebViewPage {
                     chrome = true
                     pageThemeColor = ""
                 } else {
-                    fetchFavicon()
                     fetchThemeColor()
                     captureThumbnail()
                 }

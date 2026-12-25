@@ -24,6 +24,7 @@ class EngineMessages : public QObject
     Q_PROPERTY(QString findMessage READ findMessage CONSTANT)
     Q_PROPERTY(QString findResultMessage READ findResultMessage CONSTANT)
     Q_PROPERTY(QString searchOfferedMessage READ searchOfferedMessage CONSTANT)
+    Q_PROPERTY(QString contentLoadedMessage READ contentLoadedMessage CONSTANT)
     Q_PROPERTY(QString contextMenuMessage READ contextMenuMessage CONSTANT)
     Q_PROPERTY(QString refreshScriptUrl READ refreshScriptUrl CONSTANT)
     Q_PROPERTY(QString refreshMessage READ refreshMessage CONSTANT)
@@ -55,6 +56,8 @@ public:
     QString findResultMessage() const;
 
     QString searchOfferedMessage() const;
+    QString contentLoadedMessage() const;
+    Q_INVOKABLE static bool isErrorPage(const QVariant &data);
 
     Q_INVOKABLE static QVariantMap searchOffered(const QVariant &data);
 

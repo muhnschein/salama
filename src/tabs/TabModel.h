@@ -118,8 +118,9 @@ public:
     Q_INVOKABLE int tabIdForUrl(const QString &url) const;
     Q_INVOKABLE QString groupNameOf(int tabId) const;
 
-    Q_INVOKABLE void updateUrl(int tabId, const QString &url);
+    Q_INVOKABLE void updateUrl(int tabId, const QString &url, bool samePage = false);
     Q_INVOKABLE void request(int tabId, const QString &url);
+    Q_INVOKABLE void showTitle(int tabId, const QString &title);
     Q_INVOKABLE void updateTitle(int tabId, const QString &title);
     Q_INVOKABLE void updateFavicon(int tabId, const QString &favicon);
     Q_INVOKABLE void showStartPage(int tabId);

@@ -535,7 +535,7 @@ QString TabModel::groupNameOf(int tabId) const
     return group < 0 ? QString() : m_groups.at(group).name;
 }
 
-void TabModel::updateUrl(int tabId, const QString &url)
+void TabModel::updateUrl(int tabId, const QString &url, bool samePage)
 {
     if (url.isEmpty() || isExternalUrl(url)) {
         return;
@@ -550,6 +550,13 @@ void TabModel::updateUrl(int tabId, const QString &url)
     }
     showUrl(index, url);
     emit visited(url);
+    if (samePage) {
+        const Tab &tab = m_tabs.at(index);
+        emit titleUpdated(url, tab.title);
+        if (!tab.favicon.isEmpty()) {
+            emit faviconUpdated(url, tab.favicon);
+        }
+    }
 }
 
 void TabModel::request(int tabId, const QString &url)
@@ -585,7 +592,7 @@ void TabModel::showUrl(int index, const QString &url)
     }
 }
 
-void TabModel::updateTitle(int tabId, const QString &title)
+void TabModel::showTitle(int tabId, const QString &title)
 {
     const int index = indexOf(tabId);
     if (index < 0) {
@@ -600,7 +607,16 @@ void TabModel::updateTitle(int tabId, const QString &title)
             emit activeTabDataChanged();
         }
     }
-    emit titleUpdated(tab.url, title);
+}
+
+void TabModel::updateTitle(int tabId, const QString &title)
+{
+    const int index = indexOf(tabId);
+    if (index < 0) {
+        return;
+    }
+    showTitle(tabId, title);
+    emit titleUpdated(m_tabs.at(index).url, title);
 }
 
 void TabModel::updateFavicon(int tabId, const QString &favicon)

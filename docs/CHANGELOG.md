@@ -14,6 +14,8 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Tabs of an ungrouped tab group get their lasting place in the grid right away, and don't jump later (#111)
 - Sites allowed to send notifications keep running in the background after a restart of Salama too, once their page is open (#136)
 - Sites allowed to send notifications stay loaded after you use five other tabs, for the three most recent of their tabs (#137)
+- A page that fails to load, such as without a connection, keeps its name and icon in the history and bookmarks (#138)
+- Places inside a page, such as a chapter or a post in a forum topic, are in the history with the page's name and icon (#140)
 
 ## [0.10.0] - 2026-12-10
 
