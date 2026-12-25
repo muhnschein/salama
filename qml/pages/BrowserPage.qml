@@ -443,7 +443,7 @@ WebViewPage {
             property string pageThemeColor: ""
 
             function fetchThemeColor() {
-                runJavaScript(EngineMessages.themeColorScript, function (value) {
+                pageScript.run(EngineMessages.themeColorScript, function (value) {
                     webView.pageThemeColor = EngineMessages.themeColor(value)
                 }, function () {
                     webView.pageThemeColor = ""
@@ -452,7 +452,7 @@ WebViewPage {
 
             function fetchFavicon() {
                 var pageUrl = reader.active ? reader.source : url
-                runJavaScript(EngineMessages.faviconScript, function (href) {
+                pageScript.run(EngineMessages.faviconScript, function (href) {
                     TabModel.updateFavicon(tabId, EngineMessages.resolveFavicon(pageUrl, href))
                 }, function () {
                     TabModel.updateFavicon(tabId, EngineMessages.defaultFavicon(pageUrl))
@@ -495,6 +495,7 @@ WebViewPage {
                 }, Qt.size(width / 2, height / 2))
             }
 
+            property PageScript pageScript: PageScript { view: webView }
             property ReaderMode reader: ReaderMode { view: webView }
             property PageMediaLink media: PageMediaLink { view: webView; pageTabId: tabId }
             property PageNotificationLink notices: PageNotificationLink { view: webView; pageTabId: tabId }
@@ -502,6 +503,7 @@ WebViewPage {
             property PageSearchLink searches: PageSearchLink { view: webView }
             property PageHistoryLink history: PageHistoryLink { view: webView }
             property PageRefreshes refreshes: PageRefreshes { view: webView }
+            property PageNewTabLink newTabs: PageNewTabLink { view: webView; onRequested: if (isCurrent) browserPage.openChosen(address, true) }
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
             property bool requesting: false

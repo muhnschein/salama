@@ -10,7 +10,7 @@ QtObject {
     property bool coversCutout: false
 
     function fetch() {
-        view.runJavaScript(EngineMessages.viewportScript, function (value) {
+        view.pageScript.run(EngineMessages.viewportScript, function (value) {
             viewport.coversCutout = EngineMessages.coversCutout(value)
         }, function () {
             viewport.coversCutout = false

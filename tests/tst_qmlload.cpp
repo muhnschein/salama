@@ -176,6 +176,8 @@ private slots:
     void editingEndsWithTheKeyboard();
     void thumbnailCapturedOnLoad();
     void faviconResolvedAfterLoad();
+    void pageScriptsAnswerInAnyOrder();
+    void linksForANewTabOpenOne();
     void historyRowsGetPageIcons();
     void tabGrid();
     void gridCellsArePicturesAlone();
@@ -1626,6 +1628,64 @@ void tst_qmlload::thumbnailCapturedOnLoad()
     m_core->tabs()->thumbnailWriter()->waitForDone();
     QCoreApplication::processEvents();
     QCOMPARE(thumbnail(), captured);
+}
+
+void tst_qmlload::pageScriptsAnswerInAnyOrder()
+{
+    QObject *webView = currentWebView();
+    const EngineMessages *messages = m_core->engineMessages();
+    QCOMPARE(webView->property("frameScripts").toStringList().count(messages->pageScriptUrl()), 1);
+    QVERIFY(webView->property("messageListeners")
+                .toStringList()
+                .contains(messages->pageScriptResultMessage()));
+
+    webView->setProperty("holdsScripts", true);
+    evaluate(webView,
+             QStringLiteral("said = [];"
+                            "['a', 'b', 'c'].forEach(function (name) {"
+                            "  pageScript.run(name, function (value) { said.push(name + value) },"
+                            "                 function () { said.push(name + ' failed') })"
+                            "})"));
+    const auto said = [this, webView]() {
+        return evaluate(webView, QStringLiteral("said.join(' ')")).toString();
+    };
+    QCOMPARE(said(), QString());
+    evaluate(webView, QStringLiteral("scriptResult = 2; answerHeld(1)"));
+    QCOMPARE(said(), QStringLiteral("b2"));
+    evaluate(webView, QStringLiteral("scriptFails = true; answerHeld(1)"));
+    QCOMPARE(said(), QStringLiteral("b2 c failed"));
+    evaluate(webView, QStringLiteral("scriptFails = false; scriptResult = 1; answerHeld(0)"));
+    QCOMPARE(said(), QStringLiteral("b2 c failed a1"));
+    QVERIFY(
+        evaluate(webView, QStringLiteral("Object.keys(pageScript.waiting).length === 0")).toBool());
+
+    evaluate(webView, QStringLiteral("said = []; pageScript.ready = false;"
+                                     "pageScript.run('d', null, function () { said.push('d') })"));
+    QCOMPARE(said(), QStringLiteral("d"));
+    QVERIFY(!webView->property("scripts").toStringList().contains(QStringLiteral("d")));
+}
+
+void tst_qmlload::linksForANewTabOpenOne()
+{
+    QObject *view = currentWebView();
+    const EngineMessages *messages = m_core->engineMessages();
+    QCOMPARE(view->property("frameScripts").toStringList().count(messages->newTabScriptUrl()), 1);
+    QVERIFY(view->property("messageListeners").toStringList().contains(messages->newTabMessage()));
+    const auto tapped = [messages](QObject *of, const QString &address) {
+        const QVariantMap data{{QStringLiteral("address"), address}};
+        QMetaObject::invokeMethod(of, "recvAsyncMessage", Q_ARG(QString, messages->newTabMessage()),
+                                  Q_ARG(QVariant, QVariant(data)));
+    };
+    const int tabs = m_core->tabs()->count();
+    const int first = m_core->tabs()->activeTabId();
+
+    tapped(view, QStringLiteral("https://new.example/"));
+    QCOMPARE(m_core->tabs()->count(), tabs + 1);
+    QVERIFY(m_core->tabs()->activeTabId() != first);
+    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://new.example/"));
+
+    tapped(view, QStringLiteral("https://behind.example/"));
+    QCOMPARE(m_core->tabs()->count(), tabs + 1);
 }
 
 void tst_qmlload::faviconResolvedAfterLoad()

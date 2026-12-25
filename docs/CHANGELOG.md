@@ -5,6 +5,11 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Fixed
+- Reader view, the mute button, web notifications, site icons and page colours work on sites with a strict security policy, such as GitHub and the Sailfish OS forum (#134)
+- Links that ask for a new tab open in one, and so do pages a site opens when you tap a button. Before, nothing happened (#135)
+- The band beside the camera cutout takes the page's dark colour when the page is dark (#120)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

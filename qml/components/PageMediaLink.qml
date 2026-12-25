@@ -17,7 +17,7 @@ QtObject {
                 return
             }
             var id = link.pageTabId
-            link.view.runJavaScript(PageMedia.script(id, command), function (answer) {
+            link.view.pageScript.run(PageMedia.script(id, command), function (answer) {
                 PageMedia.answer(id, command, answer)
             }, function () {
                 PageMedia.answer(id, command, "")
