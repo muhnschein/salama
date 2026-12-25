@@ -20,7 +20,7 @@ ApplicationWindow {
             return candidate.objectName === "browserPage"
         })
         if (page) {
-            pageStack.pop(page)
+            pageStack.pop(page, PageStackAction.Immediate)
             page.uncover()
             startQuickAction(page)
         }

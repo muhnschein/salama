@@ -270,6 +270,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Odhlásí tě z většiny webů</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Uložená hesla</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Smaže všechna uložená hesla bez ohledu na časové období</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>
@@ -442,7 +452,7 @@
     </message>
     <message>
         <source>Domain Name System (DNS) over HTTPS sends your request for a domain name through an encrypted connection, providing a secure DNS and making it harder for others to see which website you’re about to access.</source>
-        <translation>Systém DNS (Domain Name System) přes HTTPS odesílá tvůj požadavek na název domény prostřednictvím šifrovaného připojení, čímž zajišťuje bezpečný systém DNS a znemožňuje ostatním zjistit, na kterou webovou stránku se chystáš vstoupit.</translation>
+        <translation>Systém DNS (Domain Name System) přes HTTPS odesílá tvůj požadavek na název domény prostřednictvím šifrovaného připojení, čímž zajišťuje bezpečný systém DNS a ztěžuje ostatním zjistit, na kterou webovou stránku se chystáš vstoupit.</translation>
     </message>
     <message>
         <source>Choose provider</source>
@@ -1657,7 +1667,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Vyberte zde, když je ochrana proti sledování vypnutá</translation>
+        <translation>Vyber zde, když je ochrana proti sledování vypnutá</translation>
     </message>
     <message>
         <source>JavaScript</source>
@@ -1666,7 +1676,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Blocking it stops most sites working</source>
         <extracomment>Under JavaScript in Site permissions</extracomment>
-        <translation>Když ho zablokujete, většina webů nebude fungovat</translation>
+        <translation>Když ho zablokuješ, většina webů nebude fungovat</translation>
     </message>
 </context>
 <context>

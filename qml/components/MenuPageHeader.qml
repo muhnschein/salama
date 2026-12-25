@@ -11,6 +11,7 @@ Item {
     property string title
     property string favicon
     property bool tlsBroken: false
+    property bool tlsKnown: false
     property bool shown: true
     property string fetched: ""
     readonly property bool hasPage: url.length > 0
@@ -127,7 +128,7 @@ Item {
                 width: Theme.iconSizeExtraSmall
                 height: width
                 sourceSize: Qt.size(width, height)
-                visible: header.url.indexOf("https://") === 0
+                visible: header.tlsKnown
                 source: header.tlsBroken ? "image://theme/icon-s-filled-warning"
                                          : "image://theme/icon-s-outline-secure"
                 color: header.tlsBroken ? Theme.errorColor : Theme.secondaryColor

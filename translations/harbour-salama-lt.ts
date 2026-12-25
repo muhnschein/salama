@@ -270,6 +270,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Atjungia tave nuo daugumos svetainių</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Įrašyti slaptažodžiai</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Ištrina visus įrašytus slaptažodžius, nepriklausomai nuo laikotarpio</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>
@@ -1657,7 +1667,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Pasirinkite čia, kai apsauga nuo stebėjimo išjungta</translation>
+        <translation>Pasirink čia, kai apsauga nuo stebėjimo išjungta</translation>
     </message>
     <message>
         <source>JavaScript</source>

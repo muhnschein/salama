@@ -5,7 +5,9 @@
 #include "bookmarks/BookmarkModel.h"
 #include "downloads/DownloadModel.h"
 #include "engine/EngineMessages.h"
+#include "engine/EngineNotices.h"
 #include "engine/PageActivity.h"
+#include "engine/PageDocument.h"
 #include "engine/PageMedia.h"
 #include "engine/TabHistory.h"
 #include "history/HistoryModel.h"
@@ -17,6 +19,7 @@
 #include "settings/SettingsSections.h"
 #include "share/ShareReceiver.h"
 #include "startpage/StartPage.h"
+#include "storage/IconCache.h"
 #include "storage/Storage.h"
 #include "tabs/TabModel.h"
 #include "tabs/TabPersistence.h"
@@ -32,7 +35,9 @@ class Core : public QObject
 
 public:
     Core(const QString &dataDirectory, const QString &configFilePath,
-         const QString &downloadDirectory, QObject *parent = nullptr);
+         const QString &downloadDirectory,
+         const QString &cacheDirectory = Storage::defaultCacheDirectory(),
+         QObject *parent = nullptr);
 
     Storage &storage();
     TabModel *tabs();
@@ -51,8 +56,10 @@ public:
     SitePermissionSettings *sitePermissionSettings();
     OmnibarModel *omnibar();
     EngineMessages *engineMessages();
+    EngineNotices *engineNotices();
     PageActivity *pageActivity();
     PageMedia *pageMedia();
+    PageDocument *pageDocument();
     TabHistory *tabHistory();
     Reader *reader();
     StartPage *startPage();
@@ -60,6 +67,7 @@ public:
     SitePermissions *sitePermissions();
     WebNotifications *webNotifications();
     ShareReceiver *shareReceiver();
+    IconCache *iconCache();
 
     void clearOnClose();
 
@@ -74,8 +82,10 @@ private:
     SettingsSections m_settings;
     OmnibarModel m_omnibar;
     EngineMessages m_engineMessages;
+    EngineNotices m_engineNotices;
     PageActivity m_pageActivity;
     PageMedia m_pageMedia;
+    PageDocument m_pageDocument;
     TabHistory m_tabHistory;
     Reader m_reader;
     StartPage m_startPage;
@@ -83,6 +93,7 @@ private:
     SitePermissions m_sitePermissions;
     WebNotifications m_webNotifications;
     ShareReceiver m_shareReceiver;
+    IconCache m_iconCache;
 };
 
 }

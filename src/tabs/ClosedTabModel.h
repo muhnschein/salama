@@ -41,6 +41,8 @@ public:
 
     Q_INVOKABLE void reopen(int row);
     Q_INVOKABLE void clear();
+    Q_INVOKABLE void clearSince(double since);
+    Q_INVOKABLE int countSince(double since) const;
 
     void record(const Tab &tab);
 

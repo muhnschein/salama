@@ -43,7 +43,7 @@ ListItem {
             width: parent.width
             text: row.match ? Theme.highlightText(row.shownTitle, row.match, Theme.highlightColor)
                             : row.shownTitle
-            textFormat: row.match ? Text.StyledText : Text.AutoText
+            textFormat: row.match ? Text.StyledText : Text.PlainText
             truncationMode: TruncationMode.Fade
             color: row.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
@@ -55,7 +55,7 @@ ListItem {
             text: row.match ? Theme.highlightText(row.subtitle, row.match,
                                                   Theme.secondaryHighlightColor)
                             : row.subtitle
-            textFormat: row.match ? Text.StyledText : Text.AutoText
+            textFormat: row.match ? Text.StyledText : Text.PlainText
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: row.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor

@@ -48,6 +48,7 @@ public:
     Q_INVOKABLE bool offerEngine(const QString &title, const QString &href, const QString &host);
     Q_INVOKABLE bool addFoundEngine(const QString &href, const QString &description);
     Q_INVOKABLE void forgetFoundEngine(const QString &href);
+    Q_INVOKABLE void forgetFoundEngines();
     Q_INVOKABLE void removeAddedEngine(const QString &key);
     Q_INVOKABLE void removeAddedEngines();
 
@@ -65,6 +66,7 @@ private:
         QString name;
         QString urlTemplate;
         QString host;
+        QString href;
     };
 
     struct Found

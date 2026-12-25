@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
 #include "engine/EngineMessages.h"
+#include "engine/EngineNotices.h"
 #include "settings/DohSettings.h"
 #include "settings/PrivacySettings.h"
 #include "settings/Settings.h"
@@ -11,6 +12,7 @@
 
 using Salama::DohSettings;
 using Salama::EngineMessages;
+using Salama::EngineNotices;
 using Salama::PrivacySettings;
 using Salama::Settings;
 using Salama::SitePermissionSettings;
@@ -109,9 +111,11 @@ private slots:
 void tst_enginemessages::constants()
 {
     EngineMessages messages;
-    QCOMPARE(messages.clearPrivateDataTopic(), QStringLiteral("clear-private-data"));
-    QCOMPARE(messages.cookiesAndSiteDataPayload(), QStringLiteral("cookies-and-site-data"));
-    QCOMPARE(messages.cachePayload(), QStringLiteral("cache"));
+    EngineNotices notices;
+    QCOMPARE(notices.clearPrivateDataTopic(), QStringLiteral("clear-private-data"));
+    QCOMPARE(notices.cookiesAndSiteDataPayload(), QStringLiteral("cookies-and-site-data"));
+    QCOMPARE(notices.cachePayload(), QStringLiteral("cache"));
+    QCOMPARE(notices.passwordsPayload(), QStringLiteral("passwords"));
     QVERIFY(messages.faviconScript().contains(QStringLiteral("icon")));
     QVERIFY(messages.faviconScript().contains(QStringLiteral("return ")));
     QVERIFY(!messages.faviconScript().contains(QStringLiteral("function")));

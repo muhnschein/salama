@@ -274,6 +274,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Odjavi te z večine spletnih mest</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Shranjena gesla</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Izbriše vsa shranjena gesla ne glede na časovni obseg</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>
@@ -1675,7 +1685,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Izberite tukaj, ko je zaščita pred sledenjem izklopljena</translation>
+        <translation>Izberi tukaj, ko je zaščita pred sledenjem izklopljena</translation>
     </message>
     <message>
         <source>JavaScript</source>
@@ -1684,7 +1694,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Blocking it stops most sites working</source>
         <extracomment>Under JavaScript in Site permissions</extracomment>
-        <translation>Če ga zavrnete, večina spletnih mest ne deluje</translation>
+        <translation>Če ga zavrneš, večina spletnih mest ne deluje</translation>
     </message>
 </context>
 <context>

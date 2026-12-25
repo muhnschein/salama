@@ -249,6 +249,8 @@ Item {
                     }
 
                     Icon {
+                        id: barBack
+
                         anchors {
                             left: parent.left
                             leftMargin: Theme.horizontalPageMargin
@@ -259,10 +261,9 @@ Item {
                     }
 
                     AddressLabel {
-                        anchors.centerIn: parent
-                        maximumWidth: parent.width - 2 * (Theme.horizontalPageMargin
-                                                          + 2 * Theme.iconSizeMedium
-                                                          + Theme.paddingLarge)
+                        anchors.verticalCenter: parent.verticalCenter
+                        leftEdge: barBack.x + barBack.width + Theme.paddingMedium
+                        rightEdge: barReload.x - Theme.paddingMedium
                     }
 
                     Icon {
@@ -277,6 +278,8 @@ Item {
                     }
 
                     Icon {
+                        id: barReload
+
                         anchors {
                             right: barMenu.left
                             rightMargin: Theme.paddingLarge

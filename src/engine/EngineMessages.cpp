@@ -117,31 +117,6 @@ EngineMessages::EngineMessages(QObject *parent)
 {
 }
 
-QString EngineMessages::clearPrivateDataTopic() const
-{
-    return QStringLiteral("clear-private-data");
-}
-
-QString EngineMessages::cookiesAndSiteDataPayload() const
-{
-    return QStringLiteral("cookies-and-site-data");
-}
-
-QString EngineMessages::memoryPressureTopic() const
-{
-    return QStringLiteral("memory-pressure");
-}
-
-QString EngineMessages::heapMinimizePayload() const
-{
-    return QStringLiteral("heap-minimize");
-}
-
-QString EngineMessages::cachePayload() const
-{
-    return QStringLiteral("cache");
-}
-
 QString EngineMessages::faviconScript() const
 {
     return QStringLiteral(" if (/^about:/.test(document.documentURI)) { return 'about:blank'; }"

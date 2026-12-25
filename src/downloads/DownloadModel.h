@@ -5,6 +5,7 @@
 #include "ModelRoles.h"
 
 #include <QAbstractListModel>
+#include <QHash>
 #include <QList>
 #include <QSet>
 #include <QSqlDatabase>
@@ -23,6 +24,7 @@ class DownloadModel : public QAbstractListModel
     Q_PROPERTY(QString topic READ topic CONSTANT)
     Q_PROPERTY(QString directory READ directory CONSTANT)
     Q_PROPERTY(int runningCount READ runningCount NOTIFY runningChanged)
+    Q_PROPERTY(bool refusing READ refusing WRITE setRefusing NOTIFY refusingChanged)
     Q_PROPERTY(int runningProgress READ runningProgress NOTIFY runningChanged)
 
 public:
@@ -79,6 +81,8 @@ public:
     int runningCount() const;
     int runningProgress() const;
     const QList<Download> &downloads() const;
+    bool refusing() const;
+    void setRefusing(bool refusing);
 
     Q_INVOKABLE void observe(const QString &topic, const QVariant &data);
 
@@ -106,12 +110,16 @@ signals:
     void countChanged();
     void runningChanged();
     void engineRequest(const QString &topic, const QVariantMap &data);
+    void refusingChanged();
+    void refused();
     void started(int downloadId, const QString &name);
     void finished(int downloadId, const QString &name);
     void failed(int downloadId, const QString &name);
 
 private:
     void start(int engineId, const QVariantMap &message);
+    bool refuseNew(int engineId, const QString &msg, const QString &path);
+    bool removeFile(const QString &path) const;
     void setProgress(int row, const QVariant &percent);
     void finish(int row, const QString &path);
     void setStatus(int row, Status status);
@@ -134,6 +142,8 @@ private:
     int m_runningCount = 0;
     int m_runningProgress = 0;
     QSet<QString> m_saved;
+    QHash<int, QString> m_refused;
+    bool m_refusing = false;
 };
 
 }
