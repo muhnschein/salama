@@ -15,11 +15,6 @@ QtObject {
 
     property Connections page: Connections {
         target: link.view
-        onUrlChanged: {
-            if (link.view.loading) {
-                link.install()
-            }
-        }
         onLoadingChanged: {
             if (!link.view.loading) {
                 link.install()

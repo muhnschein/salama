@@ -8583,13 +8583,8 @@ void tst_qmlload::webNotifications()
     view->setProperty("loading", true);
     view->setProperty("loading", false);
     QCOMPARE(installs(), installed + 1);
-    view->setProperty("url", QStringLiteral("https://www.qwant.com/?q=chats"));
-    QCOMPARE(installs(), installed + 1);
-    view->setProperty("loading", true);
     view->setProperty("url", QStringLiteral("https://www.qwant.com/?q=chat"));
-    QCOMPARE(installs(), installed + 2);
-    view->setProperty("loading", false);
-    QCOMPARE(installs(), installed + 3);
+    QCOMPARE(installs(), installed + 1);
 
     relay(view, message(QStringLiteral("show"), 1, QStringLiteral("Hello"), QStringLiteral("room")),
           QLatin1String(ChatSite), QStringLiteral("granted"));

@@ -40,6 +40,7 @@ const QString PngDataUrl = QStringLiteral("data:image/png;base64,");
 const char *const RelayTemplate = R"((function () {
     "use strict";
     var pageEvent = "%1", message = "%2", limit = %3;
+    var install = INSTALL;
     function send(detail) {
         var origin = "", permission = "";
         try { origin = String(content.location.origin); } catch (e) {}
@@ -55,6 +56,21 @@ const char *const RelayTemplate = R"((function () {
     addEventListener("pagehide", function (event) {
         if (event.target === content.document) {
             send(JSON.stringify({ type: "unload" }));
+        }
+    }, true);
+    addEventListener("DOMWindowCreated", function (event) {
+        var page = event.target, window = page.defaultView;
+        if (window !== content) {
+            if (page.nodePrincipal.equals(content.document.nodePrincipal)) {
+                window.wrappedJSObject.Notification = content.wrappedJSObject.Notification;
+            }
+            return;
+        }
+        if (page.nodePrincipal.isContentPrincipal) {
+            Components.utils.evalInSandbox(install, Components.utils.Sandbox(window, {
+                sandboxPrototype: window,
+                wantXrays: false
+            }));
         }
     }, true);
 })();
@@ -335,7 +351,12 @@ QString WebNotifications::messageName() const
 
 QString WebNotifications::relayScript() const
 {
-    return QString::fromUtf8(RelayTemplate).arg(PageEvent, Message).arg(MessageLimit);
+    const QString install =
+        QStringLiteral("(function () {") + pageScript() + QStringLiteral("})()");
+    return QString::fromUtf8(RelayTemplate)
+        .arg(PageEvent, Message)
+        .arg(MessageLimit)
+        .replace(QLatin1String("INSTALL"), literal(install));
 }
 
 QString WebNotifications::relayScriptUrl() const
