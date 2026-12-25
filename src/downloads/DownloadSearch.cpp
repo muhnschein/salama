@@ -4,7 +4,6 @@
 
 #include "DateGroup.h"
 #include "DownloadModel.h"
-#include "settings/SearchSettings.h"
 
 namespace Salama {
 
@@ -25,8 +24,8 @@ QVariant DownloadSearch::data(const QModelIndex &index, int role) const
         return m_words.marked(
             QSortFilterProxyModel::data(index, roleId(DownloadModel::Role::Name)).toString());
     case Role::MarkedHost:
-        return m_words.marked(SearchSettings::displayAddress(
-            QSortFilterProxyModel::data(index, roleId(DownloadModel::Role::Url)).toString()));
+        return m_words.marked(
+            QSortFilterProxyModel::data(index, roleId(DownloadModel::Role::Site)).toString());
     default:
         return QSortFilterProxyModel::data(index, role);
     }

@@ -8,8 +8,12 @@ Item {
 
     property int count
     property int progress
+    property bool progressKnown: true
 
     readonly property int shown: Math.floor(Math.max(0, Math.min(progress, 100)) / 5) * 5
+
+    //: The downloads' progress on the cover: "64%". The number is set larger than what stands around it
+    readonly property var aroundNumber: qsTr("%1%").split("%1")
 
     objectName: "coverDownloads"
 
@@ -57,7 +61,17 @@ Item {
             anchors.centerIn: ring
 
             Row {
+                objectName: "coverDownloadsNumber"
+                visible: downloads.progressKnown
                 anchors.horizontalCenter: parent.horizontalCenter
+
+                Label {
+                    objectName: "coverDownloadsUnitBefore"
+                    anchors.baseline: percent.baseline
+                    text: downloads.aroundNumber[0]
+                    font.pixelSize: Theme.fontSizeMedium
+                    color: Theme.secondaryColor
+                }
 
                 Label {
                     id: percent
@@ -69,9 +83,9 @@ Item {
                 }
 
                 Label {
+                    objectName: "coverDownloadsUnitAfter"
                     anchors.baseline: percent.baseline
-                    //: The unit after the downloads' progress on the cover, set smaller than the number: "64%"
-                    text: qsTr("%")
+                    text: downloads.aroundNumber[1]
                     font.pixelSize: Theme.fontSizeMedium
                     color: Theme.secondaryColor
                 }

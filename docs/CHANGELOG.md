@@ -9,10 +9,18 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
 
 ### Changed
+- Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
+- Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
+- The cover writes the download percentage the way your language does (#33)
 - Site icons in the start page, History, bookmarks and tab lists are kept on the phone for 30 days instead of being fetched again after every start. Clear browsing data removes them (#96)
 - The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
 
 ### Fixed
+- "Download again" and "Retry" no longer overwrite or delete a file that has taken the old name since. The new download gets a free name (#87)
+- "Save image", "Save link" and "Download again" say that the download failed when the site sent an error page instead of a picture, video, PDF or archive. They no longer keep that page as the file (#88)
+- The address bar no longer suggests downloads whose file was deleted (#107), and says "Paused" or "Stopped" instead of "Cancelled" (#116)
+- Downloads whose size the site doesn't tell no longer sit at "0%" until they finish. They say "Downloading", without a percentage (#147)
+- Removing a download that hasn't finished deletes the part that already arrived, instead of leaving it in the Downloads folder under an odd name (#148)
 - Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
