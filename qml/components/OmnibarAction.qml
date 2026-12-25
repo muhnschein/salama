@@ -8,7 +8,6 @@ BackgroundItem {
 
     property string iconSource
     property string title
-    property string subtitle
 
     height: Theme.itemSizeMedium
 
@@ -42,17 +41,6 @@ BackgroundItem {
             textFormat: Text.PlainText
             truncationMode: TruncationMode.Fade
             color: action.highlighted ? Theme.highlightColor : Theme.primaryColor
-        }
-
-        Label {
-            objectName: "omnibarActionSubtitle"
-            width: parent.width
-            visible: text.length > 0
-            text: action.subtitle
-            textFormat: Text.PlainText
-            truncationMode: TruncationMode.Fade
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: action.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
         }
     }
 }

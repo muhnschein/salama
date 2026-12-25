@@ -270,6 +270,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Atjungia tave nuo daugumos svetainių</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Įrašyti slaptažodžiai</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Ištrina visus įrašytus slaptažodžius, nepriklausomai nuo laikotarpio</translation>
+    </message>
 </context>
 <context>
     <name>ClipboardPermissionDialog</name>
@@ -296,11 +306,6 @@
         <extracomment>On the cover, over the ring that shows how far the downloads have come</extracomment>
         <translation>Atsiunčiama</translation>
     </message>
-    <message>
-        <source>%</source>
-        <extracomment>The unit after the downloads&apos; progress on the cover, set smaller than the number: &quot;64%&quot;</extracomment>
-        <translation>%</translation>
-    </message>
     <message numerus="yes">
         <source>%n file(s)</source>
         <extracomment>How many downloads are coming, on the cover, under their progress</extracomment>
@@ -309,6 +314,11 @@
             <numerusform>%n failai</numerusform>
             <numerusform>%n failų</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <extracomment>The downloads&apos; progress on the cover: &quot;64%&quot;. The number is set larger than what stands around it</extracomment>
+        <translation>%1 %</translation>
     </message>
 </context>
 <context>
@@ -541,6 +551,7 @@
     </message>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download whose size the site didn&apos;t tell, so that there is no percentage to show</extracomment>
         <translation>Atsiunčiama, %1 %</translation>
     </message>
     <message>
@@ -561,6 +572,15 @@
         <source>File not found</source>
         <extracomment>A download whose file has been deleted or moved since</extracomment>
         <translation>Nerastas failas</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Atsiunčiama</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pristabdyta</translation>
     </message>
 </context>
 <context>
@@ -910,15 +930,12 @@
     <name>OmnibarResultRow</name>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download the address bar found, whose size the site didn&apos;t tell, so that there is no percentage</extracomment>
         <translation>Atsiunčiama, %1 %</translation>
     </message>
     <message>
         <source>Failed</source>
         <translation>Nepavyko</translation>
-    </message>
-    <message>
-        <source>Cancelled</source>
-        <translation>Atsisakyta</translation>
     </message>
     <message numerus="yes">
         <source>%n tab(s)</source>
@@ -941,6 +958,25 @@
         <source>Switch to tab in %1</source>
         <extracomment>An open tab the address bar found, in another group than the one shown: %1 is the group&apos;s name, or how many tabs it has when it has none</extracomment>
         <translation>Pereiti į kortelę grupėje %1</translation>
+    </message>
+    <message>
+        <source>Paused, %1%</source>
+        <extracomment>A download the address bar found, stopped part way, which can go on: &quot;Paused, 42%&quot;</extracomment>
+        <translation>Pristabdyta, %1 %</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <extracomment>A download stopped in an earlier run, which can only start over</extracomment>
+        <translation>Sustabdyta</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Atsiunčiama</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pristabdyta</translation>
     </message>
 </context>
 <context>
@@ -1675,7 +1711,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Pasirinkite čia, kai apsauga nuo stebėjimo išjungta</translation>
+        <translation>Pasirink čia, kai apsauga nuo stebėjimo išjungta</translation>
     </message>
     <message>
         <source>JavaScript</source>

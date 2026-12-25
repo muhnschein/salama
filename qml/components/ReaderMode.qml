@@ -14,6 +14,7 @@ QtObject {
     property bool readerable: false
     property bool busy: false
     property bool asked: false
+    property bool leaving: false
 
     readonly property var ambience: ({
         "primaryColor": Theme.primaryColor,
@@ -34,6 +35,7 @@ QtObject {
         readerable = false
         busy = false
         asked = false
+        leaving = false
         return active ? source : String(url)
     }
 
@@ -96,10 +98,25 @@ QtObject {
             return
         }
         if (view.canGoBack) {
-            view.goBack()
+            leaving = true
+            view.history.ask()
         } else {
             view.open(source)
         }
+    }
+
+    function leaveThrough(entries) {
+        if (!leaving) {
+            return
+        }
+        leaving = false
+        for (var i = 0; i < entries.length; ++i) {
+            if (entries[i].address === entries[i].url) {
+                view.history.go(entries[i])
+                return
+            }
+        }
+        view.open(source)
     }
 
     function restyle() {
@@ -109,6 +126,11 @@ QtObject {
         view.pageScript.run(Reader.styleScript(ambience), function () {
             view.fetchThemeColor()
         })
+    }
+
+    property Connections history: Connections {
+        target: reader.view ? reader.view.history : null
+        onAnswered: reader.leaveThrough(reader.view.history.entries)
     }
 
     property Connections settings: Connections {

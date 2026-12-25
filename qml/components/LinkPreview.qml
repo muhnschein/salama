@@ -12,10 +12,19 @@ Column {
     property Component pageView
     property real frameHeight: 0
 
+    property bool pageArrived: false
+    readonly property bool waiting: loader.item !== null && !pageArrived
+
     signal openRequested()
 
     objectName: "linkPreview"
     visible: offered
+    onWaitingChanged: DownloadModel.refusing = waiting
+
+    Connections {
+        target: loader.item
+        onUrlChanged: preview.pageArrived = true
+    }
 
     BackgroundItem {
         objectName: "linkPreviewToggle"
@@ -75,6 +84,8 @@ Column {
             border.color: Theme.rgba(Theme.primaryColor, Theme.opacityFaint)
 
             Loader {
+                id: loader
+
                 objectName: "linkPreviewLoader"
                 anchors {
                     fill: parent
@@ -82,6 +93,7 @@ Column {
                 }
                 active: preview.shown
                 sourceComponent: preview.pageView
+                onItemChanged: preview.pageArrived = false
             }
 
             MouseArea {

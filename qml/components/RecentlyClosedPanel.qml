@@ -32,7 +32,7 @@ DockedPanel {
 
         objectName: "closedTabList"
         anchors.fill: parent
-        model: ClosedTabs
+        model: panel.open || panel.moving ? ClosedTabs : null
         clip: true
         header: Item {
             width: closedList.width
@@ -50,8 +50,8 @@ DockedPanel {
         delegate: ClosedTabDelegate {
             onClicked: {
                 ClosedTabs.reopen(index)
-                panel.hide()
                 panel.tabReopened()
+                panel.hide()
             }
         }
 

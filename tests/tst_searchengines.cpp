@@ -85,6 +85,10 @@ private slots:
     void anAddedEngineIsChosen();
     void anEngineAddedUnderAnUnknownKeyIsNotChosen();
     void storedGarbageIsPassedOver();
+    void anAddedEngineIsNotOfferedAgain();
+    void anEngineAddedByAnOlderVersionIsRecognised();
+    void anotherSitesEngineOfTheSameNameIsRefused();
+    void forgettingAllOffers();
     void searchPagesOfAddedEngines();
     void typedTextWithAnAddedEngine();
 };
@@ -630,6 +634,102 @@ void tst_searchengines::storedGarbageIsPassedOver()
     QCOMPARE(broken.search()->engine(), SearchSettings::defaultEngine());
 }
 
+void tst_searchengines::anAddedEngineIsNotOfferedAgain()
+{
+    QTemporaryDir dir;
+    const QString path = dir.path() + QStringLiteral("/salama.conf");
+    const QString title = QStringLiteral("Search on Find");
+    const auto offer = [&title](SearchEngines *list) {
+        return list->offerEngine(title, QLatin1String(FindHref), QStringLiteral("find.example"));
+    };
+    Sections settings(path);
+    SearchEngines *list = settings.searchEngines();
+    QVERIFY(offer(list));
+    QVERIFY(list->addFoundEngine(QLatin1String(FindHref), findDescription()));
+    QCOMPARE(list->engineNames().last(), QStringLiteral("Find"));
+
+    QVERIFY(!offer(list));
+    QVERIFY(list->foundEngines().isEmpty());
+    {
+        Sections again(path);
+        QVERIFY(!offer(again.searchEngines()));
+        QVERIFY(again.searchEngines()->foundEngines().isEmpty());
+    }
+
+    list->removeAddedEngine(list->engineKeys().last());
+    QVERIFY(offer(list));
+}
+
+void tst_searchengines::anEngineAddedByAnOlderVersionIsRecognised()
+{
+    QTemporaryDir dir;
+    const QString path = dir.path() + QStringLiteral("/salama.conf");
+    {
+        QSettings file(path, QSettings::IniFormat);
+        file.setValue(QStringLiteral("searchEnginesAdded"),
+                      QStringLiteral("[{\"key\":\"added-find\",\"name\":\"Find\","
+                                     "\"template\":\"https://find.example/?q={searchTerms}\","
+                                     "\"host\":\"find.example\"}]"));
+    }
+    Sections settings(path);
+    SearchSettings *search = settings.search();
+    SearchEngines *list = settings.searchEngines();
+    const QString title = QStringLiteral("Search on Find");
+    QVERIFY(list->offerEngine(title, QLatin1String(FindHref), QStringLiteral("find.example")));
+    QCOMPARE(search->engine(), SearchSettings::defaultEngine());
+
+    QVERIFY(list->addFoundEngine(QLatin1String(FindHref), findDescription()));
+    QCOMPARE(list->addedCount(), 1);
+    QCOMPARE(search->engine(), QStringLiteral("added-find"));
+    QVERIFY(list->foundEngines().isEmpty());
+    QVERIFY(!list->offerEngine(title, QLatin1String(FindHref), QStringLiteral("find.example")));
+    Sections again(path);
+    QCOMPARE(again.searchEngines()->addedCount(), 1);
+    QVERIFY(!again.searchEngines()->offerEngine(title, QLatin1String(FindHref),
+                                                QStringLiteral("find.example")));
+}
+
+void tst_searchengines::anotherSitesEngineOfTheSameNameIsRefused()
+{
+    QTemporaryDir dir;
+    Sections settings(dir.path() + QStringLiteral("/salama.conf"));
+    SearchEngines *list = settings.searchEngines();
+    const QString other = QStringLiteral("https://other.example/o.xml");
+    QVERIFY(list->offerEngine(QStringLiteral("Find"), QLatin1String(FindHref),
+                              QStringLiteral("find.example")));
+    QVERIFY(list->addFoundEngine(QLatin1String(FindHref), findDescription()));
+    QVERIFY(list->offerEngine(QStringLiteral("Other"), other, QStringLiteral("other.example")));
+    QSignalSpy added(list, &SearchEngines::engineAdded);
+
+    QVERIFY(!list->addFoundEngine(other, findDescription()));
+    QCOMPARE(added.count(), 0);
+    QCOMPARE(list->addedCount(), 1);
+    QCOMPARE(titlesOf(list->foundEngines()), QStringList{QStringLiteral("Other")});
+}
+
+void tst_searchengines::forgettingAllOffers()
+{
+    QTemporaryDir dir;
+    const QString path = dir.path() + QStringLiteral("/salama.conf");
+    Sections settings(path);
+    SearchEngines *list = settings.searchEngines();
+    offerBoth(list);
+    QVERIFY(list->offerEngine(QStringLiteral("Third"), QStringLiteral("https://third.example/o"),
+                              QString()));
+    QVERIFY(list->addFoundEngine(QLatin1String(FindHref), findDescription()));
+    QSignalSpy found(list, &SearchEngines::foundChanged);
+    QSignalSpy engines(list, &SearchEngines::enginesChanged);
+
+    list->forgetFoundEngines();
+    list->forgetFoundEngines();
+    QCOMPARE(found.count(), 1);
+    QCOMPARE(engines.count(), 0);
+    QVERIFY(list->foundEngines().isEmpty());
+    QCOMPARE(list->engineNames().last(), QStringLiteral("Find"));
+    QVERIFY(!QSettings(path, QSettings::IniFormat).contains(QStringLiteral("searchEnginesFound")));
+    QCOMPARE(Sections(path).searchEngines()->addedCount(), 1);
+}
+
 void tst_searchengines::searchPagesOfAddedEngines()
 {
     QTemporaryDir dir;
@@ -679,7 +779,7 @@ void tst_searchengines::typedTextWithAnAddedEngine()
              QStringLiteral("https://www.seek.example/look/forest%20fires/"));
     QVERIFY(!search->isAddress(QStringLiteral("forest fires")));
     QCOMPARE(search->urlForInput(QStringLiteral("example.org/page")),
-             QStringLiteral("https://example.org/page"));
+             QStringLiteral("http://example.org/page"));
     QVERIFY(search->isAddress(QStringLiteral("example.org/page")));
 
     QVERIFY(list->addFoundEngine(

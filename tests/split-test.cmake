@@ -18,6 +18,6 @@ foreach(function IN LISTS functions)
     string(APPEND text
         "add_test([==[${TEST_NAME}.${function}]==] [==[${TEST_EXE}]==] [==[${function}]==])\n"
         "set_tests_properties([==[${TEST_NAME}.${function}]==] PROPERTIES"
-        " ENVIRONMENT QT_QPA_PLATFORM=offscreen)\n")
+        " ENVIRONMENT [==[QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8]==])\n")
 endforeach()
 file(WRITE "${OUT}" "${text}")

@@ -173,6 +173,13 @@ QObject *engineMessagesProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     return keepOwnership(registeredCore()->engineMessages());
 }
 
+QObject *engineNoticesProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->engineNotices());
+}
+
 QObject *pageActivityProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -185,6 +192,13 @@ QObject *pageMediaProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->pageMedia());
+}
+
+QObject *pageDocumentProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->pageDocument());
 }
 
 QObject *pageClipboardProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
@@ -229,6 +243,13 @@ QObject *notificationPermissionsProvider(QQmlEngine *engine, QJSEngine *scriptEn
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->notificationPermissions());
+}
+
+QObject *iconCacheProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->iconCache());
 }
 
 QObject *shareReceiverProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
@@ -285,7 +306,10 @@ void registerQmlTypes(Core *core)
     qmlRegisterSingletonType<OmnibarModel>(ModuleUri, 1, 0, "Omnibar", &omnibarProvider);
     qmlRegisterSingletonType<EngineMessages>(ModuleUri, 1, 0, "EngineMessages",
                                              &engineMessagesProvider);
+    qmlRegisterSingletonType<EngineNotices>(ModuleUri, 1, 0, "EngineNotices",
+                                            &engineNoticesProvider);
     qmlRegisterSingletonType<PageActivity>(ModuleUri, 1, 0, "PageActivity", &pageActivityProvider);
+    qmlRegisterSingletonType<PageDocument>(ModuleUri, 1, 0, "PageDocument", &pageDocumentProvider);
     qmlRegisterSingletonType<PageMedia>(ModuleUri, 1, 0, "PageMedia", &pageMediaProvider);
     qmlRegisterSingletonType<PageClipboard>(ModuleUri, 1, 0, "PageClipboard",
                                             &pageClipboardProvider);
@@ -297,6 +321,7 @@ void registerQmlTypes(Core *core)
                                                       &notificationPermissionsProvider);
     qmlRegisterSingletonType<ShareReceiver>(ModuleUri, 1, 0, "ShareReceiver",
                                             &shareReceiverProvider);
+    qmlRegisterSingletonType<IconCache>(ModuleUri, 1, 0, "IconCache", &iconCacheProvider);
     qmlRegisterSingletonType<WebNotifications>(ModuleUri, 1, 0, "WebNotifications",
                                                &webNotificationsProvider);
     qmlRegisterSingletonType<SitePermissions>(ModuleUri, 1, 0, "SitePermissions",

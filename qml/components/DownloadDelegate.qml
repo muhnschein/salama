@@ -10,6 +10,7 @@ ListItem {
     readonly property bool running: model.status === DownloadModel.Running
     readonly property bool done: model.status === DownloadModel.Done
     readonly property bool failed: model.status === DownloadModel.Failed
+    readonly property bool actionable: running || model.repeatable
     readonly property bool openable: done && model.fileExists
     property bool searching
 
@@ -35,7 +36,7 @@ ListItem {
         }
         MenuItem {
             objectName: "resumeDownloadMenu"
-            visible: !row.running && !row.done
+            visible: model.repeatable
             text: {
                 if (!model.resumable) {
                     //: Fetch again a download the engine has forgotten, from the start
@@ -83,7 +84,7 @@ ListItem {
             anchors.centerIn: parent
             width: Theme.iconSizeMedium
             height: width
-            visible: !row.done
+            visible: row.actionable
             value: model.progress / 100
             progressColor: row.failed ? Theme.errorColor
                                       : row.running ? Theme.highlightColor
@@ -96,7 +97,7 @@ ListItem {
         IconButton {
             objectName: "downloadAction"
             anchors.fill: parent
-            visible: !row.done
+            visible: row.actionable
             icon.source: row.running ? "image://theme/icon-m-pause"
                                      : row.failed || !model.resumable ? "image://theme/icon-m-refresh"
                                                                       : "image://theme/icon-m-play"
@@ -107,7 +108,7 @@ ListItem {
         Icon {
             objectName: "downloadFileIcon"
             anchors.centerIn: parent
-            visible: row.done
+            visible: !row.actionable
             source: says.fileIcon(model.mimeType, model.name)
             opacity: model.fileExists ? 1.0 : Theme.opacityLow
             highlighted: row.highlighted

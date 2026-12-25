@@ -33,7 +33,8 @@ function(salama_add_test name)
         salama_split_test(${name})
     else()
         add_test(NAME ${name} COMMAND ${name})
-        set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT
+            "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8")
     endif()
 endfunction()
 
@@ -57,6 +58,7 @@ endfunction()
 
 foreach(test
     tst_storage
+    tst_iconcache
     tst_tabpersistence
     tst_tabmodel
     tst_historymodel
@@ -73,6 +75,7 @@ foreach(test
     tst_tabhistory
     tst_exitwatchdog
     tst_pageactivity
+    tst_pagedocument
     tst_pagemedia
     tst_webnotifications
     tst_sharereceiver
@@ -87,7 +90,12 @@ foreach(test
     salama_add_test(${test})
 endforeach()
 target_link_libraries(tst_qmlload PRIVATE Qt5::Network)
+target_link_libraries(tst_iconcache PRIVATE Qt5::Network)
 add_dependencies(tst_qmlload silicastubsplugin)
 target_compile_definitions(tst_translations PRIVATE
     SALAMA_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/translations")
 add_dependencies(tst_translations translations)
+add_test(NAME installed_files
+    COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${CMAKE_BINARY_DIR}
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/installed_files -DNAME=${PROJECT_NAME}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/installed-files.cmake)

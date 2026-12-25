@@ -139,7 +139,6 @@ Item {
             iconSource: "image://theme/icon-m-right"
             //: The row above the address bar that opens what was typed as an address
             title: qsTr("Go to %1").arg(pane.typed)
-            subtitle: pane.address
             onClicked: pane.go()
         }
 

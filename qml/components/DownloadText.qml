@@ -11,11 +11,12 @@ QtObject {
             return qsTr("%1 of %2 · %3%").arg(DownloadModel.formatSize(size * percent / 100))
                                         .arg(DownloadModel.formatSize(size)).arg(percent)
         }
-        return qsTr("Downloading, %1%").arg(percent)
+        //: A download whose size the site didn't tell, so that there is no percentage to show
+        return percent > 0 ? qsTr("Downloading, %1%").arg(percent) : qsTr("Downloading")
     }
 
     function status(download) {
-        return state(download) || arrived(download, SearchSettings.displayAddress(download.url))
+        return state(download) || arrived(download, download.site)
     }
 
     function markedStatus(download, markedSite) {
@@ -28,7 +29,11 @@ QtObject {
     }
 
     function arrived(download, site) {
-        return download.size > 0 ? DownloadModel.formatSize(download.size) + " · " + site : site
+        if (download.size === 0) {
+            return site
+        }
+        var size = DownloadModel.formatSize(download.size)
+        return site.length > 0 ? size + " · " + site : size
     }
 
     function state(download) {
@@ -39,10 +44,16 @@ QtObject {
             return qsTr("Failed")
         }
         if (download.status === DownloadModel.Canceled) {
+            if (!download.resumable) {
+                //: A download stopped in an earlier run, which can only start over
+                return qsTr("Stopped")
+            }
+            if (!download.progressKnown) {
+                //: A download stopped part way, which can go on. Its size isn't known, so there is no percentage
+                return qsTr("Paused")
+            }
             //: A download stopped part way, which can go on: "Paused · 42%"
-            return download.resumable ? qsTr("Paused · %1%").arg(download.progress)
-                                      //: A download stopped in an earlier run, which can only start over
-                                      : qsTr("Stopped")
+            return qsTr("Paused · %1%").arg(download.progress)
         }
         if (!download.fileExists) {
             //: A download whose file has been deleted or moved since

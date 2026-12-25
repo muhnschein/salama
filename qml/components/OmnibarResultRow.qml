@@ -18,12 +18,25 @@ ListItem {
             return ""
         }
         if (model.downloadStatus === DownloadModel.Running) {
-            return qsTr("Downloading, %1%").arg(model.progress)
+            //: A download the address bar found, whose size the site didn't tell, so that there is no percentage
+            return model.progressKnown ? qsTr("Downloading, %1%").arg(model.progress) : qsTr("Downloading")
         }
         if (model.downloadStatus === DownloadModel.Failed) {
             return qsTr("Failed")
         }
-        return model.downloadStatus === DownloadModel.Canceled ? qsTr("Cancelled") : ""
+        if (model.downloadStatus === DownloadModel.Canceled) {
+            if (!model.resumable) {
+                //: A download stopped in an earlier run, which can only start over
+                return qsTr("Stopped")
+            }
+            if (!model.progressKnown) {
+                //: A download stopped part way, which can go on. Its size isn't known, so there is no percentage
+                return qsTr("Paused")
+            }
+            //: A download the address bar found, stopped part way, which can go on: "Paused, 42%"
+            return qsTr("Paused, %1%").arg(model.progress)
+        }
+        return ""
     }
     readonly property string detail: {
         if (switches) {
@@ -37,6 +50,9 @@ ListItem {
                                                    : qsTr("%n tab(s)", "", model.groupTabCount))
         }
         if (isFile && downloadState.length > 0) {
+            if (model.host.length === 0) {
+                return downloadState
+            }
             //: Under a download the address bar found: its site, and how it is going
             return qsTr("%1 · %2").arg(marks.marked(model.markedHost)).arg(downloadState)
         }

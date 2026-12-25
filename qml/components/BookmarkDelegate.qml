@@ -10,6 +10,10 @@ ListItem {
     signal editRequested()
     signal removeRequested()
 
+    function askRemoval() {
+        remorseAction(qsTr("Removing bookmark"), function () { delegate.removeRequested() })
+    }
+
     objectName: "bookmarkDelegate"
     contentHeight: Theme.itemSizeMedium
     menu: Component {
@@ -27,9 +31,7 @@ ListItem {
             MenuItem {
                 objectName: "removeBookmarkMenu"
                 text: qsTr("Remove")
-                onClicked: delegate.remorseAction(qsTr("Removing bookmark"), function () {
-                    delegate.removeRequested()
-                })
+                onClicked: delegate.askRemoval()
             }
         }
     }
@@ -62,6 +64,7 @@ ListItem {
             objectName: "bookmarkTitle"
             width: parent.width
             text: model.title
+            textFormat: Text.PlainText
             truncationMode: TruncationMode.Fade
             color: delegate.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
@@ -70,6 +73,7 @@ ListItem {
             objectName: "bookmarkUrl"
             width: parent.width
             text: model.url
+            textFormat: Text.PlainText
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: delegate.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor

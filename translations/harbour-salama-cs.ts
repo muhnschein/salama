@@ -270,6 +270,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Odhlásí tě z většiny webů</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Uložená hesla</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Smaže všechna uložená hesla bez ohledu na časové období</translation>
+    </message>
 </context>
 <context>
     <name>ClipboardPermissionDialog</name>
@@ -296,11 +306,6 @@
         <extracomment>On the cover, over the ring that shows how far the downloads have come</extracomment>
         <translation>Stahuje se</translation>
     </message>
-    <message>
-        <source>%</source>
-        <extracomment>The unit after the downloads&apos; progress on the cover, set smaller than the number: &quot;64%&quot;</extracomment>
-        <translation>%</translation>
-    </message>
     <message numerus="yes">
         <source>%n file(s)</source>
         <extracomment>How many downloads are coming, on the cover, under their progress</extracomment>
@@ -309,6 +314,11 @@
             <numerusform>%n soubory</numerusform>
             <numerusform>%n souborů</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <extracomment>The downloads&apos; progress on the cover: &quot;64%&quot;. The number is set larger than what stands around it</extracomment>
+        <translation>%1 %</translation>
     </message>
 </context>
 <context>
@@ -460,7 +470,7 @@
     </message>
     <message>
         <source>Domain Name System (DNS) over HTTPS sends your request for a domain name through an encrypted connection, providing a secure DNS and making it harder for others to see which website you’re about to access.</source>
-        <translation>Systém DNS (Domain Name System) přes HTTPS odesílá tvůj požadavek na název domény prostřednictvím šifrovaného připojení, čímž zajišťuje bezpečný systém DNS a znemožňuje ostatním zjistit, na kterou webovou stránku se chystáš vstoupit.</translation>
+        <translation>Systém DNS (Domain Name System) přes HTTPS odesílá tvůj požadavek na název domény prostřednictvím šifrovaného připojení, čímž zajišťuje bezpečný systém DNS a ztěžuje ostatním zjistit, na kterou webovou stránku se chystáš vstoupit.</translation>
     </message>
     <message>
         <source>Choose provider</source>
@@ -541,6 +551,7 @@
     </message>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download whose size the site didn&apos;t tell, so that there is no percentage to show</extracomment>
         <translation>Stahuje se, %1 %</translation>
     </message>
     <message>
@@ -561,6 +572,15 @@
         <source>File not found</source>
         <extracomment>A download whose file has been deleted or moved since</extracomment>
         <translation>Soubor nenalezen</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Stahuje se</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pozastaveno</translation>
     </message>
 </context>
 <context>
@@ -910,15 +930,12 @@
     <name>OmnibarResultRow</name>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download the address bar found, whose size the site didn&apos;t tell, so that there is no percentage</extracomment>
         <translation>Stahuje se, %1 %</translation>
     </message>
     <message>
         <source>Failed</source>
         <translation>Selhalo</translation>
-    </message>
-    <message>
-        <source>Cancelled</source>
-        <translation>Zrušeno</translation>
     </message>
     <message numerus="yes">
         <source>%n tab(s)</source>
@@ -941,6 +958,25 @@
         <source>Switch to tab in %1</source>
         <extracomment>An open tab the address bar found, in another group than the one shown: %1 is the group&apos;s name, or how many tabs it has when it has none</extracomment>
         <translation>Přepnout na panel ve skupině %1</translation>
+    </message>
+    <message>
+        <source>Paused, %1%</source>
+        <extracomment>A download the address bar found, stopped part way, which can go on: &quot;Paused, 42%&quot;</extracomment>
+        <translation>Pozastaveno, %1 %</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <extracomment>A download stopped in an earlier run, which can only start over</extracomment>
+        <translation>Zastaveno</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Stahuje se</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pozastaveno</translation>
     </message>
 </context>
 <context>
@@ -1675,7 +1711,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Vyberte zde, když je ochrana proti sledování vypnutá</translation>
+        <translation>Vyber zde, když je ochrana proti sledování vypnutá</translation>
     </message>
     <message>
         <source>JavaScript</source>
@@ -1684,7 +1720,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Blocking it stops most sites working</source>
         <extracomment>Under JavaScript in Site permissions</extracomment>
-        <translation>Když ho zablokujete, většina webů nebude fungovat</translation>
+        <translation>Když ho zablokuješ, většina webů nebude fungovat</translation>
     </message>
 </context>
 <context>

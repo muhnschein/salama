@@ -48,6 +48,7 @@ None.
 | `Videos` | video upload via platform picker |
 | `Music` | audio upload via platform picker |
 | `Documents` | document upload via platform picker |
+| `RemovableMedia` | upload from memory card. `Base` profile blanks `/run/media` (`disable-mnt`) without it; folder permissions above cover home directory only. Jolla's browser holds it too |
 | `MediaIndexing` | picker's Images/Videos/Music/Documents lists are Tracker queries; without `org.freedesktop.Tracker3.Miner.Files` they're empty, only File system left. Jolla's browser holds it for same reason |
 | `Location` | page `navigator.geolocation`; sandbox admits engine position only with this. Without it Site permissions offers useless choice |
 | `Camera` | page `getUserMedia` video; sandbox gates camera on this |
@@ -73,6 +74,8 @@ requires `libkeepalive` (validator dependency list). No permission: `Base` admit
 `com.nokia.mce`.
 Tab pictures written as JPEG (PNG encode 8x slower, on core Gecko paints with): package
 requires `qt5-plugin-imageformat-jpeg` (validator dependency list).
+Site icons of lists kept in `CacheLocation` 30 days via `QtNetwork` (validator library
+list), else Qt fetches them from sites again after every start.
 Upload picker is Sailfish.Pickers' `ContentPickerPage`: each list needs its folder
 permission plus `MediaIndexing`; verified in device smoke test.
 
