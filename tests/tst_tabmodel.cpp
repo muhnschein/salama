@@ -1577,7 +1577,7 @@ void tst_tabmodel::closedTabsAreClearedByTime()
         ClosedTab stored;
         stored.id = i;
         stored.url = QStringLiteral("https://n%1.example/").arg(i);
-        stored.closedAt = i * 100;
+        stored.closedAt = qint64(i) * 100;
         persistence.insertClosedTab(stored);
     }
     TabModel model(&persistence);

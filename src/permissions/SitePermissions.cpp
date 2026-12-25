@@ -21,7 +21,7 @@ bool isDecision(int kind, int decision)
 
 QString siteOf(int kind, const QString &url)
 {
-    const QString origin = EnginePermissions::originOf(url);
+    QString origin = EnginePermissions::originOf(url);
     const QString http = QStringLiteral("http://");
     if (kind != SitePermissions::TrackingProtection || !origin.startsWith(http)) {
         return origin;
