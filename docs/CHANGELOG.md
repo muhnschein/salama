@@ -13,6 +13,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
 
 ### Fixed
+- Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
 - Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
