@@ -57,6 +57,7 @@ jobs:
       - name: make check
         env:
           PACKAGING_LINT_STRICT: "1"
+          LANG: de_DE.UTF-8
         run: |
           ulimit -c unlimited
           make check
