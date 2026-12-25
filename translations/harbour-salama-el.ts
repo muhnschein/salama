@@ -266,6 +266,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Σας αποσυνδέει από τους περισσότερους ιστοτόπους</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Αποθηκευμένοι κωδικοί πρόσβασης</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Διαγράφει όλους τους αποθηκευμένους κωδικούς πρόσβασης, ανεξάρτητα από το χρονικό διάστημα</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

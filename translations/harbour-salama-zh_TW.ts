@@ -125,7 +125,7 @@
     </message>
     <message>
         <source>Add bookmarks as you browse so you can find your favorite sites later</source>
-        <translation>一邊上網，一邊加入書籤，這樣之後就可以再找回您最愛的網站</translation>
+        <translation>一邊上網，一邊加入書籤，這樣之後就可以再找回你最愛的網站</translation>
     </message>
 </context>
 <context>
@@ -261,6 +261,16 @@
         <source>Signs you out of most sites</source>
         <extracomment>What clearing the cookies does</extracomment>
         <translation>會讓你從大多數網站登出</translation>
+    </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>已儲存的密碼</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>刪除所有已儲存的密碼，不受時間範圍限制</translation>
     </message>
 </context>
 <context>

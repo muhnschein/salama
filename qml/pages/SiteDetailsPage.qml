@@ -14,13 +14,19 @@ Page {
     property SitePermissionNames siteNames: SitePermissionNames {}
 
     readonly property string origin: SitePermissions.originOf(url)
-    readonly property bool https: url.indexOf("https://") === 0
-    readonly property var security: view && view.security ? view.security : null
-    readonly property bool tlsBroken:
-        https && !!security && !!security.validState && !security.allGood
-    readonly property bool secure: https && !tlsBroken
+    property ConnectionCheck check: ConnectionCheck {
+        view: detailsPage.view
+        url: detailsPage.url
+    }
+    readonly property bool https: check.https
+    readonly property var security: check.security
+    readonly property bool tlsBroken: check.broken
+    readonly property bool secure: check.secure
+    readonly property bool certificateUnread:
+        !!security && security.notValidAtThisTime === true && security.domainMismatch === true
+        && security.untrusted === true
     readonly property string reason: {
-        if (!tlsBroken) {
+        if (!tlsBroken || certificateUnread) {
             return ""
         }
         if (security.notValidAtThisTime) {
@@ -80,6 +86,7 @@ Page {
             }
 
             SiteSecurityHero {
+                visible: !detailsPage.https || detailsPage.check.known
                 secure: detailsPage.secure
                 verifiedBy: connection.issuerName
                 reason: detailsPage.reason

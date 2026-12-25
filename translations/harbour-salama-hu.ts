@@ -262,6 +262,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>A legtöbb webhelyről kijelentkeztet</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Mentett jelszavak</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Az időtartamtól függetlenül minden mentett jelszót töröl</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>
@@ -1647,7 +1657,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Itt választhat, ha a követés elleni védelem ki van kapcsolva</translation>
+        <translation>Itt választhatsz, ha a követés elleni védelem ki van kapcsolva</translation>
     </message>
     <message>
         <source>JavaScript</source>

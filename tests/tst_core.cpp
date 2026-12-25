@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
 #include "Core.h"
+#include "notifications/NotificationPermissions.h"
 #include "tabs/ClosedTabModel.h"
 
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -12,6 +15,7 @@ using Salama::BookmarkModel;
 using Salama::Core;
 using Salama::DownloadModel;
 using Salama::HistoryModel;
+using Salama::TabModel;
 
 class tst_core : public QObject
 {
@@ -22,12 +26,14 @@ private slots:
     void historyRowsGetTitlesAndIcons();
     void wiresFaviconsAndActiveUrlToBookmarks();
     void restoresState();
+    void tabsReadAfterARestartReachTheHistory();
     void wiresPlaybackToPageMedia();
     void omnibarSearchesTheModels();
     void historyNotRemembered();
     void clearsOnClose();
     void wiresHistoryAndBookmarksToTheStartPage();
     void startPageWaitsUntilShown();
+    void allowedSitesStayLoadedBehindOthers();
     void wiresAddedEnginesToTheStartPage();
 };
 
@@ -38,6 +44,7 @@ void tst_core::wiresTabsToHistory()
     Core core(dir.path(), dir.path() + QStringLiteral("/salama.conf"), downloads);
     QVERIFY(core.storage().isOpen());
     QVERIFY(core.engineMessages() != nullptr);
+    QVERIFY(core.engineNotices() != nullptr);
     QVERIFY(core.settings() != nullptr);
     QVERIFY(core.tabSearch() != nullptr);
     QCOMPARE(core.tabSearch()->count(), 0);
@@ -136,6 +143,41 @@ void tst_core::restoresState()
     QCOMPARE(core.tabs()->liveTabLimit(), 5);
 }
 
+void tst_core::tabsReadAfterARestartReachTheHistory()
+{
+    const auto visits = [](const HistoryModel &history) {
+        int total = 0;
+        for (const HistoryModel::Entry &entry : history.allEntries()) {
+            total += entry.visitCount;
+        }
+        return total;
+    };
+    QTemporaryDir dir;
+    const QString config = dir.path() + QStringLiteral("/salama.conf");
+    const QString front = QStringLiteral("https://news.example/");
+    const QString article = QStringLiteral("https://news.example/article");
+    int frontId = 0;
+    int behind = 0;
+    {
+        Core core(dir.path(), config, dir.path());
+        frontId = core.tabs()->newTab(front);
+        core.tabs()->updateUrl(frontId, front);
+        behind = core.tabs()->newTabBehind(article, QStringLiteral("Article"));
+        QCOMPARE(core.history()->count(), 1);
+    }
+    {
+        Core core(dir.path(), config, dir.path());
+        core.tabs()->updateUrl(frontId, front);
+        QCOMPARE(visits(*core.history()), 1);
+        core.tabs()->activateTabById(behind);
+        core.tabs()->updateUrl(behind, article);
+        QCOMPARE(core.history()->count(), 2);
+    }
+    Core core(dir.path(), config, dir.path());
+    core.tabs()->updateUrl(behind, article);
+    QCOMPARE(visits(*core.history()), 2);
+}
+
 void tst_core::wiresPlaybackToPageMedia()
 {
     QTemporaryDir dir;
@@ -215,8 +257,13 @@ void tst_core::clearsOnClose()
 {
     QTemporaryDir dir;
     const QString config = dir.path() + QStringLiteral("/salama.conf");
+    const QString cache = dir.path() + QStringLiteral("/cache");
+    const QString keptIcon = cache + QStringLiteral("/icons/kept.d");
+    QVERIFY(QDir().mkpath(cache + QStringLiteral("/icons")));
     {
-        Core core(dir.path(), config, dir.path());
+        QFile icon(keptIcon);
+        QVERIFY(icon.open(QIODevice::WriteOnly));
+        Core core(dir.path(), config, dir.path(), cache);
         const auto load = [&core](const QString &url) {
             const int id = core.tabs()->newTab(url);
             core.tabs()->updateUrl(id, url);
@@ -233,27 +280,33 @@ void tst_core::clearsOnClose()
                         {QStringLiteral("displayName"), QStringLiteral("a.pdf")},
                         {QStringLiteral("sourceUrl"), QStringLiteral("https://f.example/a.pdf")},
                         {QStringLiteral("targetPath"), QString()}});
+        QVERIFY(core.searchEngines()->offerEngine(
+            QStringLiteral("Find"), QStringLiteral("https://find.example/o"), QString()));
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
         QCOMPARE(core.tabs()->closedTabs()->count(), 1);
 
         QVERIFY(!core.privacySettings()->clearHistoryOnClose());
         core.clearOnClose();
+        QCOMPARE(core.searchEngines()->foundEngines().count(), 1);
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
 
+        QVERIFY(QFileInfo(keptIcon).isFile());
         core.privacySettings()->setClearHistoryOnClose(true);
         core.clearOnClose();
+        QVERIFY(!QFileInfo(keptIcon).exists());
         QCOMPARE(core.history()->count(), 0);
         QCOMPARE(core.downloads()->count(), 0);
         QCOMPARE(core.tabs()->closedTabs()->count(), 0);
+        QVERIFY(core.searchEngines()->foundEngines().isEmpty());
         QCOMPARE(core.tabs()->count(), 1);
         QCOMPARE(core.bookmarks()->count(), 1);
 
         load(QStringLiteral("https://later.example/"));
         QCOMPARE(core.history()->count(), 1);
     }
-    Core again(dir.path(), config, dir.path());
+    Core again(dir.path(), config, dir.path(), cache);
     QCOMPARE(again.history()->count(), 0);
     QCOMPARE(again.bookmarks()->count(), 1);
 }
@@ -287,6 +340,43 @@ void tst_core::wiresHistoryAndBookmarksToTheStartPage()
     core.history()->removeUrl(QStringLiteral("https://a.example/"));
     QCOMPARE(start->topSites()->count(), 0);
     QCOMPARE(start->recentPages()->count(), 0);
+}
+
+void tst_core::allowedSitesStayLoadedBehindOthers()
+{
+    QTemporaryDir dir;
+    Core core(dir.path(), dir.path() + QStringLiteral("/salama.conf"), dir.path());
+    TabModel *tabs = core.tabs();
+    const auto isLive = [tabs](int tabId) {
+        return tabs->data(tabs->index(tabs->indexOf(tabId), 0), roleId(TabModel::Role::Live))
+            .toBool();
+    };
+    const QString chat = QStringLiteral("https://chat.example");
+    core.notificationPermissions()->setAllowed(chat, true);
+    core.notificationPermissions()->setAllowed(QStringLiteral("https://blocked.example"), false);
+    QList<int> chats;
+    for (int i = 0; i <= TabModel::KeptTabLimit; ++i) {
+        chats.append(tabs->newTab(chat + QStringLiteral("/room%1").arg(i)));
+    }
+    const int blocked = tabs->newTab(QStringLiteral("https://blocked.example/"));
+    QList<int> others;
+    for (int i = 0; i < TabModel::LiveTabLimit; ++i) {
+        others.append(tabs->newTab(QStringLiteral("https://other%1.example/").arg(i)));
+    }
+
+    QVERIFY(!isLive(blocked));
+    QVERIFY(!isLive(chats.takeFirst()));
+    for (const int tabId : chats + others) {
+        QVERIFY(isLive(tabId));
+    }
+
+    core.notificationPermissions()->remove(chat);
+    for (const int tabId : chats) {
+        QVERIFY(!isLive(tabId));
+    }
+    for (const int tabId : others) {
+        QVERIFY(isLive(tabId));
+    }
 }
 
 void tst_core::startPageWaitsUntilShown()

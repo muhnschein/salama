@@ -266,6 +266,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Logib sind enamikust saitidest välja</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Salvestatud paroolid</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Kustutab kõik salvestatud paroolid ajavahemikust olenemata</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

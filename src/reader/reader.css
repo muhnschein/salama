@@ -98,6 +98,10 @@ body.ambience .header {
   text-align: end;
 }
 
+body.ambience .header > * {
+  max-width: 100%;
+}
+
 body.ambience .header > h1 {
   order: -1;
   margin: 10px 0 4px;
@@ -201,6 +205,7 @@ blockquote {
   font-size: var(--font-size);
   max-width: var(--content-width);
   line-height: var(--line-height);
+  overflow-wrap: break-word;
 }
 
 pre {

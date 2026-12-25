@@ -20,6 +20,7 @@
 #include <QtTest>
 #include <algorithm>
 
+using Salama::ClosedTab;
 using Salama::ClosedTabModel;
 using Salama::GroupTabModel;
 using Salama::Storage;
@@ -69,11 +70,19 @@ private slots:
     void searchTakesEveryWord();
     void tabIdForUrl();
     void closedTabsCanBeReopened();
+    void closedTabsAreClearedByTime();
     void livePagesAreCapped();
     void mediaFollowsThePage();
     void mediaMetadataGoesWithWhatPlays();
     void startPageTabs();
     void sharedLinksOpenInTheDefaultGroup();
+    void sharedLinksBringNoOtherTabToTheFront();
+    void removingTheOnlyGroupWithTabs();
+    void removingAGroupActivatesNoneOfItsTabs();
+    void removingTheFrontTabsGroupFromAnEmptyOne();
+    void tabsJoiningAGroupKeepTheirPlace();
+    void desktopVersionStaysWithTheTab();
+    void leavingATabGoesBackToTheLastOne();
 };
 
 namespace {
@@ -1060,7 +1069,7 @@ void tst_tabmodel::movingATabToAnotherGroup()
     QVERIFY(model.moveTabToGroup(a1, work));
     QCOMPARE(model.currentGroupId(), work);
     QCOMPARE(model.activeTabId(), a2);
-    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a2, a1}));
+    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a1, a2}));
     QVERIFY(model.moveTabToGroup(a1, work));
     QCOMPARE(model.tabCountInGroup(home), 0);
     QVERIFY(!model.moveTabToGroup(a1, 4242));
@@ -1566,6 +1575,43 @@ void tst_tabmodel::closedTabsCanBeReopened()
     }
 }
 
+void tst_tabmodel::closedTabsAreClearedByTime()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    TabPersistence persistence(storage);
+    for (int i = 1; i <= 3; ++i) {
+        ClosedTab stored;
+        stored.id = i;
+        stored.url = QStringLiteral("https://n%1.example/").arg(i);
+        stored.closedAt = qint64(i) * 100;
+        persistence.insertClosedTab(stored);
+    }
+    TabModel model(&persistence);
+    ClosedTabModel *closed = model.closedTabs();
+    QSignalSpy counts(closed, &ClosedTabModel::countChanged);
+    QSignalSpy removed(closed, &QAbstractItemModel::rowsRemoved);
+    QCOMPARE(closed->countSince(0), 3);
+    QCOMPARE(closed->countSince(200), 2);
+    QCOMPARE(closed->countSince(301), 0);
+
+    closed->clearSince(301);
+    QCOMPARE(counts.count(), 0);
+    closed->clearSince(200);
+    QCOMPARE(counts.count(), 1);
+    QCOMPARE(removed.count(), 2);
+    QCOMPARE(closed->count(), 1);
+    QCOMPARE(role(*closed, 0, roleId(ClosedTabModel::Role::Url)).toString(),
+             QStringLiteral("https://n1.example/"));
+    const QList<ClosedTab> left = persistence.loadClosedTabs();
+    QCOMPARE(left.count(), 1);
+    QCOMPARE(left.first().id, 1);
+
+    closed->clearSince(0);
+    QCOMPARE(closed->count(), 0);
+    QVERIFY(persistence.loadClosedTabs().isEmpty());
+}
+
 void tst_tabmodel::livePagesAreCapped()
 {
     TabModel model(nullptr);
@@ -1814,6 +1860,164 @@ void tst_tabmodel::sharedLinksOpenInTheDefaultGroup()
     model.setCurrentGroupId(work);
     QCOMPARE(model.newTabInDefaultGroup(QStringLiteral("tel:+358401234567")), 0);
     QCOMPARE(model.currentGroupId(), work);
+}
+
+void tst_tabmodel::sharedLinksBringNoOtherTabToTheFront()
+{
+    TabModel model(nullptr);
+    const int home = model.newTab(QStringLiteral("https://home.example/"));
+    model.addGroup(QStringLiteral("Work"));
+    model.newTab(QStringLiteral("https://work.example/"));
+    const qint64 lastSeen = model.tabs().at(model.indexOf(home)).lastActive;
+    QSignalSpy activeSpy(&model, &TabModel::activeTabChanged);
+
+    const int shared = model.newTabInDefaultGroup(QStringLiteral("https://shared.example/"));
+    QCOMPARE(model.activeTabId(), shared);
+    QCOMPARE(activeSpy.count(), 1);
+    QCOMPARE(model.tabs().at(model.indexOf(home)).lastActive, lastSeen);
+}
+
+void tst_tabmodel::removingTheOnlyGroupWithTabs()
+{
+    TabModel model(nullptr);
+    const int home = model.defaultGroupId();
+    const int first = model.newTab(QString());
+    const int work = model.addGroup(QStringLiteral("Work"));
+    model.newTab(QStringLiteral("https://one.example/"));
+    model.newTab(QStringLiteral("https://two.example/"));
+    model.closeTabById(first);
+    connect(&model, &TabModel::countChanged, &model, [&model]() {
+        if (model.count() == 0) {
+            model.newTab(QString());
+        }
+    });
+
+    QVERIFY(model.removeGroup(work));
+    QCOMPARE(model.groups().count(), 1);
+    QCOMPARE(model.currentGroupId(), home);
+    QCOMPARE(model.count(), 1);
+    QCOMPARE(model.tabCountInGroup(home), 1);
+    QCOMPARE(groupTabIds(*model.groupTabs()), QList<int>{model.activeTabId()});
+    QCOMPARE(model.closedTabs()->count(), 2);
+}
+
+void tst_tabmodel::removingAGroupActivatesNoneOfItsTabs()
+{
+    TabModel model(nullptr);
+    const int side = model.addGroup(QStringLiteral("Side"));
+    const int recent = model.newTab(QStringLiteral("https://recent.example/"));
+    const int older = model.newTab(QStringLiteral("https://older.example/"));
+    model.activateTabById(recent);
+    model.addGroup(QStringLiteral("Empty"));
+    const int work = model.addGroup(QStringLiteral("Work"));
+    for (const char *url :
+         {"https://one.example/", "https://two.example/", "https://three.example/"}) {
+        model.newTab(QLatin1String(url));
+    }
+    QList<int> fronts;
+    connect(&model, &TabModel::activeTabChanged, &model,
+            [&model, &fronts]() { fronts.append(model.activeTabId()); });
+
+    QVERIFY(model.removeGroup(work));
+    QCOMPARE(fronts, QList<int>{recent});
+    QCOMPARE(model.activeTabId(), recent);
+    QCOMPARE(model.currentGroupId(), side);
+    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{recent, older}));
+}
+
+void tst_tabmodel::removingTheFrontTabsGroupFromAnEmptyOne()
+{
+    TabModel model(nullptr);
+    const int home = model.defaultGroupId();
+    const int work = model.addGroup(QStringLiteral("Work"));
+    model.newTab(QStringLiteral("https://one.example/"));
+    model.newTab(QStringLiteral("https://two.example/"));
+    model.setCurrentGroupId(home);
+    QCOMPARE(model.tabs().at(model.activeTabIndex()).groupId, work);
+
+    QVERIFY(model.removeGroup(work));
+    QCOMPARE(model.count(), 0);
+    QCOMPARE(model.activeTabId(), 0);
+    QCOMPARE(model.currentGroupId(), home);
+}
+
+void tst_tabmodel::tabsJoiningAGroupKeepTheirPlace()
+{
+    TabModel model(nullptr);
+    const int home = model.defaultGroupId();
+    const int a1 = model.newTab(QStringLiteral("https://a1.example/"));
+    const int work = model.addGroup(QStringLiteral("Work"));
+    const int b1 = model.newTab(QStringLiteral("https://b1.example/"));
+    const int b2 = model.newTab(QStringLiteral("https://b2.example/"));
+    model.setCurrentGroupId(home);
+    const int a2 = model.newTab(QStringLiteral("https://a2.example/"));
+
+    QVERIFY(model.moveTabToGroup(b2, home));
+    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a1, b2, a2}));
+    QVERIFY(model.ungroup(work));
+    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a1, b1, b2, a2}));
+
+    model.groupTabs()->moveTab(3, 1);
+    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a1, a2, b1, b2}));
+    model.addGroup(QStringLiteral("Play"));
+    model.setCurrentGroupId(home);
+    QCOMPARE(groupTabIds(*model.groupTabs()), (QList<int>{a1, a2, b1, b2}));
+}
+
+void tst_tabmodel::desktopVersionStaysWithTheTab()
+{
+    TabModel model(nullptr);
+    const int desktopRole = roleId(TabModel::Role::DesktopVersion);
+    QCOMPARE(model.roleNames().value(desktopRole), QByteArrayLiteral("desktopVersion"));
+    const int one = model.newTab(QStringLiteral("https://one.example/"));
+    const int two = model.newTab(QStringLiteral("https://two.example/"));
+    QVERIFY(!role(model, 0, desktopRole).toBool());
+
+    QSignalSpy rowSpy(&model, &TabModel::dataChanged);
+    model.setDesktopVersion(one, true);
+    QCOMPARE(rowSpy.count(), 1);
+    QCOMPARE(rowSpy.last().at(2).value<QVector<int>>(), QVector<int>{desktopRole});
+    QVERIFY(role(model, 0, desktopRole).toBool());
+    QVERIFY(!role(model, 1, desktopRole).toBool());
+    model.setDesktopVersion(one, true);
+    model.setDesktopVersion(two + 10, true);
+    QCOMPARE(rowSpy.count(), 1);
+
+    model.updateUrl(one, QStringLiteral("https://one.example/next"));
+    QVERIFY(role(model, 0, desktopRole).toBool());
+    model.setDesktopVersion(one, false);
+    QVERIFY(!role(model, 0, desktopRole).toBool());
+}
+
+void tst_tabmodel::leavingATabGoesBackToTheLastOne()
+{
+    TabModel model(nullptr);
+    const int opener = model.newTab(QStringLiteral("https://opener.example/"));
+    const int neighbour = model.newTab(QStringLiteral("https://neighbour.example/"));
+    model.activateTabById(opener);
+    const int file = model.newTab(QStringLiteral("https://files.example/a.pdf"));
+    QSignalSpy activeSpy(&model, &TabModel::activeTabChanged);
+    model.leaveTab(file);
+    QCOMPARE(model.activeTabId(), opener);
+    QCOMPARE(activeSpy.count(), 1);
+    QCOMPARE(model.indexOf(file), -1);
+
+    model.leaveTab(neighbour);
+    QCOMPARE(model.activeTabId(), opener);
+    QCOMPARE(activeSpy.count(), 1);
+    QCOMPARE(model.count(), 1);
+
+    model.addGroup(QStringLiteral("Work"));
+    const int work = model.newTab(QStringLiteral("https://work.example/"));
+    const int workGroup = model.currentGroupId();
+    model.leaveTab(model.newTabInDefaultGroup(QStringLiteral("https://files.example/b.pdf")));
+    QCOMPARE(model.activeTabId(), work);
+    QCOMPARE(model.currentGroupId(), workGroup);
+
+    model.leaveTab(work);
+    model.leaveTab(opener);
+    QCOMPARE(model.count(), 0);
+    QCOMPARE(model.activeTabId(), 0);
 }
 
 QTEST_GUILESS_MAIN(tst_tabmodel)

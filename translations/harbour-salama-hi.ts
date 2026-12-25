@@ -266,6 +266,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>आपको ज़्यादातर साइटों से लॉग आउट कर देता है</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>सहेजे गए पासवर्ड</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>समय सीमा चाहे जो हो, सहेजे गए सभी पासवर्ड हटा देता है</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

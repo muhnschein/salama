@@ -26,10 +26,13 @@ and `ci/qml-lint.sh` catch what 5.15 accepts and 5.6 rejects.
 | `test` | ctest, one process per test (`tst_qmlload`: per test function), `TEST_JOBS` (default cores) at once, no retries | any failure |
 | `coverage` | gcovr over `src/` (minus `main.cpp`); `ci/*.py` coverage for Sonar | line coverage < 80% |
 | `sonar-selftest` | `ci/sonar-report-selftest.sh` vs stub server | report script drops field |
-| `ci-selftest` | `ci/apt-install-selftest.sh`, `ci/changes-selftest.sh`, `ci/core-backtraces-selftest.sh` | apt keeps wrong list or misses slow mirror; docs-only rule skips code; crash leaves no stack |
+| `ci-selftest` | `ci/apt-install-selftest.sh`, `ci/changes-selftest.sh`, `ci/core-backtraces-selftest.sh`, `ci/configure-selftest.sh`, `ci/verify-release-selftest.sh` | apt keeps wrong list or misses slow mirror; docs-only rule skips code; crash leaves no stack; failed CMake run counts as configured; release checker's help misses option or stopped Docker reads as missing |
 | `tidy` | clang-tidy, `.clang-tidy`, one process per file, `TIDY_JOBS` (default cores) at once | any finding |
 
 Missing tool: SKIP locally, fail in CI (`PACKAGING_LINT_STRICT=1`).
+
+Tests run under `LC_ALL=C.UTF-8`, whatever computer's language; CI sets `LANG=de_DE.UTF-8` to
+prove it.
 
 Iterating: run what change touches, e.g. `cd build && ctest -R 'tst_qmlload\.tabs'`,
 `ctest -R tst_historymodel`. Full `make check` before every push.
@@ -63,7 +66,8 @@ Iterating: run what change touches, e.g. `cd build && ctest -R 'tst_qmlload\.tab
 3. Static QML tests (`tests/tst_qmlstatic.cpp`): `Sailfish.WebView` only where SCOPE.md §5
    allows, every delegate `model.<role>` exists on its model, every singleton member exists in C++.
 4. Packaging checks (`ci/packaging-lint.sh`), catalog completeness
-   (`tests/tst_translations.cpp`, `docs/TRANSLATING.md`).
+   (`tests/tst_translations.cpp`, `docs/TRANSLATING.md`), installed files
+   (`tests/installed-files.cmake`: `art/store/` stays out of RPM).
 5. Device smoke test.
 
 ## Coverage

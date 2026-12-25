@@ -12,15 +12,17 @@ Dialog {
     property alias clearHistory: historySwitch.checked
     property alias clearSiteData: siteDataSwitch.checked
     property alias clearCache: cacheSwitch.checked
+    property alias clearPasswords: passwordsSwitch.checked
 
     objectName: "clearDataDialog"
     allowedOrientations: Orientation.Portrait
     canAccept: clearTabs || clearHistory || clearSiteData || clearCache
+               || clearPasswords
 
     readonly property double since: HistoryModel.rangeStart(range)
     readonly property int pages: (HistoryModel.pageCount, HistoryModel.countSince(since))
     readonly property int downloads: (DownloadModel.count, DownloadModel.countSince(since))
-    readonly property int closedTabs: range === HistoryModel.ClearEverything ? ClosedTabs.count : 0
+    readonly property int closedTabs: (ClosedTabs.count, ClosedTabs.countSince(since))
 
     function historyText(pages, downloads, closedTabs) {
         var parts = []
@@ -129,6 +131,16 @@ Dialog {
                 objectName: "clearCacheSwitch"
                 text: qsTr("Cache")
                 checked: true
+            }
+
+            TextSwitch {
+                id: passwordsSwitch
+
+                objectName: "clearPasswordsSwitch"
+                //: Clears the user names and passwords saved for signing in to sites
+                text: qsTr("Saved passwords")
+                //: What clearing the saved passwords does; "time range" is the setting above
+                description: qsTr("Deletes all saved passwords, whatever the time range")
             }
         }
 

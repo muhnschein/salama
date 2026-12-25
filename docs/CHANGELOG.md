@@ -5,10 +5,15 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Added
+- "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
+
 ### Changed
 - Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
 - Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
 - The cover writes the download percentage the way your language does (#33)
+- Site icons in the start page, History, bookmarks and tab lists are kept on the phone for 30 days instead of being fetched again after every start. Clear browsing data removes them (#96)
+- The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
 
 ### Fixed
 - "Download again" and "Retry" no longer overwrite or delete a file that has taken the old name since. The new download gets a free name (#87)
@@ -16,6 +21,38 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - The address bar no longer suggests downloads whose file was deleted (#107), and says "Paused" or "Stopped" instead of "Cancelled" (#116)
 - Downloads whose size the site doesn't tell no longer sit at "0%" until they finish. They say "Downloading", without a percentage (#147)
 - Removing a download that hasn't finished deletes the part that already arrived, instead of leaving it in the Downloads folder under an odd name (#148)
+- Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
+- Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
+- Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
+- Site details opened from reader view no longer warn about the connection of a site that is fine (#101)
+- A search engine you already added is no longer offered again (#118)
+- Turning tracking protection off for a site without https works (#119)
+- The menu and site details no longer call a connection secure when nothing is known about it, as after a cancelled load or in reader view (#101)
+- The page warning about a bad certificate no longer calls every certificate expired in its site details (#146)
+- Deleting a tab group that holds all open tabs no longer leaves new tabs in a group that is gone, where nothing leads to them (#91)
+- "Desktop version" stays on for a tab when you come back to it after using many others (#106)
+- A link opened from another app no longer loads another page of the first tab group next to it (#108)
+- Closing a tab no longer loads an older tab again in the background (#109)
+- Pages opened as "Background tab" and first read after a restart of Salama are in the history (#110)
+- Tabs of an ungrouped tab group get their lasting place in the grid right away, and don't jump later (#111)
+- Sites allowed to send notifications keep running in the background after a restart of Salama too, once their page is open (#136)
+- Sites allowed to send notifications stay loaded after you use five other tabs, for the three most recent of their tabs (#137)
+- A page that fails to load, such as without a connection, keeps its name and icon in the history and bookmarks (#138)
+- Places inside a page, such as a chapter or a post in a forum topic, are in the history with the page's name and icon (#140)
+- A link to a file opened in a new tab or from another app leaves no empty tab, and the file isn't downloaded again at the next start. Holding a link to a file no longer downloads it for the preview (#152)
+- Long words and web addresses wrap in reader view instead of running off the side of the screen (#103)
+- One tap on the reader button leaves reader view again, also after you tapped a footnote (#117)
+- Links from other apps open even if their address holds a space or another unusual character. They were dropped without a word (#149)
+- Czech and Latvian no longer promise that DNS over HTTPS hides which site you open, Finnish certificate details say "Valid until" again, and stray formal wording is gone from nine languages (#124)
+- Salama no longer contacts the sites of open and recently closed tabs at every start to load icons for lists nobody sees (#97)
+- A long site name in the address bar uses all the room between the buttons, and is cut at its start, not its end, so the part that says whose site it is stays visible (#98)
+- Long names under start page tiles end in "…" instead of losing both ends (#83)
+- Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
+- Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)
+- Taps and scrolls just above the address bar work on the start page (#105)
+- The cover's Downloads, History and Bookmarks buttons open their page also when Salama was left on another page, such as Settings (#144)
+- The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
+- With every section switched off, the start page stays empty instead of saying "Nothing here yet" (#122)
 
 ## [0.10.0] - 2026-12-10
 

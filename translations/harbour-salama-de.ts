@@ -266,6 +266,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Meldet dich von den meisten Websites ab</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Gespeicherte Passwörter</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Löscht alle gespeicherten Passwörter, unabhängig vom Zeitraum</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

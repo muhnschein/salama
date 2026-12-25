@@ -85,6 +85,10 @@ private slots:
     void clearFinished();
     void deleteFile();
     void deleteFileStaysInDownloads();
+    void refusing_data();
+    void refusing();
+    void refusingSparesTheRest();
+    void refusingLooksPastOlderRowsOfTheSameName();
     void fileExists();
     void formatSize_data();
     void formatSize();
@@ -2088,6 +2092,95 @@ void tst_downloadmodel::deleteFileStaysInDownloads()
     arrive(rootless, 6, outside);
     QVERIFY(!rootless.deleteFile(0));
     QVERIFY(QFileInfo::exists(outside));
+}
+
+void tst_downloadmodel::refusing_data()
+{
+    QTest::addColumn<QString>("end");
+    QTest::newRow("done") << QStringLiteral("dl-done");
+    QTest::newRow("canceled") << QStringLiteral("dl-cancel");
+    QTest::newRow("failed") << QStringLiteral("dl-fail");
+}
+
+void tst_downloadmodel::refusing()
+{
+    QFETCH(QString, end);
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    const QString downloads = dir.path() + QStringLiteral("/Downloads/Salama");
+    DownloadModel model(storage, downloads);
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    QSignalSpy refused(&model, &DownloadModel::refused);
+    QSignalSpy started(&model, &DownloadModel::started);
+    const QString path = downloads + QStringLiteral("/a.pdf");
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.close();
+    const QString partial = downloads + QStringLiteral("/a.x7Kp2QaZ.pdf.part");
+    QVERIFY(writeBytes(partial, QByteArrayLiteral("half")));
+
+    model.setRefusing(true);
+    QVERIFY(model.refusing());
+    QVariantMap start = startMessage(7, QStringLiteral("a.pdf"));
+    start.insert(QStringLiteral("targetPath"), path);
+    model.observe(Topic, start);
+    QCOMPARE(refused.count(), 1);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(requests.first().at(1).toMap(),
+             (QVariantMap{{QStringLiteral("msg"), QStringLiteral("cancelDownload")},
+                          {QStringLiteral("id"), 7}}));
+    model.setRefusing(false);
+    model.observe(Topic, progressMessage(7, 50.0));
+    QVERIFY(QFileInfo::exists(path));
+    QVERIFY(QFileInfo::exists(partial));
+    model.observe(Topic, message(end, 7));
+    QVERIFY(!QFileInfo::exists(path));
+    QVERIFY(!QFileInfo::exists(partial));
+    QCOMPARE(model.count(), 0);
+    QCOMPARE(rowsInDatabase(storage), 0);
+    QCOMPARE(started.count(), 0);
+
+    model.observe(Topic, startMessage(7, QStringLiteral("a.pdf")));
+    QCOMPARE(model.count(), 1);
+    QCOMPARE(started.count(), 1);
+}
+
+void tst_downloadmodel::refusingLooksPastOlderRowsOfTheSameName()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString target = dir.filePath(QStringLiteral("a.pdf"));
+    const QString partial = dir.filePath(QStringLiteral("a.x7Kp2QaZ.pdf.part"));
+    model.observe(Topic, startAt(1, target));
+    model.observe(Topic, message(QStringLiteral("dl-done"), 1));
+    model.setRefusing(true);
+    model.observe(Topic, startAt(2, target));
+    QVERIFY(writeBytes(partial, QByteArrayLiteral("half")));
+    model.observe(Topic, message(QStringLiteral("dl-cancel"), 2));
+    QCOMPARE(model.count(), 1);
+    QVERIFY(!QFile::exists(partial));
+}
+
+void tst_downloadmodel::refusingSparesTheRest()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path() + QStringLiteral("/Downloads/Salama"));
+    model.observe(Topic, startMessage(1, QStringLiteral("before.pdf")));
+    const QString saved = model.save(QStringLiteral("https://files.example/saved.pdf"), QString());
+    QSignalSpy refused(&model, &DownloadModel::refused);
+
+    model.setRefusing(true);
+    QVariantMap start = startMessage(2, QStringLiteral("saved.pdf"));
+    start.insert(QStringLiteral("targetPath"), saved);
+    model.observe(Topic, start);
+    model.observe(Topic, startMessage(1, QStringLiteral("before.pdf")));
+    model.observe(Topic, message(QStringLiteral("dl-done"), 1));
+    QCOMPARE(refused.count(), 0);
+    QCOMPARE(model.count(), 2);
+    QCOMPARE(role(model, 1, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Done));
 }
 
 void tst_downloadmodel::fileExists()

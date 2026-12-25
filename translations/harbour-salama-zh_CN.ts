@@ -262,6 +262,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>会让你在大多数网站上退出登录</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>保存的密码</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>删除所有保存的密码，不受时间范围限制</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

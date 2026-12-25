@@ -14,6 +14,8 @@ SilicaFlickable {
                                            && StartPage.bookmarks.count > 0
     readonly property bool showsRecentPages: !blank && StartPageSettings.recent
                                              && StartPage.recentPages.count > 0
+    readonly property bool hasSections: StartPageSettings.topSites || StartPageSettings.bookmarks
+                                        || StartPageSettings.recent
     readonly property int columns: 4
     readonly property int topSiteTiles: StartPageSettings.topSiteRows * columns
 
@@ -134,8 +136,8 @@ SilicaFlickable {
 
     ViewPlaceholder {
         objectName: "startPagePlaceholder"
-        enabled: !startPage.blank && !startPage.showsTopSites && !startPage.showsBookmarks
-                 && !startPage.showsRecentPages
+        enabled: !startPage.blank && startPage.hasSections && !startPage.showsTopSites
+                 && !startPage.showsBookmarks && !startPage.showsRecentPages
         text: qsTr("Nothing here yet")
         hintText: qsTr("The sites you visit and bookmark show up here")
     }
