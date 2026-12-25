@@ -58,6 +58,8 @@ private slots:
     void rebuildsOnSourceChange();
     void quietWhileNothingIsAsked();
     void changesInPlace();
+    void deletedFilesAreNotOffered();
+    void pausedOrStopped();
     void openPaneSeesVisits();
     void typingReadsHistoryOnce();
     void bookmarksRenewCache();
@@ -147,6 +149,12 @@ void downloadMessage(DownloadModel &model, int engineId, const QVariantMap &extr
     QVariantMap message = extra;
     message.insert(QStringLiteral("id"), static_cast<double>(engineId));
     model.observe(model.topic(), message);
+}
+
+bool makeFile(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly);
 }
 
 void settle()
@@ -438,7 +446,7 @@ void tst_omnibarmodel::roles()
     const QList<QByteArray> expected{
         "kind",       "title",          "url",      "host",      "markedTitle",   "markedHost",
         "favicon",    "tabId",          "groupId",  "groupName", "groupTabCount", "bookmarked",
-        "downloadId", "downloadStatus", "progress", "date",
+        "downloadId", "downloadStatus", "progress", "date",      "resumable",
     };
     QCOMPARE(names.count(), expected.count());
     for (const QByteArray &name : expected) {
@@ -1164,9 +1172,11 @@ void tst_omnibarmodel::changesInPlace()
     QCOMPARE(changeSpy.last().at(1).toModelIndex().row(), 1);
     QCOMPARE(resultsSpy.count(), 0);
 
+    const QString report = sources.dir.filePath(QStringLiteral("report.pdf"));
+    QVERIFY(makeFile(report));
     downloadMessage(sources.downloads, 3,
                     {{QStringLiteral("msg"), QStringLiteral("dl-done")},
-                     {QStringLiteral("targetPath"), QStringLiteral("/tmp/report.pdf")}});
+                     {QStringLiteral("targetPath"), report}});
     QTRY_COMPARE(role(omnibar, 1, roleId(OmnibarModel::Role::DownloadStatus)).toInt(),
                  static_cast<int>(DownloadModel::Done));
     QCOMPARE(role(omnibar, 1, roleId(OmnibarModel::Role::Progress)).toInt(), 100);
@@ -1188,6 +1198,47 @@ void tst_omnibarmodel::changesInPlace()
     QTRY_COMPARE(resetSpy.count(), 1);
     QCOMPARE(omnibar.count(), 3);
     QCOMPARE(resultsSpy.count(), 1);
+}
+
+void tst_omnibarmodel::deletedFilesAreNotOffered()
+{
+    Sources sources;
+    const QString path = sources.dir.filePath(QStringLiteral("tickets.pdf"));
+    QVERIFY(makeFile(path));
+    startDownload(sources.downloads, 1, QStringLiteral("tickets.pdf"),
+                  QStringLiteral("https://files.example/tickets.pdf"));
+    downloadMessage(
+        sources.downloads, 1,
+        {{QStringLiteral("msg"), QStringLiteral("dl-done")}, {QStringLiteral("targetPath"), path}});
+    sources.omnibar.setQuery(QStringLiteral("tickets"));
+    QCOMPARE(rows(sources.omnibar), QStringList{QStringLiteral("download: tickets.pdf")});
+    sources.omnibar.setQuery(QString());
+
+    QVERIFY(QFile::remove(path));
+    sources.omnibar.setQuery(QStringLiteral("tickets"));
+    QCOMPARE(rows(sources.omnibar), QStringList());
+}
+
+void tst_omnibarmodel::pausedOrStopped()
+{
+    Sources sources;
+    startDownload(sources.downloads, 1, QStringLiteral("tickets.pdf"),
+                  QStringLiteral("blob:https://trips.example/3f2a9c1e"));
+    downloadMessage(sources.downloads, 1, {{QStringLiteral("msg"), QStringLiteral("dl-cancel")}});
+    sources.omnibar.setQuery(QStringLiteral("tickets"));
+    QCOMPARE(sources.omnibar.count(), 1);
+    const int resumable = roleId(OmnibarModel::Role::Resumable);
+    QCOMPARE(sources.omnibar.roleNames().value(resumable), QByteArray("resumable"));
+    QVERIFY(role(sources.omnibar, 0, resumable).toBool());
+    QCOMPARE(role(sources.omnibar, 0, roleId(OmnibarModel::Role::Host)).toString(),
+             QStringLiteral("trips.example"));
+
+    DownloadModel later(sources.storage, sources.dir.path());
+    OmnibarModel omnibar(&sources.tabs, &sources.bookmarks, &sources.history, &later,
+                         &sources.search, &sources.privacy);
+    omnibar.setQuery(QStringLiteral("tickets"));
+    QCOMPARE(omnibar.count(), 1);
+    QVERIFY(!role(omnibar, 0, resumable).toBool());
 }
 
 void tst_omnibarmodel::openPaneSeesVisits()

@@ -4,6 +4,7 @@
 
 #include "DateGroup.h"
 #include "engine/EngineData.h"
+#include "settings/SearchSettings.h"
 #include "storage/Storage.h"
 
 #include <QDateTime>
@@ -12,9 +13,11 @@
 #include <QFileInfo>
 #include <QLocale>
 #include <QMimeDatabase>
+#include <QMimeType>
 #include <QRegularExpression>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QStringList>
 #include <QUrl>
 #include <QtDebug>
 #include <algorithm>
@@ -65,12 +68,72 @@ bool recountRunning(const QList<DownloadModel::Download> &downloads, int &count,
     return true;
 }
 
-bool resumable(const DownloadModel::Download &download)
+bool isWebAddress(const QString &url)
 {
-    return download.engineId != 0 &&
-           (download.status == DownloadModel::Failed || download.status == DownloadModel::Canceled);
+    const QString scheme = QUrl(url, QUrl::TolerantMode).scheme().toLower();
+    return scheme == QLatin1String("http") || scheme == QLatin1String("https");
 }
 
+bool isText(const QMimeType &type)
+{
+    return type.inherits(QStringLiteral("text/plain"));
+}
+
+bool isMediaOrArchive(const QMimeType &type)
+{
+    static const QStringList media{QStringLiteral("image/"), QStringLiteral("audio/"),
+                                   QStringLiteral("video/")};
+    static const QStringList documents{
+        QStringLiteral("application/pdf"),   QStringLiteral("application/zip"),
+        QStringLiteral("application/gzip"),  QStringLiteral("application/x-bzip"),
+        QStringLiteral("application/x-xz"),  QStringLiteral("application/x-7z-compressed"),
+        QStringLiteral("application/x-rpm"), QStringLiteral("application/x-ole-storage"),
+    };
+    const QString name = type.name();
+    return !isText(type) &&
+           (std::any_of(media.cbegin(), media.cend(),
+                        [&name](const QString &group) { return name.startsWith(group); }) ||
+            std::any_of(documents.cbegin(), documents.cend(),
+                        [&type](const QString &document) { return type.inherits(document); }));
+}
+
+bool expectsMediaOrArchive(const DownloadModel::Download &download)
+{
+    const QMimeDatabase types;
+    const QMimeType told = types.mimeTypeForName(download.mimeType);
+    if (isText(told) || isMediaOrArchive(told)) {
+        return !isText(told);
+    }
+    const QList<QMimeType> named = types.mimeTypesForFileName(download.name);
+    return !named.isEmpty() && std::all_of(named.cbegin(), named.cend(), isMediaOrArchive);
+}
+
+bool holdsErrorPage(const DownloadModel::Download &download)
+{
+    return download.answerUnchecked && expectsMediaOrArchive(download) &&
+           isText(QMimeDatabase().mimeTypeForFile(download.path, QMimeDatabase::MatchContent));
+}
+
+}
+
+bool DownloadModel::Download::resumable() const
+{
+    return engineId != 0 && (status == Failed || status == Canceled);
+}
+
+bool DownloadModel::Download::repeatable() const
+{
+    return resumable() || ((status == Failed || status == Canceled) && isWebAddress(url));
+}
+
+QString DownloadModel::Download::site() const
+{
+    const QLatin1String madeByPage("blob:");
+    if (!url.startsWith(madeByPage, Qt::CaseInsensitive)) {
+        return SearchSettings::displayAddress(url);
+    }
+    const QString page = url.mid(madeByPage.size());
+    return isWebAddress(page) ? SearchSettings::displayAddress(page) : QString();
 }
 
 DownloadModel::DownloadModel(const Storage &storage, QString directory, QObject *parent)
@@ -119,7 +182,11 @@ QVariant DownloadModel::data(const QModelIndex &index, int role) const
     case Role::Started:
         return download.started;
     case Role::Resumable:
-        return resumable(download);
+        return download.resumable();
+    case Role::Repeatable:
+        return download.repeatable();
+    case Role::Site:
+        return download.site();
     case Role::FileExists:
         return download.status == Done && !download.path.isEmpty() &&
                QFileInfo::exists(download.path);
@@ -145,6 +212,8 @@ QHash<int, QByteArray> DownloadModel::roleNames() const
         {roleId(Role::Status), QByteArrayLiteral("status")},
         {roleId(Role::Started), QByteArrayLiteral("started")},
         {roleId(Role::Resumable), QByteArrayLiteral("resumable")},
+        {roleId(Role::Repeatable), QByteArrayLiteral("repeatable")},
+        {roleId(Role::Site), QByteArrayLiteral("site")},
         {roleId(Role::FileExists), QByteArrayLiteral("fileExists")},
         {roleId(Role::DateGroup), QByteArrayLiteral("dateGroup")},
     };
@@ -196,6 +265,7 @@ void DownloadModel::observe(const QString &topic, const QVariant &data)
         if (row < 0) {
             start(engineId, message);
         } else {
+            m_downloads[row].answerUnchecked = true;
             setStatus(row, Running);
         }
         return;
@@ -259,24 +329,22 @@ void DownloadModel::resume(int row)
     if (row < 0 || row >= m_downloads.count()) {
         return;
     }
-    const Download &download = m_downloads.at(row);
-    if (download.status != Failed && download.status != Canceled) {
+    const Download download = m_downloads.at(row);
+    if (!download.repeatable()) {
         return;
     }
-    if (download.engineId != 0) {
+    const bool taken = pathTaken(row);
+    if (download.resumable() && !taken) {
         request({{QStringLiteral("msg"), QStringLiteral("retryDownload")},
                  {QStringLiteral("id"), download.engineId}});
         return;
     }
-    if (download.url.isEmpty()) {
+    if (!isWebAddress(download.url)) {
         return;
     }
-    const QString path =
-        download.path.isEmpty() ? QDir(m_directory).filePath(download.name) : download.path;
-    request({{QStringLiteral("msg"), QStringLiteral("addDownload")},
-             {QStringLiteral("from"), download.url},
-             {QStringLiteral("to"), path}});
     removeRow(row);
+    fetch(download.url, taken || download.path.isEmpty() ? freePath(download.name) : download.path,
+          download.mimeType);
 }
 
 namespace {
@@ -319,17 +387,32 @@ QString savedFileName(const QUrl &url, const QString &contentType)
 
 QString DownloadModel::save(const QString &url, const QString &contentType)
 {
-    const QUrl address(url, QUrl::TolerantMode);
-    const QString scheme = address.scheme().toLower();
-    if (scheme != QLatin1String("http") && scheme != QLatin1String("https")) {
+    if (!isWebAddress(url)) {
         return {};
     }
-    const QString path = freePath(savedFileName(address, contentType));
-    m_saved.insert(path);
+    const QString path = freePath(savedFileName(QUrl(url, QUrl::TolerantMode), contentType));
+    fetch(url, path, contentType);
+    return path;
+}
+
+void DownloadModel::fetch(const QString &url, const QString &path, const QString &mimeType)
+{
+    m_requested.insert(path, mimeType);
     request({{QStringLiteral("msg"), QStringLiteral("addDownload")},
              {QStringLiteral("from"), url},
              {QStringLiteral("to"), path}});
-    return path;
+}
+
+bool DownloadModel::pathTaken(int row) const
+{
+    const QString path = m_downloads.at(row).path;
+    if (path.isEmpty()) {
+        return false;
+    }
+    return QFileInfo(path).size() > 0 ||
+           std::any_of(m_downloads.cbegin(), m_downloads.cend(), [&path](const Download &other) {
+               return other.status == Running && other.path == path;
+           });
 }
 
 QString DownloadModel::freePath(const QString &name) const
@@ -339,7 +422,7 @@ QString DownloadModel::freePath(const QString &name) const
     const QString base = file.completeBaseName();
     const QString ending = file.suffix().isEmpty() ? QString() : QLatin1Char('.') + file.suffix();
     const auto taken = [this](const QString &path) {
-        return QFileInfo::exists(path) || m_saved.contains(path) ||
+        return QFileInfo::exists(path) || m_requested.contains(path) ||
                std::any_of(m_downloads.cbegin(), m_downloads.cend(),
                            [&path](const Download &download) { return download.path == path; });
     };
@@ -474,8 +557,16 @@ void DownloadModel::start(int engineId, const QVariantMap &message)
     if (download.name.isEmpty()) {
         download.name = QFileInfo(download.path).fileName();
     }
-    download.url = message.value(QStringLiteral("sourceUrl")).toString();
+    const QString url = message.value(QStringLiteral("sourceUrl")).toString();
+    if (!url.startsWith(QLatin1String("data:"), Qt::CaseInsensitive)) {
+        download.url = url;
+    }
     download.mimeType = message.value(QStringLiteral("mimeType")).toString();
+    download.answerUnchecked = m_requested.contains(download.path);
+    const QString requestedType = m_requested.take(download.path);
+    if (download.mimeType.isEmpty()) {
+        download.mimeType = requestedType;
+    }
     const QVariant size = message.value(QStringLiteral("size"));
     download.size = EngineData::isNumber(size) ? std::max<qint64>(0, size.toLongLong()) : 0;
     download.status = Running;
@@ -513,9 +604,14 @@ void DownloadModel::finish(int row, const QString &path)
     Download &download = m_downloads[row];
     QVector<int> roles;
     const bool arrived = download.status != Done;
+    if (arrived && holdsErrorPage(download)) {
+        refuse(row);
+        return;
+    }
     if (arrived) {
         download.status = Done;
-        roles.append({roleId(Role::Status), roleId(Role::Resumable), roleId(Role::FileExists)});
+        roles.append({roleId(Role::Status), roleId(Role::Resumable), roleId(Role::Repeatable),
+                      roleId(Role::FileExists)});
     }
     if (download.progress != 100) {
         download.progress = 100;
@@ -524,6 +620,15 @@ void DownloadModel::finish(int row, const QString &path)
     if (!path.isEmpty() && download.path != path) {
         download.path = path;
         roles.append(roleId(Role::Path));
+    }
+    const QFileInfo file(download.path);
+    if (arrived && download.size == 0 && file.size() > 0) {
+        download.size = file.size();
+        roles.append(roleId(Role::Size));
+    }
+    if (arrived && download.mimeType.isEmpty() && file.exists()) {
+        download.mimeType = QMimeDatabase().mimeTypeForFile(file).name();
+        roles.append(roleId(Role::MimeType));
     }
     if (roles.isEmpty()) {
         return;
@@ -535,6 +640,18 @@ void DownloadModel::finish(int row, const QString &path)
     }
 }
 
+void DownloadModel::refuse(int row)
+{
+    Download &download = m_downloads[row];
+    if (!QFile::remove(download.path)) {
+        qWarning() << "DownloadModel: cannot delete" << download.path;
+    }
+    download.engineId = 0;
+    download.progress = 0;
+    changed(row, {roleId(Role::Progress)});
+    setStatus(row, Failed);
+}
+
 void DownloadModel::setStatus(int row, Status status)
 {
     Download &download = m_downloads[row];
@@ -543,7 +660,7 @@ void DownloadModel::setStatus(int row, Status status)
     }
     download.status = status;
     store(download);
-    changed(row, {roleId(Role::Status), roleId(Role::Resumable)});
+    changed(row, {roleId(Role::Status), roleId(Role::Resumable), roleId(Role::Repeatable)});
     if (status == Failed) {
         emit failed(download.id, download.name);
     }
@@ -597,6 +714,8 @@ void DownloadModel::dropOldest()
 void DownloadModel::load()
 {
     QSqlQuery query(m_db);
+    query.prepare(QStringLiteral("UPDATE download SET url = '' WHERE url LIKE 'data:%'"));
+    run(query);
     query.prepare(QStringLiteral("SELECT id, name, url, path, mime, size, status, started "
                                  "FROM download ORDER BY started DESC, id DESC"));
     if (!run(query)) {
@@ -648,9 +767,12 @@ void DownloadModel::insert(const Download &download) const
 void DownloadModel::store(const Download &download) const
 {
     QSqlQuery query(m_db);
-    query.prepare(QStringLiteral("UPDATE download SET status = ?, path = ? WHERE id = ?"));
+    query.prepare(QStringLiteral(
+        "UPDATE download SET status = ?, path = ?, mime = ?, size = ? WHERE id = ?"));
     query.addBindValue(static_cast<int>(download.status));
     query.addBindValue(Storage::text(download.path));
+    query.addBindValue(Storage::text(download.mimeType));
+    query.addBindValue(download.size);
     query.addBindValue(download.id);
     run(query);
 }

@@ -10,6 +10,7 @@
 #include "settings/SearchSettings.h"
 #include "tabs/TabModel.h"
 
+#include <QFileInfo>
 #include <QHash>
 #include <QVector>
 #include <algorithm>
@@ -407,6 +408,8 @@ QVariant OmnibarModel::data(const QModelIndex &index, int role) const
         return row.kind == OmnibarKind::Download ? row.id : 0;
     case Role::DownloadStatus:
         return row.downloadStatus;
+    case Role::Resumable:
+        return row.resumable;
     case Role::Progress:
         return row.progress;
     case Role::Date:
@@ -433,6 +436,7 @@ QHash<int, QByteArray> OmnibarModel::roleNames() const
         {roleId(Role::Bookmarked), QByteArrayLiteral("bookmarked")},
         {roleId(Role::DownloadId), QByteArrayLiteral("downloadId")},
         {roleId(Role::DownloadStatus), QByteArrayLiteral("downloadStatus")},
+        {roleId(Role::Resumable), QByteArrayLiteral("resumable")},
         {roleId(Role::Progress), QByteArrayLiteral("progress")},
         {roleId(Role::Date), QByteArrayLiteral("date")},
     };
@@ -614,15 +618,19 @@ QList<OmnibarRow> OmnibarModel::downloadRows(const SearchWords &words) const
         if (!words.matches({download.name, download.url})) {
             continue;
         }
+        if (download.status == DownloadModel::Done && !QFileInfo::exists(download.path)) {
+            continue;
+        }
         OmnibarRow row;
         row.kind = OmnibarKind::Download;
         row.id = download.id;
         row.title = orUrl(download.name, download.url);
         row.url = download.url;
-        row.host = SearchSettings::displayAddress(download.url);
+        row.host = download.site();
         row.markedTitle = words.marked(row.title);
         row.markedHost = words.marked(row.host);
         row.downloadStatus = static_cast<int>(download.status);
+        row.resumable = download.resumable();
         row.progress = download.progress;
         row.date = QDateTime::fromMSecsSinceEpoch(download.started);
         rows.append(row);

@@ -23,7 +23,13 @@ ListItem {
         if (model.downloadStatus === DownloadModel.Failed) {
             return qsTr("Failed")
         }
-        return model.downloadStatus === DownloadModel.Canceled ? qsTr("Cancelled") : ""
+        if (model.downloadStatus === DownloadModel.Canceled) {
+            //: A download the address bar found, stopped part way, which can go on: "Paused, 42%"
+            return model.resumable ? qsTr("Paused, %1%").arg(model.progress)
+                                   //: A download stopped in an earlier run, which can only start over
+                                   : qsTr("Stopped")
+        }
+        return ""
     }
     readonly property string detail: {
         if (switches) {
@@ -37,6 +43,9 @@ ListItem {
                                                    : qsTr("%n tab(s)", "", model.groupTabCount))
         }
         if (isFile && downloadState.length > 0) {
+            if (model.host.length === 0) {
+                return downloadState
+            }
             //: Under a download the address bar found: its site, and how it is going
             return qsTr("%1 · %2").arg(marks.marked(model.markedHost)).arg(downloadState)
         }

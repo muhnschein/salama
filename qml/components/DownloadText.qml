@@ -15,7 +15,7 @@ QtObject {
     }
 
     function status(download) {
-        return state(download) || arrived(download, SearchSettings.displayAddress(download.url))
+        return state(download) || arrived(download, download.site)
     }
 
     function markedStatus(download, markedSite) {
@@ -28,7 +28,11 @@ QtObject {
     }
 
     function arrived(download, site) {
-        return download.size > 0 ? DownloadModel.formatSize(download.size) + " · " + site : site
+        if (download.size === 0) {
+            return site
+        }
+        var size = DownloadModel.formatSize(download.size)
+        return site.length > 0 ? size + " · " + site : size
     }
 
     function state(download) {

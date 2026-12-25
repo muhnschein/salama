@@ -274,11 +274,6 @@
         <extracomment>On the cover, over the ring that shows how far the downloads have come</extracomment>
         <translation>ਡਾਊਨਲੋਡ ਜਾਰੀ</translation>
     </message>
-    <message>
-        <source>%</source>
-        <extracomment>The unit after the downloads&apos; progress on the cover, set smaller than the number: &quot;64%&quot;</extracomment>
-        <translation>%</translation>
-    </message>
     <message numerus="yes">
         <source>%n file(s)</source>
         <extracomment>How many downloads are coming, on the cover, under their progress</extracomment>
@@ -286,6 +281,11 @@
             <numerusform>%n ਫ਼ਾਈਲ</numerusform>
             <numerusform>%n ਫ਼ਾਈਲਾਂ</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <extracomment>The downloads&apos; progress on the cover: &quot;64%&quot;. The number is set larger than what stands around it</extracomment>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>
@@ -889,10 +889,6 @@
         <source>Failed</source>
         <translation>ਅਸਫਲ</translation>
     </message>
-    <message>
-        <source>Cancelled</source>
-        <translation>ਰੱਦ ਕੀਤਾ</translation>
-    </message>
     <message numerus="yes">
         <source>%n tab(s)</source>
         <translation>
@@ -913,6 +909,16 @@
         <source>Switch to tab in %1</source>
         <extracomment>An open tab the address bar found, in another group than the one shown: %1 is the group&apos;s name, or how many tabs it has when it has none</extracomment>
         <translation>%1 ਵਿੱਚ ਟੈਬ ਉੱਤੇ ਜਾਓ</translation>
+    </message>
+    <message>
+        <source>Paused, %1%</source>
+        <extracomment>A download the address bar found, stopped part way, which can go on: &quot;Paused, 42%&quot;</extracomment>
+        <translation>ਵਿਰਾਮ ਹੈ, %1%</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <extracomment>A download stopped in an earlier run, which can only start over</extracomment>
+        <translation>ਰੁਕਿਆ</translation>
     </message>
 </context>
 <context>

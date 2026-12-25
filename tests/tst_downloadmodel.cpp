@@ -54,6 +54,19 @@ private slots:
     void pauseAndResume();
     void downloadAgain();
     void saveKeepsTheFilesName();
+    void downloadAgainKeepsNewerFile();
+    void downloadAgainReusesItsPlaceholder();
+    void retryKeepsNewerFile();
+    void retryKeepsRunningDownload();
+    void savedFileShowsSizeAndType();
+    void errorPageIsNotTheSavedFile_data();
+    void errorPageIsNotTheSavedFile();
+    void savedPagesStay_data();
+    void savedPagesStay();
+    void downloadsFromPagesAreNotJudged();
+    void errorPageIsNotTheResumedFile();
+    void madeByPage();
+    void dataAddressIsNotKept();
     void removeAndClearPause();
     void clearFinished();
     void deleteFile();
@@ -121,7 +134,7 @@ int storedStatus(const Storage &storage, int downloadId)
 QVector<int> statusRoles()
 {
     return {roleId(DownloadModel::Role::Status), roleId(DownloadModel::Role::Resumable),
-            roleId(DownloadModel::Role::DateGroup)};
+            roleId(DownloadModel::Role::Repeatable), roleId(DownloadModel::Role::DateGroup)};
 }
 
 QVector<int> changedRoles(const QSignalSpy &spy)
@@ -152,7 +165,9 @@ void tst_downloadmodel::topicRolesAndStatuses()
     QCOMPARE(roles.value(roleId(DownloadModel::Role::Resumable)), QByteArray("resumable"));
     QCOMPARE(roles.value(roleId(DownloadModel::Role::FileExists)), QByteArray("fileExists"));
     QCOMPARE(roles.value(roleId(DownloadModel::Role::DateGroup)), QByteArray("dateGroup"));
-    QCOMPARE(roles.count(), 12);
+    QCOMPARE(roles.value(roleId(DownloadModel::Role::Repeatable)), QByteArray("repeatable"));
+    QCOMPARE(roles.value(roleId(DownloadModel::Role::Site)), QByteArray("site"));
+    QCOMPARE(roles.count(), 14);
 
     const QMetaEnum status = QMetaEnum::fromType<DownloadModel::Status>();
     QCOMPARE(status.keyCount(), 4);
@@ -399,8 +414,9 @@ void tst_downloadmodel::done()
     QCOMPARE(changedRoles(changeSpy),
              QVector<int>(
                  {roleId(DownloadModel::Role::Status), roleId(DownloadModel::Role::Resumable),
-                  roleId(DownloadModel::Role::FileExists), roleId(DownloadModel::Role::Progress),
-                  roleId(DownloadModel::Role::Path), roleId(DownloadModel::Role::DateGroup)}));
+                  roleId(DownloadModel::Role::Repeatable), roleId(DownloadModel::Role::FileExists),
+                  roleId(DownloadModel::Role::Progress), roleId(DownloadModel::Role::Path),
+                  roleId(DownloadModel::Role::DateGroup)}));
     QCOMPARE(storedStatus(storage, 1), static_cast<int>(DownloadModel::Done));
 
     model.observe(Topic, done);
@@ -411,10 +427,11 @@ void tst_downloadmodel::done()
     model.observe(Topic, message(QStringLiteral("dl-done"), 2));
     QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Path)).toString(),
              Downloads + QStringLiteral("b.pdf"));
-    QCOMPARE(changedRoles(changeSpy), QVector<int>({roleId(DownloadModel::Role::Status),
-                                                    roleId(DownloadModel::Role::Resumable),
-                                                    roleId(DownloadModel::Role::FileExists),
-                                                    roleId(DownloadModel::Role::DateGroup)}));
+    QCOMPARE(changedRoles(changeSpy),
+             QVector<int>(
+                 {roleId(DownloadModel::Role::Status), roleId(DownloadModel::Role::Resumable),
+                  roleId(DownloadModel::Role::Repeatable), roleId(DownloadModel::Role::FileExists),
+                  roleId(DownloadModel::Role::DateGroup)}));
     QCOMPARE(storedStatus(storage, 2), static_cast<int>(DownloadModel::Done));
 }
 
@@ -1222,6 +1239,387 @@ void tst_downloadmodel::downloadAgain()
     QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Name)).toString(), QStringLiteral("b.pdf"));
     QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
              static_cast<int>(DownloadModel::Running));
+}
+
+namespace {
+
+QVariantMap startAt(int id, const QString &path)
+{
+    QVariantMap start = startMessage(id, QFileInfo(path).fileName());
+    start.insert(QStringLiteral("targetPath"), path);
+    return start;
+}
+
+QVariantMap startUntold(int id, const QString &path)
+{
+    QVariantMap start = startAt(id, path);
+    start.insert(QStringLiteral("mimeType"), QVariant());
+    start.insert(QStringLiteral("size"), 0.0);
+    return start;
+}
+
+QVariantMap doneAt(int id, const QString &path)
+{
+    QVariantMap done = message(QStringLiteral("dl-done"), id);
+    done.insert(QStringLiteral("targetPath"), path);
+    return done;
+}
+
+bool writeBytes(const QString &path, const QByteArray &bytes)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+}
+
+QByteArray bytesOf(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArrayLiteral("unreadable");
+}
+
+QByteArray jpeg()
+{
+    return QByteArray::fromHex("ffd8ffe000104a464946");
+}
+
+}
+
+void tst_downloadmodel::downloadAgainKeepsNewerFile()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("invoice.pdf"));
+    {
+        Storage storage(dir.path());
+        DownloadModel model(storage, dir.path());
+        model.observe(Topic, startAt(1, path));
+        model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    }
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    QVERIFY(writeBytes(path, QByteArrayLiteral("newer")));
+    arrive(model, 1, path);
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    model.resume(1);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(
+        lastRequest(requests),
+        QVariantMap({{QStringLiteral("msg"), QStringLiteral("addDownload")},
+                     {QStringLiteral("from"), QStringLiteral("https://files.example/invoice.pdf")},
+                     {QStringLiteral("to"), dir.filePath(QStringLiteral("invoice(1).pdf"))}}));
+    QCOMPARE(model.count(), 1);
+}
+
+void tst_downloadmodel::downloadAgainReusesItsPlaceholder()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("invoice.pdf"));
+    {
+        Storage storage(dir.path());
+        DownloadModel model(storage, dir.path());
+        model.observe(Topic, startAt(1, path));
+    }
+    QVERIFY(writeBytes(path, QByteArray()));
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    model.resume(0);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(lastRequest(requests).value(QStringLiteral("to")).toString(), path);
+}
+
+void tst_downloadmodel::retryKeepsNewerFile()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString path = dir.filePath(QStringLiteral("invoice.pdf"));
+    model.observe(Topic, startAt(1, path));
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    QVERIFY(writeBytes(path, QByteArrayLiteral("newer")));
+    arrive(model, 2, path);
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    model.resume(1);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(lastRequest(requests).value(QStringLiteral("msg")).toString(),
+             QStringLiteral("addDownload"));
+    QCOMPARE(lastRequest(requests).value(QStringLiteral("to")).toString(),
+             dir.filePath(QStringLiteral("invoice(1).pdf")));
+    QCOMPARE(model.count(), 1);
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Done));
+}
+
+void tst_downloadmodel::retryKeepsRunningDownload()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString path = dir.filePath(QStringLiteral("invoice.pdf"));
+    model.observe(Topic, startAt(1, path));
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    model.observe(Topic, startAt(2, path));
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    model.resume(1);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(lastRequest(requests).value(QStringLiteral("to")).toString(),
+             dir.filePath(QStringLiteral("invoice(1).pdf")));
+
+    model.observe(Topic, startAt(3, dir.filePath(QStringLiteral("other.pdf"))));
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 3));
+    model.resume(0);
+    QCOMPARE(lastRequest(requests), engineRequest(QStringLiteral("retryDownload"), 3));
+}
+
+void tst_downloadmodel::savedFileShowsSizeAndType()
+{
+    QTemporaryDir dir;
+    {
+        Storage storage(dir.path());
+        DownloadModel model(storage, dir.path());
+        const QString photo = model.save(QStringLiteral("https://cdn.example/photo.jpg"),
+                                         QStringLiteral("image/jpeg"));
+        model.observe(Topic, startUntold(1, photo));
+        QCOMPARE(role(model, 0, roleId(DownloadModel::Role::MimeType)).toString(),
+                 QStringLiteral("image/jpeg"));
+        QVERIFY(writeBytes(photo, jpeg()));
+        QSignalSpy changeSpy(&model, &DownloadModel::dataChanged);
+        model.observe(Topic, doneAt(1, photo));
+        QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Size)).toLongLong(), 10LL);
+        QCOMPARE(changeSpy.count(), 1);
+        QVERIFY(changedRoles(changeSpy).contains(roleId(DownloadModel::Role::Size)));
+
+        const QString linked = model.save(QStringLiteral("https://cdn.example/12345"), QString());
+        model.observe(Topic, startUntold(2, linked));
+        QCOMPARE(role(model, 0, roleId(DownloadModel::Role::MimeType)).toString(), QString());
+        QVERIFY(writeBytes(linked, jpeg()));
+        model.observe(Topic, doneAt(2, linked));
+        QCOMPARE(role(model, 0, roleId(DownloadModel::Role::MimeType)).toString(),
+                 QStringLiteral("image/jpeg"));
+        QVERIFY(changedRoles(changeSpy).contains(roleId(DownloadModel::Role::MimeType)));
+    }
+    Storage storage(dir.path());
+    const DownloadModel model(storage, dir.path());
+    QCOMPARE(model.count(), 2);
+    for (int row = 0; row < 2; ++row) {
+        QCOMPARE(role(model, row, roleId(DownloadModel::Role::Size)).toLongLong(), 10LL);
+        QCOMPARE(role(model, row, roleId(DownloadModel::Role::MimeType)).toString(),
+                 QStringLiteral("image/jpeg"));
+    }
+}
+
+void tst_downloadmodel::errorPageIsNotTheSavedFile_data()
+{
+    QTest::addColumn<QString>("url");
+    QTest::addColumn<QString>("type");
+    QTest::addColumn<QByteArray>("answer");
+    const QByteArray html("<html><head><title>403 Forbidden</title></head></html>");
+    QTest::newRow("picture by type")
+        << QStringLiteral("https://cdn.example/12345") << QStringLiteral("image/webp") << html;
+    QTest::newRow("picture by ending")
+        << QStringLiteral("https://cdn.example/photo.jpg") << QString() << html;
+    QTest::newRow("pdf") << QStringLiteral("https://files.example/report.pdf") << QString() << html;
+    QTest::newRow("document") << QStringLiteral("https://files.example/report.docx") << QString()
+                              << html;
+    QTest::newRow("xml") << QStringLiteral("https://cdn.example/photo.jpg")
+                         << QStringLiteral("image/jpeg")
+                         << QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                                       "<Error><Code>AccessDenied</Code></Error>");
+    QTest::newRow("plain text") << QStringLiteral("https://files.example/songs.zip") << QString()
+                                << QByteArray("Forbidden\n");
+}
+
+void tst_downloadmodel::errorPageIsNotTheSavedFile()
+{
+    QFETCH(QString, url);
+    QFETCH(QString, type);
+    QFETCH(QByteArray, answer);
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    QSignalSpy finishedSpy(&model, &DownloadModel::finished);
+    QSignalSpy failedSpy(&model, &DownloadModel::failed);
+    const QString path = model.save(url, type);
+    QVariantMap start = startUntold(1, path);
+    start.insert(QStringLiteral("sourceUrl"), url);
+    model.observe(Topic, start);
+    QVERIFY(writeBytes(path, answer));
+    model.observe(Topic, progressMessage(1, 100.0));
+    model.observe(Topic, doneAt(1, path));
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Failed));
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Progress)).toInt(), 0);
+    QCOMPARE(storedStatus(storage, 1), static_cast<int>(DownloadModel::Failed));
+    QCOMPARE(finishedSpy.count(), 0);
+    QCOMPARE(failedSpy.count(), 1);
+    QVERIFY(!QFileInfo::exists(path));
+
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    model.resume(0);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(lastRequest(requests),
+             QVariantMap({{QStringLiteral("msg"), QStringLiteral("addDownload")},
+                          {QStringLiteral("from"), url},
+                          {QStringLiteral("to"), path}}));
+    model.observe(Topic, startUntold(2, path));
+    QVERIFY(writeBytes(path, answer));
+    model.observe(Topic, doneAt(2, path));
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Failed));
+}
+
+void tst_downloadmodel::savedPagesStay_data()
+{
+    QTest::addColumn<QString>("url");
+    QTest::addColumn<QString>("type");
+    QTest::addColumn<QByteArray>("answer");
+    const QByteArray html("<html><head><title>Trails</title></head></html>");
+    QTest::newRow("page") << QStringLiteral("https://trails.example/index.html") << QString()
+                          << html;
+    QTest::newRow("script") << QStringLiteral("https://trails.example/show.php?id=4") << QString()
+                            << html;
+    QTest::newRow("no ending") << QStringLiteral("https://trails.example/ridge") << QString()
+                               << html;
+    QTest::newRow("host ending like a file")
+        << QStringLiteral("https://www.trails.com/") << QString() << html;
+    QTest::newRow("text") << QStringLiteral("https://trails.example/notes.txt") << QString()
+                          << QByteArray("Bring water\n");
+    QTest::newRow("drawing") << QStringLiteral("https://trails.example/logo.svg")
+                             << QStringLiteral("image/svg+xml")
+                             << QByteArray("<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
+    QTest::newRow("picture") << QStringLiteral("https://trails.example/photo.jpg")
+                             << QStringLiteral("image/jpeg") << jpeg();
+    QTest::newRow("picture of another type") << QStringLiteral("https://trails.example/photo.png")
+                                             << QStringLiteral("image/png") << jpeg();
+}
+
+void tst_downloadmodel::savedPagesStay()
+{
+    QFETCH(QString, url);
+    QFETCH(QString, type);
+    QFETCH(QByteArray, answer);
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString path = model.save(url, type);
+    model.observe(Topic, startUntold(1, path));
+    QVERIFY(writeBytes(path, answer));
+    model.observe(Topic, doneAt(1, path));
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Done));
+    QCOMPARE(bytesOf(path), answer);
+}
+
+void tst_downloadmodel::downloadsFromPagesAreNotJudged()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString path = dir.filePath(QStringLiteral("report.pdf"));
+    model.observe(Topic, startAt(1, path));
+    QVERIFY(writeBytes(path, QByteArrayLiteral("<html></html>")));
+    model.observe(Topic, doneAt(1, path));
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Done));
+    QVERIFY(QFileInfo::exists(path));
+}
+
+void tst_downloadmodel::errorPageIsNotTheResumedFile()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString path = dir.filePath(QStringLiteral("report.pdf"));
+    model.observe(Topic, startAt(1, path));
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    model.resume(0);
+    model.observe(Topic, startAt(1, path));
+    QVERIFY(writeBytes(path, QByteArrayLiteral("<html><title>Sign in</title></html>")));
+    model.observe(Topic, doneAt(1, path));
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Failed));
+    QVERIFY(!QFileInfo::exists(path));
+}
+
+void tst_downloadmodel::madeByPage()
+{
+    QTemporaryDir dir;
+    const int site = roleId(DownloadModel::Role::Site);
+    const int repeatable = roleId(DownloadModel::Role::Repeatable);
+    const auto from = [](int id, const QString &url) {
+        QVariantMap start = startMessage(id, QStringLiteral("statement-%1.pdf").arg(id));
+        start.insert(QStringLiteral("sourceUrl"), url);
+        return start;
+    };
+    {
+        Storage storage(dir.path());
+        DownloadModel model(storage, dir.path());
+        model.observe(Topic, from(1, QStringLiteral("https://www.files.example/statement.pdf")));
+        QCOMPARE(role(model, 0, site).toString(), QStringLiteral("files.example"));
+        QVERIFY(!role(model, 0, repeatable).toBool());
+        model.observe(Topic, from(2, QStringLiteral("blob:null/3f2a9c1e")));
+        QCOMPARE(role(model, 0, site).toString(), QString());
+        model.observe(Topic, from(3, QStringLiteral("blob:https://www.bank.example/3f2a9c1e")));
+        QCOMPARE(role(model, 0, site).toString(), QStringLiteral("bank.example"));
+        model.observe(Topic, message(QStringLiteral("dl-cancel"), 3));
+        QVERIFY(role(model, 0, repeatable).toBool());
+        QSignalSpy requests(&model, &DownloadModel::engineRequest);
+        model.resume(0);
+        QCOMPARE(requests.count(), 1);
+        QCOMPARE(lastRequest(requests), engineRequest(QStringLiteral("retryDownload"), 3));
+        model.observe(Topic, startMessage(4, QStringLiteral("statement-3.pdf")));
+        model.resume(1);
+        QCOMPARE(requests.count(), 1);
+        model.remove(0);
+
+        DownloadSearch search;
+        search.setDownloads(&model);
+        search.setSearchTerm(QStringLiteral("bank"));
+        QCOMPARE(search.data(search.index(0, 0), roleId(DownloadSearch::Role::MarkedHost)),
+                 QVariant(QStringLiteral("<b>bank</b>.example")));
+    }
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    QSignalSpy requests(&model, &DownloadModel::engineRequest);
+    QCOMPARE(role(model, 0, site).toString(), QStringLiteral("bank.example"));
+    QVERIFY(!role(model, 0, repeatable).toBool());
+    model.resume(0);
+    QCOMPARE(requests.count(), 0);
+    QCOMPARE(model.count(), 3);
+    QVERIFY(role(model, 2, repeatable).toBool());
+    model.resume(2);
+    QCOMPARE(requests.count(), 1);
+}
+
+void tst_downloadmodel::dataAddressIsNotKept()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    const QString data = QStringLiteral("data:application/pdf;base64,JVBERi0xLjQK");
+    const auto storedUrls = [&storage]() {
+        QSqlQuery query(storage.database());
+        query.exec(QStringLiteral("SELECT url FROM download ORDER BY id"));
+        QStringList urls;
+        while (query.next()) {
+            urls.append(query.value(0).toString());
+        }
+        return urls;
+    };
+    DownloadModel model(storage, dir.path());
+    QVariantMap start = startMessage(1, QStringLiteral("ticket.pdf"));
+    start.insert(QStringLiteral("sourceUrl"), data);
+    model.observe(Topic, start);
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Url)).toString(), QString());
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Site)).toString(), QString());
+    QCOMPARE(storedUrls(), QStringList{QString()});
+
+    QSqlQuery older(storage.database());
+    older.prepare(QStringLiteral("UPDATE download SET url = ?"));
+    older.addBindValue(data);
+    QVERIFY(older.exec());
+    model.observe(Topic, startMessage(2, QStringLiteral("a.pdf")));
+    const DownloadModel reloaded(storage, dir.path());
+    QCOMPARE(role(reloaded, 1, roleId(DownloadModel::Role::Url)).toString(), QString());
+    QCOMPARE(storedUrls(), QStringList({QString(), QStringLiteral("https://files.example/a.pdf")}));
 }
 
 void tst_downloadmodel::removeAndClearPause()

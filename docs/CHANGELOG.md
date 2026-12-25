@@ -5,6 +5,16 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Changed
+- Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
+- Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
+- The cover writes the download percentage the way your language does (#33)
+
+### Fixed
+- "Download again" and "Retry" no longer overwrite or delete a file that has taken the old name since. The new download gets a free name (#87)
+- "Save image", "Save link" and "Download again" say that the download failed when the site sent an error page instead of a picture, video, PDF or archive. They no longer keep that page as the file (#88)
+- The address bar no longer suggests downloads whose file was deleted (#107), and says "Paused" or "Stopped" instead of "Cancelled" (#116)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

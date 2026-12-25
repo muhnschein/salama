@@ -5,8 +5,8 @@
 #include "ModelRoles.h"
 
 #include <QAbstractListModel>
+#include <QHash>
 #include <QList>
-#include <QSet>
 #include <QSqlDatabase>
 #include <QString>
 #include <QVariant>
@@ -47,6 +47,8 @@ public:
         Status,
         Started,
         Resumable,
+        Repeatable,
+        Site,
         FileExists,
         DateGroup
     };
@@ -65,6 +67,11 @@ public:
         int progress = 0;
         Status status = Running;
         qint64 started = 0;
+        bool answerUnchecked = false;
+
+        bool resumable() const;
+        bool repeatable() const;
+        QString site() const;
     };
 
     DownloadModel(const Storage &storage, QString directory, QObject *parent = nullptr);
@@ -118,7 +125,10 @@ private:
     void changed(int row, QVector<int> roles);
     void recount();
     void request(const QVariantMap &data);
+    void fetch(const QString &url, const QString &path, const QString &mimeType);
     QString freePath(const QString &name) const;
+    bool pathTaken(int row) const;
+    void refuse(int row);
     void removeRow(int row);
     void dropOldest();
 
@@ -133,7 +143,7 @@ private:
     int m_nextId = 1;
     int m_runningCount = 0;
     int m_runningProgress = 0;
-    QSet<QString> m_saved;
+    QHash<QString, QString> m_requested;
 };
 
 }

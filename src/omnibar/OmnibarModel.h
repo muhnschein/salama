@@ -45,6 +45,7 @@ struct OmnibarRow
     int groupTabCount = 0;
     bool bookmarked = false;
     int downloadStatus = 0;
+    bool resumable = false;
     int progress = 0;
     QDateTime date;
 
@@ -56,7 +57,8 @@ struct OmnibarRow
                one.favicon == other.favicon && one.groupId == other.groupId &&
                one.groupName == other.groupName && one.groupTabCount == other.groupTabCount &&
                one.bookmarked == other.bookmarked && one.downloadStatus == other.downloadStatus &&
-               one.progress == other.progress && one.date == other.date;
+               one.resumable == other.resumable && one.progress == other.progress &&
+               one.date == other.date;
     }
 
     friend bool operator!=(const OmnibarRow &one, const OmnibarRow &other)
@@ -90,6 +92,7 @@ public:
         Bookmarked,
         DownloadId,
         DownloadStatus,
+        Resumable,
         Progress,
         Date
     };
