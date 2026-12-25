@@ -2,6 +2,8 @@
 // Copyright (c) 2026 salama contributors
 #include "engine/TabHistory.h"
 #include "history/HistoryModel.h"
+#include "reader/Reader.h"
+#include "settings/SettingsSections.h"
 #include "storage/Storage.h"
 
 #include <QJSEngine>
@@ -22,6 +24,17 @@ QVariantMap backEntry(const QVariant &index, const QString &address,
     return {{QStringLiteral("index"), index},
             {QStringLiteral("address"), address},
             {QStringLiteral("title"), title}};
+}
+
+QString readerAddress(const QString &page)
+{
+    QTemporaryDir dir;
+    Salama::SettingsSections settings(dir.path() + QStringLiteral("/salama.conf"));
+    const Salama::Reader reader(*settings.reader());
+    const QString html = reader.page(QStringLiteral("{\"content\":\"<p>Words.</p>\"}"), page,
+                                     QString(), QString(), QVariantMap());
+    return QStringLiteral("data:text/html;charset=utf-8,") +
+           QString::fromLatin1(QUrl::toPercentEncoding(html));
 }
 
 const char *const FakeFrame = R"(
@@ -98,11 +111,7 @@ void tst_tabhistory::entries()
     QCOMPARE(m_history->resultMessage(), QStringLiteral("salama:tabhistory-result"));
     QCOMPARE(m_history->goMessage(), QStringLiteral("salama:tabhistory-go"));
 
-    const QString reader =
-        QStringLiteral("data:text/html;charset=utf-8,") +
-        QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral(
-            "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
-            "<meta name=\"salama-reader\" content=\"https://news.example/story\">")));
+    const QString reader = readerAddress(QStringLiteral("https://news.example/story"));
     const QVariantList entries = entriesOf(
         {backEntry(2.0, QStringLiteral("https://c.example/"), QStringLiteral("  Page\n C ")),
          backEntry(qlonglong(1), reader, QStringLiteral("Story")),
@@ -223,10 +232,7 @@ void tst_tabhistory::favicons()
     history.updateFavicon(QStringLiteral("https://a.example/"),
                           QStringLiteral("https://a.example/icon.png"));
     history.visit(QStringLiteral("https://b.example/"));
-    const QString reader = QStringLiteral("data:text/html;charset=utf-8,") +
-                           QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral(
-                               "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
-                               "<meta name=\"salama-reader\" content=\"https://a.example/\">")));
+    const QString reader = readerAddress(QStringLiteral("https://a.example/"));
     QCOMPARE(entriesOf({backEntry(0, reader)}).first().toMap().value(QStringLiteral("favicon")),
              QVariant(QStringLiteral("https://a.example/icon.png")));
     const QVariantList entries = entriesOf({backEntry(2, QStringLiteral("https://a.example/")),

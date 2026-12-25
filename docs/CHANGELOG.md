@@ -17,6 +17,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - The History list goes on past the newest 500 pages, to the oldest one kept (#112)
 
 ### Fixed
+- A link opened in a new tab could make the address bar show another site's address, by posing as reader view (#156)
 - "Download again" and "Retry" no longer overwrite or delete a file that has taken the old name since. The new download gets a free name (#87)
 - "Save image", "Save link" and "Download again" say that the download failed when the site sent an error page instead of a picture, video, PDF or archive. They no longer keep that page as the file (#88)
 - The address bar no longer suggests downloads whose file was deleted (#107), and says "Paused" or "Stopped" instead of "Cancelled" (#116)
