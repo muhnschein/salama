@@ -5,6 +5,9 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Fixed
+- Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
