@@ -5,7 +5,18 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Added
+- "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
+
 ### Fixed
+- Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
+- Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
+- Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
+- Site details opened from reader view no longer warn about the connection of a site that is fine (#101)
+- A search engine you already added is no longer offered again (#118)
+- Turning tracking protection off for a site without https works (#119)
+- The menu and site details no longer call a connection secure when nothing is known about it, as after a cancelled load or in reader view (#101)
+- The page warning about a bad certificate no longer calls every certificate expired in its site details (#146)
 - Deleting a tab group that holds all open tabs no longer leaves new tabs in a group that is gone, where nothing leads to them (#91)
 - "Desktop version" stays on for a tab when you come back to it after using many others (#106)
 - A link opened from another app no longer loads another page of the first tab group next to it (#108)

@@ -10,7 +10,7 @@ QtObject {
 
     property Item page
 
-    function clear(range, tabs, history, siteData, cache) {
+    function clear(range, tabs, history, siteData, cache, passwords) {
         Remorse.popupAction(clearer.page, qsTr("Clearing browsing data"), function () {
             if (tabs) {
                 TabModel.closeAllTabs()
@@ -19,17 +19,20 @@ QtObject {
                 var since = HistoryModel.rangeStart(range)
                 HistoryModel.clearSince(since)
                 DownloadModel.clearSince(since)
-                if (range === HistoryModel.ClearEverything) {
-                    ClosedTabs.clear()
-                }
+                ClosedTabs.clearSince(since)
+                SearchEngines.forgetFoundEngines()
             }
             if (siteData) {
-                WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
-                                          EngineMessages.cookiesAndSiteDataPayload)
+                WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
+                                          EngineNotices.cookiesAndSiteDataPayload)
             }
             if (cache) {
-                WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
-                                          EngineMessages.cachePayload)
+                WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
+                                          EngineNotices.cachePayload)
+            }
+            if (passwords) {
+                WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
+                                          EngineNotices.passwordsPayload)
             }
         })
     }
@@ -38,7 +41,7 @@ QtObject {
         var dialog = pageStack.push(Qt.resolvedUrl("../pages/ClearDataDialog.qml"))
         dialog.accepted.connect(function () {
             clearer.clear(dialog.range, dialog.clearTabs, dialog.clearHistory,
-                          dialog.clearSiteData, dialog.clearCache)
+                          dialog.clearSiteData, dialog.clearCache, dialog.clearPasswords)
         })
     }
 }

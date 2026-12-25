@@ -171,6 +171,13 @@ QObject *engineMessagesProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     return keepOwnership(registeredCore()->engineMessages());
 }
 
+QObject *engineNoticesProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->engineNotices());
+}
+
 QObject *pageActivityProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -274,6 +281,8 @@ void registerQmlTypes(Core *core)
     qmlRegisterSingletonType<OmnibarModel>(ModuleUri, 1, 0, "Omnibar", &omnibarProvider);
     qmlRegisterSingletonType<EngineMessages>(ModuleUri, 1, 0, "EngineMessages",
                                              &engineMessagesProvider);
+    qmlRegisterSingletonType<EngineNotices>(ModuleUri, 1, 0, "EngineNotices",
+                                            &engineNoticesProvider);
     qmlRegisterSingletonType<PageActivity>(ModuleUri, 1, 0, "PageActivity", &pageActivityProvider);
     qmlRegisterSingletonType<PageDocument>(ModuleUri, 1, 0, "PageDocument", &pageDocumentProvider);
     qmlRegisterSingletonType<PageMedia>(ModuleUri, 1, 0, "PageMedia", &pageMediaProvider);
