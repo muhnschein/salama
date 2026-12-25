@@ -241,9 +241,10 @@ bool BookmarkModel::removeByUrl(const QString &url)
     return true;
 }
 
-void BookmarkModel::edit(int index, const QString &url, const QString &title)
+void BookmarkModel::edit(int id, const QString &url, const QString &title)
 {
-    if (index < 0 || index >= m_bookmarks.count() || url.isEmpty()) {
+    const int index = indexOfId(m_bookmarks, id);
+    if (index < 0 || url.isEmpty()) {
         return;
     }
     Bookmark &bookmark = m_bookmarks[index];

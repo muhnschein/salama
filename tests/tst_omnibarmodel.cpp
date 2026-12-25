@@ -1083,7 +1083,8 @@ void tst_omnibarmodel::rebuildsOnSourceChange()
     QCOMPARE(resetSpy.count(), 1);
     QCOMPARE(resultsSpy.count(), 1);
 
-    sources.bookmarks.add(QStringLiteral("https://fresh-bookmark.example/"), QString());
+    const int mark =
+        sources.bookmarks.add(QStringLiteral("https://fresh-bookmark.example/"), QString());
     QTRY_COMPARE(countOfKind(omnibar, QStringLiteral("bookmark")), 1);
     sources.history.visit(QStringLiteral("https://fresh-history.example/"));
     QTRY_COMPARE(countOfKind(omnibar, QStringLiteral("history")), 1);
@@ -1098,7 +1099,7 @@ void tst_omnibarmodel::rebuildsOnSourceChange()
     QCOMPARE(countOfKind(omnibar, QStringLiteral("tab")), 1);
     sources.tabs.updateTitle(titled, QStringLiteral("Fresh news"));
     QTRY_COMPARE(countOfKind(omnibar, QStringLiteral("tab")), 2);
-    sources.bookmarks.edit(0, QStringLiteral("https://fresh-bookmark.example/"),
+    sources.bookmarks.edit(mark, QStringLiteral("https://fresh-bookmark.example/"),
                            QStringLiteral("Fresh mark"));
     QTRY_VERIFY(rows(omnibar).contains(QStringLiteral("bookmark: Fresh mark")));
     sources.history.updateTitle(QStringLiteral("https://fresh-history.example/"),
