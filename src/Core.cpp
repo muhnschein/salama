@@ -176,16 +176,6 @@ PageMedia *Core::pageMedia()
     return &m_pageMedia;
 }
 
-PageClipboard *Core::pageClipboard()
-{
-    return &m_pageClipboard;
-}
-
-PageScripts *Core::pageScripts()
-{
-    return &m_pageScripts;
-}
-
 TabHistory *Core::tabHistory()
 {
     return &m_tabHistory;

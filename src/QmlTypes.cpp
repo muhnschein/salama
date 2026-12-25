@@ -5,6 +5,8 @@
 #include "Core.h"
 #include "DateGroup.h"
 #include "downloads/DownloadSearch.h"
+#include "engine/PageClipboard.h"
+#include "engine/PageScripts.h"
 #include "permissions/SiteExceptions.h"
 #include "tabs/ClosedTabModel.h"
 #include "tabs/GroupTabModel.h"
@@ -189,14 +191,14 @@ QObject *pageClipboardProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
-    return keepOwnership(registeredCore()->pageClipboard());
+    return new PageClipboard;
 }
 
 QObject *pageScriptsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
-    return keepOwnership(registeredCore()->pageScripts());
+    return new PageScripts;
 }
 
 QObject *tabHistoryProvider(QQmlEngine *engine, QJSEngine *scriptEngine)

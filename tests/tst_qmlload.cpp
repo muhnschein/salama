@@ -3,6 +3,8 @@
 #include "Core.h"
 #include "QmlTypes.h"
 #include "engine/EngineMessages.h"
+#include "engine/PageClipboard.h"
+#include "engine/PageScripts.h"
 #include "tabs/ClosedTabModel.h"
 #include "tabs/TabGroupModel.h"
 #include "tabs/ThumbnailWriter.h"
@@ -48,6 +50,7 @@ using Salama::EngineMessages;
 using Salama::HistoryModel;
 using Salama::NotificationPermissions;
 using Salama::PageClipboard;
+using Salama::PageScripts;
 using Salama::PrivacySettings;
 using Salama::Reader;
 using Salama::ReaderSettings;
@@ -1646,10 +1649,9 @@ void tst_qmlload::thumbnailCapturedOnLoad()
 void tst_qmlload::pageScriptsAnswerInAnyOrder()
 {
     QObject *webView = currentWebView();
-    const Salama::PageScripts *scripts = m_core->pageScripts();
-    QCOMPARE(webView->property("frameScripts").toStringList().count(scripts->runScriptUrl()), 1);
-    QVERIFY(
-        webView->property("messageListeners").toStringList().contains(scripts->resultMessage()));
+    const PageScripts scripts;
+    QCOMPARE(webView->property("frameScripts").toStringList().count(scripts.runScriptUrl()), 1);
+    QVERIFY(webView->property("messageListeners").toStringList().contains(scripts.resultMessage()));
 
     webView->setProperty("holdsScripts", true);
     evaluate(webView,
@@ -1680,12 +1682,12 @@ void tst_qmlload::pageScriptsAnswerInAnyOrder()
 void tst_qmlload::linksForANewTabOpenOne()
 {
     QObject *view = currentWebView();
-    const Salama::PageScripts *scripts = m_core->pageScripts();
-    QCOMPARE(view->property("frameScripts").toStringList().count(scripts->newTabScriptUrl()), 1);
-    QVERIFY(view->property("messageListeners").toStringList().contains(scripts->newTabMessage()));
-    const auto tapped = [scripts](QObject *of, const QString &address) {
+    const PageScripts scripts;
+    QCOMPARE(view->property("frameScripts").toStringList().count(scripts.newTabScriptUrl()), 1);
+    QVERIFY(view->property("messageListeners").toStringList().contains(scripts.newTabMessage()));
+    const auto tapped = [&scripts](QObject *of, const QString &address) {
         const QVariantMap data{{QStringLiteral("address"), address}};
-        QMetaObject::invokeMethod(of, "recvAsyncMessage", Q_ARG(QString, scripts->newTabMessage()),
+        QMetaObject::invokeMethod(of, "recvAsyncMessage", Q_ARG(QString, scripts.newTabMessage()),
                                   Q_ARG(QVariant, QVariant(data)));
     };
     const int tabs = m_core->tabs()->count();
@@ -5682,23 +5684,22 @@ void tst_qmlload::startPageClearsTheCutout()
 void tst_qmlload::sitesAskBeforeTheyReadTheClipboard()
 {
     QObject *view = currentWebView();
-    const PageClipboard *clipboard = m_core->pageClipboard();
-    QVERIFY(view->property("messageListeners").toStringList().contains(clipboard->askMessage()));
-    const auto ask = [view, clipboard](int id, int delay) {
+    const PageClipboard clipboard;
+    QVERIFY(view->property("messageListeners").toStringList().contains(clipboard.askMessage()));
+    const auto ask = [view, &clipboard](int id, int delay) {
         QMetaObject::invokeMethod(
-            view, "recvAsyncMessage", Q_ARG(QString, clipboard->askMessage()),
+            view, "recvAsyncMessage", Q_ARG(QString, clipboard.askMessage()),
             Q_ARG(QVariant, QVariant(QVariantMap{{QStringLiteral("id"), id},
                                                  {QStringLiteral("delay"), delay},
                                                  {QStringLiteral("origin"),
                                                   QStringLiteral("https://notes.example")}})));
     };
-    const auto answers = [view, clipboard]() {
+    const auto answers = [view, &clipboard]() {
         QStringList said;
         const QVariantList sent = view->property("messages").toList();
         for (const QVariant &one : sent) {
             const QVariantMap sentMessage = one.toMap();
-            if (sentMessage.value(QStringLiteral("name")).toString() ==
-                clipboard->answerMessage()) {
+            if (sentMessage.value(QStringLiteral("name")).toString() == clipboard.answerMessage()) {
                 const QVariantMap data = sentMessage.value(QStringLiteral("data")).toMap();
                 said.append(
                     QStringLiteral("%1:%2").arg(data.value(QStringLiteral("id")).toString(),
@@ -5738,16 +5739,16 @@ void tst_qmlload::sitesOutOfSightNeverReadTheClipboard()
     QObject *behind = currentWebView();
     m_core->tabs()->newTab(QStringLiteral("https://front.example/"));
     QVERIFY(currentWebView() != behind);
-    const PageClipboard *clipboard = m_core->pageClipboard();
+    const PageClipboard clipboard;
     QMetaObject::invokeMethod(
-        behind, "recvAsyncMessage", Q_ARG(QString, clipboard->askMessage()),
+        behind, "recvAsyncMessage", Q_ARG(QString, clipboard.askMessage()),
         Q_ARG(QVariant, QVariant(QVariantMap{
                             {QStringLiteral("id"), 7},
                             {QStringLiteral("delay"), 0},
                             {QStringLiteral("origin"), QStringLiteral("https://notes.example")}})));
     QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
     const QVariantMap last = behind->property("messages").toList().last().toMap();
-    QCOMPARE(last.value(QStringLiteral("name")).toString(), clipboard->answerMessage());
+    QCOMPARE(last.value(QStringLiteral("name")).toString(), clipboard.answerMessage());
     const QVariantMap answer = last.value(QStringLiteral("data")).toMap();
     QCOMPARE(answer.value(QStringLiteral("id")).toInt(), 7);
     QCOMPARE(answer.value(QStringLiteral("accepted")), QVariant(false));
@@ -5756,19 +5757,18 @@ void tst_qmlload::sitesOutOfSightNeverReadTheClipboard()
 void tst_qmlload::engineGetsTheCopiedText()
 {
     QObject *scope = find(QStringLiteral("viewArea"));
-    const PageClipboard *clipboard = m_core->pageClipboard();
+    const PageClipboard clipboard;
     QVERIFY(evaluate(scope, QStringLiteral("WebEngine.observers"))
                 .toStringList()
-                .contains(clipboard->readTopic()));
+                .contains(clipboard.readTopic()));
     evaluate(scope, QStringLiteral("Clipboard.text = 'copied words'"));
     evaluate(scope, QStringLiteral("WebEngine.notifications = []"));
     evaluate(scope, QStringLiteral("WebEngine.recvObserve('clipboard:setdata', '')"));
     QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.notifications.length")).toInt(), 0);
-    evaluate(scope, QStringLiteral("WebEngine.recvObserve('%1', '')").arg(clipboard->readTopic()));
+    evaluate(scope, QStringLiteral("WebEngine.recvObserve('%1', '')").arg(clipboard.readTopic()));
     const QVariantList sent = evaluate(scope, QStringLiteral("WebEngine.notifications")).toList();
     QCOMPARE(sent.count(), 1);
-    QCOMPARE(sent.first().toMap().value(QStringLiteral("topic")).toString(),
-             clipboard->textTopic());
+    QCOMPARE(sent.first().toMap().value(QStringLiteral("topic")).toString(), clipboard.textTopic());
     QCOMPARE(sent.first().toMap().value(QStringLiteral("value")),
              QVariant(QStringLiteral("copied words")));
 }
@@ -8163,8 +8163,7 @@ void tst_qmlload::pagesSleepOutOfSight()
     QCOMPARE(behind->property("frameScripts").toStringList().count(script), 1);
 
     const QStringList topics =
-        activity->topics() + QStringList{m_core->downloads()->topic(),
-                                         m_core->pageClipboard()->readTopic(),
+        activity->topics() + QStringList{m_core->downloads()->topic(), PageClipboard().readTopic(),
                                          m_core->notificationPermissions()->topic()};
     QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.observers")).toStringList(), topics);
 
