@@ -132,6 +132,7 @@ DockedPanel {
                 favicon: TabModel.activeFavicon
                 shown: menu.open
                 tlsBroken: menu.tlsBroken
+                tlsKnown: menu.connection.known
                 onDetailsRequested: menu.openSiteDetails()
                 onCopyRequested: {
                     menu.hide()

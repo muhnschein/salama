@@ -21,7 +21,7 @@ Page {
     readonly property bool https: check.https
     readonly property var security: check.security
     readonly property bool tlsBroken: check.broken
-    readonly property bool secure: https && !tlsBroken
+    readonly property bool secure: check.secure
     readonly property bool certificateUnread:
         !!security && security.notValidAtThisTime === true && security.domainMismatch === true
         && security.untrusted === true
@@ -86,7 +86,7 @@ Page {
             }
 
             SiteSecurityHero {
-                visible: !detailsPage.https || !detailsPage.check.inReader
+                visible: !detailsPage.https || detailsPage.check.known
                 secure: detailsPage.secure
                 verifiedBy: connection.issuerName
                 reason: detailsPage.reason

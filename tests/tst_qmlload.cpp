@@ -269,6 +269,7 @@ private slots:
     void brokenConnectionIsMarkedEverywhere_data();
     void brokenConnectionIsMarkedEverywhere();
     void certificateWithoutANameIsSecure();
+    void finishedPageWithoutSecurityStateMakesNoClaim();
     void siteDetailsInReaderView();
     void siteDetailsTrackingProtection();
     void siteDetailsPermissions();
@@ -9381,7 +9382,8 @@ void tst_qmlload::siteDetailsConnection()
     QVERIFY(!shownIn(page, "siteSecurityDetail"));
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
     security()->setProperty("validState", false);
-    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
+    QVERIFY(!shownIn(page, "siteSecurityTitle"));
+    QVERIFY(!page->property("secure").toBool());
     security()->setProperty("validState", true);
     security()->setProperty("isBroken", false);
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
@@ -9403,13 +9405,12 @@ void tst_qmlload::siteDetailsConnection()
     typeAddress(QStringLiteral("https://secure.example/"));
     currentWebView()->setProperty("security", QVariant::fromValue<QObject *>(nullptr));
     page = open();
-    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
-    QVERIFY(!shownIn(page, "siteSecurityDetail"));
+    QVERIFY(!shownIn(page, "siteSecurityTitle"));
     QVERIFY(!shownIn(page, "siteConnectionDetails"));
     QVERIFY(!shownIn(page, "siteTrackersBlocked"));
     QVERIFY(!page->property("tlsBroken").toBool());
     page->setProperty("view", QVariant::fromValue<QObject *>(nullptr));
-    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
+    QVERIFY(!shownIn(page, "siteSecurityTitle"));
     QVERIFY(!shownIn(page, "siteConnectionDetails"));
     popPage();
 }
@@ -9468,6 +9469,32 @@ void tst_qmlload::certificateWithoutANameIsSecure()
     QCOMPARE(textOf(currentPage(), "siteSecurityTitle"), QStringLiteral("Connection is secure"));
 }
 
+void tst_qmlload::finishedPageWithoutSecurityStateMakesNoClaim()
+{
+    QObject *bar = find(QStringLiteral("navigationBar"));
+    QObject *lock = find(QStringLiteral("menuPageSecurity"));
+    QObject *webView = currentWebView();
+    webView->setProperty("loading", false);
+    auto *security = webView->property("security").value<QObject *>();
+    tapBar(QStringLiteral("menu"));
+    QVERIFY(evaluate(lock, QStringLiteral("visible")).toBool());
+    security->setProperty("validState", false);
+    for (const char *flag : {"domainMismatch", "notValidAtThisTime", "untrusted"}) {
+        security->setProperty(flag, true);
+    }
+    QVERIFY(!evaluate(lock, QStringLiteral("visible")).toBool());
+    QVERIFY(!bar->property("tlsBroken").toBool());
+    click(find(QStringLiteral("menuHeaderDetails")));
+    QObject *page = currentPage();
+    QCOMPARE(page->objectName(), QStringLiteral("siteDetailsPage"));
+    QVERIFY(!shownIn(page, "siteSecurityTitle"));
+
+    security->setProperty("validState", true);
+    QVERIFY(shownIn(page, "siteSecurityTitle"));
+    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
+    QVERIFY(bar->property("tlsBroken").toBool());
+}
+
 void tst_qmlload::siteDetailsInReaderView()
 {
     QObject *view = currentWebView();
@@ -9497,6 +9524,8 @@ void tst_qmlload::siteDetailsInReaderView()
     QCOMPARE(page->objectName(), QStringLiteral("siteDetailsPage"));
     QCOMPARE(page->property("url").toString(), QStringLiteral("https://example.com/story"));
     QVERIFY(!shownIn(page, "siteSecurityHero"));
+    QVERIFY(
+        !evaluate(find(QStringLiteral("menuPageSecurity")), QStringLiteral("visible")).toBool());
     QVERIFY(!shownIn(page, "siteConnectionDetails"));
     QVERIFY(shownIn(page, "siteTrackingProtection"));
     popPage();
@@ -9945,6 +9974,7 @@ void tst_qmlload::tutorial()
                                .y();
     QVERIFY(sheetTop > 0);
     QCOMPARE(findObjects(menu, QStringLiteral("menuButtonIcon")).count(), 9);
+    QVERIFY(shownIn(menu, "menuPageSecurity"));
     QStringList signs;
     for (QObject *icon : findObjects(menu, QStringLiteral("menuButtonIcon"))) {
         signs.append(icon->property("badge").toString());

@@ -15,6 +15,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Site details opened from reader view no longer warn about the connection of a site that is fine (#101)
 - A search engine you already added is no longer offered again (#118)
 - Turning tracking protection off for a site without https works (#119)
+- The menu and site details no longer call a connection secure when nothing is known about it, as after a cancelled load or in reader view (#101)
 - The page warning about a bad certificate no longer calls every certificate expired in its site details (#146)
 
 ## [0.10.0] - 2026-12-10

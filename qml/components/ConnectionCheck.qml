@@ -11,8 +11,10 @@ QtObject {
     readonly property bool inReader: view !== null && !!view.reader && view.reader.active === true
     readonly property var security: view !== null && !inReader && view.security
                                     ? view.security : null
+    readonly property bool known: https && security !== null && security.validState === true
+    readonly property bool secure: known && !broken
     readonly property bool broken:
-        https && security !== null && security.validState === true
+        known
         && (!security.isSecure || security.isBroken
             || security.domainMismatch || security.notValidAtThisTime || security.untrusted
             || security.usesWeakCrypto || security.loadedMixedActiveContent
