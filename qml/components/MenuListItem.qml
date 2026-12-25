@@ -11,6 +11,7 @@ BackgroundItem {
     property string text
     property bool busy: false
     property real progress: 0
+    property bool progressKnown: true
 
     height: Theme.itemSizeSmall
     opacity: enabled ? 1.0 : Theme.opacityLow
@@ -68,7 +69,7 @@ BackgroundItem {
             rightMargin: Theme.horizontalPageMargin
             verticalCenter: parent.verticalCenter
         }
-        visible: row.busy
+        visible: row.busy && row.progressKnown
         //: How far the running downloads are, at the end of the menu's Downloads row: "42%"
         text: qsTr("%1%").arg(Math.round(row.progress * 100))
         font.pixelSize: Theme.fontSizeSmall

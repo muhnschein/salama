@@ -518,6 +518,7 @@
     </message>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download whose size the site didn&apos;t tell, so that there is no percentage to show</extracomment>
         <translation>Download in corso, %1%</translation>
     </message>
     <message>
@@ -538,6 +539,15 @@
         <source>File not found</source>
         <extracomment>A download whose file has been deleted or moved since</extracomment>
         <translation>File non trovato</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Download in corso</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>In pausa</translation>
     </message>
 </context>
 <context>
@@ -883,6 +893,7 @@
     <name>OmnibarResultRow</name>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download the address bar found, whose size the site didn&apos;t tell, so that there is no percentage</extracomment>
         <translation>Download in corso, %1%</translation>
     </message>
     <message>
@@ -919,6 +930,15 @@
         <source>Stopped</source>
         <extracomment>A download stopped in an earlier run, which can only start over</extracomment>
         <translation>Interrotto</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Download in corso</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>In pausa</translation>
     </message>
 </context>
 <context>

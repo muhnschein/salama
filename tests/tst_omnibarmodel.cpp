@@ -446,7 +446,7 @@ void tst_omnibarmodel::roles()
     const QList<QByteArray> expected{
         "kind",       "title",          "url",      "host",      "markedTitle",   "markedHost",
         "favicon",    "tabId",          "groupId",  "groupName", "groupTabCount", "bookmarked",
-        "downloadId", "downloadStatus", "progress", "date",      "resumable",
+        "downloadId", "downloadStatus", "progress", "date",      "resumable",     "progressKnown",
     };
     QCOMPARE(names.count(), expected.count());
     for (const QByteArray &name : expected) {

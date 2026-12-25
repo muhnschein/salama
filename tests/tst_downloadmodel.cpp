@@ -31,6 +31,7 @@ private slots:
     void nameFallsBackToTheFile();
     void progress();
     void running();
+    void progressIsUnknownWithoutASize();
     void wholeNumbers();
     void done();
     void failAndCancel();
@@ -167,7 +168,8 @@ void tst_downloadmodel::topicRolesAndStatuses()
     QCOMPARE(roles.value(roleId(DownloadModel::Role::DateGroup)), QByteArray("dateGroup"));
     QCOMPARE(roles.value(roleId(DownloadModel::Role::Repeatable)), QByteArray("repeatable"));
     QCOMPARE(roles.value(roleId(DownloadModel::Role::Site)), QByteArray("site"));
-    QCOMPARE(roles.count(), 14);
+    QCOMPARE(roles.value(roleId(DownloadModel::Role::ProgressKnown)), QByteArray("progressKnown"));
+    QCOMPARE(roles.count(), 15);
 
     const QMetaEnum status = QMetaEnum::fromType<DownloadModel::Status>();
     QCOMPARE(status.keyCount(), 4);
@@ -272,7 +274,8 @@ void tst_downloadmodel::progress()
     QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Progress)).toInt(), 0);
     QCOMPARE(changeSpy.count(), 1);
     QCOMPARE(changeSpy.last().at(0).value<QModelIndex>().row(), 1);
-    QCOMPARE(changedRoles(changeSpy), QVector<int>{roleId(DownloadModel::Role::Progress)});
+    QCOMPARE(changedRoles(changeSpy), QVector<int>({roleId(DownloadModel::Role::Progress),
+                                                    roleId(DownloadModel::Role::ProgressKnown)}));
 
     model.observe(Topic, progressMessage(1, 42.0));
     QCOMPARE(changeSpy.count(), 1);
@@ -316,7 +319,7 @@ void tst_downloadmodel::running()
     unsized.insert(QStringLiteral("size"), 0.0);
     model.observe(Topic, unsized);
     QCOMPARE(model.runningCount(), 2);
-    QCOMPARE(model.runningProgress(), 20);
+    QCOMPARE(model.runningProgress(), 40);
     model.observe(Topic, progressMessage(2, 45.0));
     QCOMPARE(model.runningProgress(), 43);
     const int said = runningSpy.count();
@@ -353,6 +356,48 @@ void tst_downloadmodel::running()
     DownloadModel reloaded(storage, dir.path());
     QCOMPARE(reloaded.runningCount(), 0);
     QCOMPARE(reloaded.runningProgress(), 0);
+}
+
+void tst_downloadmodel::progressIsUnknownWithoutASize()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const auto known = [&model](int row) {
+        return role(model, row, roleId(DownloadModel::Role::ProgressKnown)).toBool();
+    };
+    QVERIFY(!model.runningProgressKnown());
+
+    QVariantMap unsized = startMessage(1, QStringLiteral("a.bin"));
+    unsized.insert(QStringLiteral("size"), 0.0);
+    model.observe(Topic, unsized);
+    QCOMPARE(model.runningCount(), 1);
+    QVERIFY(!known(0));
+    QVERIFY(!model.runningProgressKnown());
+
+    QSignalSpy runningSpy(&model, &DownloadModel::runningChanged);
+    model.observe(Topic, startMessage(2, QStringLiteral("b.pdf")));
+    QVERIFY(known(0));
+    QVERIFY(model.runningProgressKnown());
+    model.observe(Topic, progressMessage(2, 60.0));
+    QCOMPARE(model.runningProgress(), 60);
+
+    model.observe(Topic, message(QStringLiteral("dl-done"), 2));
+    QCOMPARE(model.runningCount(), 1);
+    QVERIFY(!model.runningProgressKnown());
+    QCOMPARE(model.runningProgress(), 0);
+
+    runningSpy.clear();
+    model.observe(Topic, progressMessage(1, 0.2));
+    QCOMPARE(runningSpy.count(), 0);
+    QVERIFY(!known(1));
+    model.observe(Topic, progressMessage(1, 5.0));
+    QVERIFY(known(1));
+    QVERIFY(model.runningProgressKnown());
+    QCOMPARE(model.runningProgress(), 5);
+
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    QVERIFY(!model.runningProgressKnown());
 }
 
 void tst_downloadmodel::wholeNumbers()
@@ -415,8 +460,8 @@ void tst_downloadmodel::done()
              QVector<int>(
                  {roleId(DownloadModel::Role::Status), roleId(DownloadModel::Role::Resumable),
                   roleId(DownloadModel::Role::Repeatable), roleId(DownloadModel::Role::FileExists),
-                  roleId(DownloadModel::Role::Progress), roleId(DownloadModel::Role::Path),
-                  roleId(DownloadModel::Role::DateGroup)}));
+                  roleId(DownloadModel::Role::Progress), roleId(DownloadModel::Role::ProgressKnown),
+                  roleId(DownloadModel::Role::Path), roleId(DownloadModel::Role::DateGroup)}));
     QCOMPARE(storedStatus(storage, 1), static_cast<int>(DownloadModel::Done));
 
     model.observe(Topic, done);

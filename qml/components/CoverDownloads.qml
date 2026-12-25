@@ -8,6 +8,7 @@ Item {
 
     property int count
     property int progress
+    property bool progressKnown: true
 
     readonly property int shown: Math.floor(Math.max(0, Math.min(progress, 100)) / 5) * 5
 
@@ -60,6 +61,8 @@ Item {
             anchors.centerIn: ring
 
             Row {
+                objectName: "coverDownloadsNumber"
+                visible: downloads.progressKnown
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Label {

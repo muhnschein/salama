@@ -412,6 +412,8 @@ QVariant OmnibarModel::data(const QModelIndex &index, int role) const
         return row.resumable;
     case Role::Progress:
         return row.progress;
+    case Role::ProgressKnown:
+        return row.progressKnown;
     case Role::Date:
         return row.date;
     default:
@@ -438,6 +440,7 @@ QHash<int, QByteArray> OmnibarModel::roleNames() const
         {roleId(Role::DownloadStatus), QByteArrayLiteral("downloadStatus")},
         {roleId(Role::Resumable), QByteArrayLiteral("resumable")},
         {roleId(Role::Progress), QByteArrayLiteral("progress")},
+        {roleId(Role::ProgressKnown), QByteArrayLiteral("progressKnown")},
         {roleId(Role::Date), QByteArrayLiteral("date")},
     };
 }
@@ -632,6 +635,7 @@ QList<OmnibarRow> OmnibarModel::downloadRows(const SearchWords &words) const
         row.downloadStatus = static_cast<int>(download.status);
         row.resumable = download.resumable();
         row.progress = download.progress;
+        row.progressKnown = download.progressKnown();
         row.date = QDateTime::fromMSecsSinceEpoch(download.started);
         rows.append(row);
     }

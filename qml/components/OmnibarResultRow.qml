@@ -18,16 +18,23 @@ ListItem {
             return ""
         }
         if (model.downloadStatus === DownloadModel.Running) {
-            return qsTr("Downloading, %1%").arg(model.progress)
+            //: A download the address bar found, whose size the site didn't tell, so that there is no percentage
+            return model.progressKnown ? qsTr("Downloading, %1%").arg(model.progress) : qsTr("Downloading")
         }
         if (model.downloadStatus === DownloadModel.Failed) {
             return qsTr("Failed")
         }
         if (model.downloadStatus === DownloadModel.Canceled) {
+            if (!model.resumable) {
+                //: A download stopped in an earlier run, which can only start over
+                return qsTr("Stopped")
+            }
+            if (!model.progressKnown) {
+                //: A download stopped part way, which can go on. Its size isn't known, so there is no percentage
+                return qsTr("Paused")
+            }
             //: A download the address bar found, stopped part way, which can go on: "Paused, 42%"
-            return model.resumable ? qsTr("Paused, %1%").arg(model.progress)
-                                   //: A download stopped in an earlier run, which can only start over
-                                   : qsTr("Stopped")
+            return qsTr("Paused, %1%").arg(model.progress)
         }
         return ""
     }

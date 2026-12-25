@@ -49,25 +49,6 @@ int rowForEngineId(const QList<DownloadModel::Download> &downloads, int engineId
     return -1;
 }
 
-bool recountRunning(const QList<DownloadModel::Download> &downloads, int &count, int &progress)
-{
-    int running = 0;
-    int percent = 0;
-    for (const DownloadModel::Download &download : downloads) {
-        if (download.status == DownloadModel::Running) {
-            ++running;
-            percent += download.progress;
-        }
-    }
-    const int together = running > 0 ? qRound(double(percent) / running) : 0;
-    if (running == count && together == progress) {
-        return false;
-    }
-    count = running;
-    progress = together;
-    return true;
-}
-
 bool isWebAddress(const QString &url)
 {
     const QString scheme = QUrl(url, QUrl::TolerantMode).scheme().toLower();
@@ -114,6 +95,11 @@ bool holdsErrorPage(const DownloadModel::Download &download)
            isText(QMimeDatabase().mimeTypeForFile(download.path, QMimeDatabase::MatchContent));
 }
 
+}
+
+bool DownloadModel::Download::progressKnown() const
+{
+    return size > 0 || progress > 0;
 }
 
 bool DownloadModel::Download::resumable() const
@@ -177,6 +163,8 @@ QVariant DownloadModel::data(const QModelIndex &index, int role) const
         return download.size;
     case Role::Progress:
         return download.progress;
+    case Role::ProgressKnown:
+        return download.progressKnown();
     case Role::Status:
         return static_cast<int>(download.status);
     case Role::Started:
@@ -209,6 +197,7 @@ QHash<int, QByteArray> DownloadModel::roleNames() const
         {roleId(Role::MimeType), QByteArrayLiteral("mimeType")},
         {roleId(Role::Size), QByteArrayLiteral("size")},
         {roleId(Role::Progress), QByteArrayLiteral("progress")},
+        {roleId(Role::ProgressKnown), QByteArrayLiteral("progressKnown")},
         {roleId(Role::Status), QByteArrayLiteral("status")},
         {roleId(Role::Started), QByteArrayLiteral("started")},
         {roleId(Role::Resumable), QByteArrayLiteral("resumable")},
@@ -242,6 +231,11 @@ int DownloadModel::runningCount() const
 int DownloadModel::runningProgress() const
 {
     return m_runningProgress;
+}
+
+bool DownloadModel::runningProgressKnown() const
+{
+    return m_runningProgressKnown;
 }
 
 const QList<DownloadModel::Download> &DownloadModel::downloads() const
@@ -596,7 +590,7 @@ void DownloadModel::setProgress(int row, const QVariant &percent)
         return;
     }
     download.progress = progress;
-    changed(row, {roleId(Role::Progress)});
+    changed(row, {roleId(Role::Progress), roleId(Role::ProgressKnown)});
 }
 
 void DownloadModel::finish(int row, const QString &path)
@@ -615,7 +609,7 @@ void DownloadModel::finish(int row, const QString &path)
     }
     if (download.progress != 100) {
         download.progress = 100;
-        roles.append(roleId(Role::Progress));
+        roles.append({roleId(Role::Progress), roleId(Role::ProgressKnown)});
     }
     if (!path.isEmpty() && download.path != path) {
         download.path = path;
@@ -648,7 +642,7 @@ void DownloadModel::refuse(int row)
     }
     download.engineId = 0;
     download.progress = 0;
-    changed(row, {roleId(Role::Progress)});
+    changed(row, {roleId(Role::Progress), roleId(Role::ProgressKnown)});
     setStatus(row, Failed);
 }
 
@@ -678,9 +672,28 @@ void DownloadModel::changed(int row, QVector<int> roles)
 
 void DownloadModel::recount()
 {
-    if (recountRunning(m_downloads, m_runningCount, m_runningProgress)) {
-        emit runningChanged();
+    int running = 0;
+    int known = 0;
+    int percent = 0;
+    for (const Download &download : m_downloads) {
+        if (download.status != Running) {
+            continue;
+        }
+        ++running;
+        if (download.progressKnown()) {
+            ++known;
+            percent += download.progress;
+        }
     }
+    const int together = known > 0 ? qRound(double(percent) / known) : 0;
+    if (running == m_runningCount && together == m_runningProgress &&
+        (known > 0) == m_runningProgressKnown) {
+        return;
+    }
+    m_runningCount = running;
+    m_runningProgress = together;
+    m_runningProgressKnown = known > 0;
+    emit runningChanged();
 }
 
 void DownloadModel::request(const QVariantMap &data)

@@ -24,6 +24,7 @@ class DownloadModel : public QAbstractListModel
     Q_PROPERTY(QString directory READ directory CONSTANT)
     Q_PROPERTY(int runningCount READ runningCount NOTIFY runningChanged)
     Q_PROPERTY(int runningProgress READ runningProgress NOTIFY runningChanged)
+    Q_PROPERTY(bool runningProgressKnown READ runningProgressKnown NOTIFY runningChanged)
 
 public:
     enum Status // NOSONAR(cpp:S3642)
@@ -44,6 +45,7 @@ public:
         MimeType,
         Size,
         Progress,
+        ProgressKnown,
         Status,
         Started,
         Resumable,
@@ -69,6 +71,7 @@ public:
         qint64 started = 0;
         bool answerUnchecked = false;
 
+        bool progressKnown() const;
         bool resumable() const;
         bool repeatable() const;
         QString site() const;
@@ -85,6 +88,7 @@ public:
     QString directory() const;
     int runningCount() const;
     int runningProgress() const;
+    bool runningProgressKnown() const;
     const QList<Download> &downloads() const;
 
     Q_INVOKABLE void observe(const QString &topic, const QVariant &data);
@@ -143,6 +147,7 @@ private:
     int m_nextId = 1;
     int m_runningCount = 0;
     int m_runningProgress = 0;
+    bool m_runningProgressKnown = false;
     QHash<QString, QString> m_requested;
 };
 
