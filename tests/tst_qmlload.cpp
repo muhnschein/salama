@@ -9364,6 +9364,19 @@ void tst_qmlload::siteDetailsConnection()
     security()->setProperty("domainMismatch", false);
     security()->setProperty("untrusted", true);
     QCOMPARE(textOf(page, "siteSecurityDetail"), QStringLiteral("The certificate is not trusted"));
+    security()->setProperty("domainMismatch", true);
+    security()->setProperty("notValidAtThisTime", true);
+    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
+    QVERIFY(!shownIn(page, "siteSecurityDetail"));
+    security()->setProperty("domainMismatch", false);
+    QCOMPARE(textOf(page, "siteSecurityDetail"),
+             QStringLiteral("The certificate has expired or is not yet valid"));
+    security()->setProperty("notValidAtThisTime", false);
+    security()->setProperty("domainMismatch", true);
+    QCOMPARE(textOf(page, "siteSecurityDetail"),
+             QStringLiteral("The certificate is for another site"));
+    security()->setProperty("domainMismatch", false);
+    QCOMPARE(textOf(page, "siteSecurityDetail"), QStringLiteral("The certificate is not trusted"));
     security()->setProperty("untrusted", false);
     QVERIFY(!shownIn(page, "siteSecurityDetail"));
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));

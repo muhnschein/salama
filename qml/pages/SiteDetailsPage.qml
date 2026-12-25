@@ -22,8 +22,11 @@ Page {
     readonly property var security: check.security
     readonly property bool tlsBroken: check.broken
     readonly property bool secure: https && !tlsBroken
+    readonly property bool certificateUnread:
+        !!security && security.notValidAtThisTime === true && security.domainMismatch === true
+        && security.untrusted === true
     readonly property string reason: {
-        if (!tlsBroken) {
+        if (!tlsBroken || certificateUnread) {
             return ""
         }
         if (security.notValidAtThisTime) {
