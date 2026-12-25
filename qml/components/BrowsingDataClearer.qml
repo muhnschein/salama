@@ -19,9 +19,8 @@ QtObject {
                 var since = HistoryModel.rangeStart(range)
                 HistoryModel.clearSince(since)
                 DownloadModel.clearSince(since)
-                if (range === HistoryModel.ClearEverything) {
-                    ClosedTabs.clear()
-                }
+                ClosedTabs.clearSince(since)
+                SearchEngines.forgetFoundEngines()
             }
             if (siteData) {
                 WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,

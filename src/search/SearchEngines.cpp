@@ -343,6 +343,16 @@ void SearchEngines::removeAddedEngines()
     const bool hadFound = !m_found.isEmpty();
     m_added.clear();
     m_found.clear();
+void SearchEngines::forgetFoundEngines()
+{
+    if (m_found.isEmpty()) {
+        return;
+    }
+    m_found.clear();
+    store();
+    emit foundChanged();
+}
+
     store();
     if (hadAdded) {
         enginesWereChanged();

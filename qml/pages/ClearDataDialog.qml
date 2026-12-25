@@ -20,7 +20,7 @@ Dialog {
     readonly property double since: HistoryModel.rangeStart(range)
     readonly property int pages: (HistoryModel.pageCount, HistoryModel.countSince(since))
     readonly property int downloads: (DownloadModel.count, DownloadModel.countSince(since))
-    readonly property int closedTabs: range === HistoryModel.ClearEverything ? ClosedTabs.count : 0
+    readonly property int closedTabs: (ClosedTabs.count, ClosedTabs.countSince(since))
 
     function historyText(pages, downloads, closedTabs) {
         var parts = []

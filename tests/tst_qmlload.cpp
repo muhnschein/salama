@@ -230,6 +230,7 @@ private slots:
     void startPageSettingsPage();
     void searchSettingsPage();
     void searchEnginesFound();
+    void searchEnginesNotFoundWithoutHistory();
     void searchEnginesAdd();
     void searchEnginesRemove();
     void readerSettingsPage();
@@ -240,6 +241,8 @@ private slots:
     void dohExceptionsPage();
     void historySettingsPage();
     void clearDataDialog();
+    void clearingARangeTakesItsClosedTabs();
+    void clearingHistoryForgetsOfferedEngines();
     void coverSettingsPage();
     void cover();
     void coverWithNothingToSay();
@@ -6208,6 +6211,20 @@ void tst_qmlload::searchEnginesAdd()
 {
     SearchSettings *search = m_core->searchSettings();
     SearchEngines *list = m_core->searchEngines();
+void tst_qmlload::searchEnginesNotFoundWithoutHistory()
+{
+    const auto offer = [this]() {
+        offerSearch(currentWebView(), QStringLiteral("Find"),
+                    QStringLiteral("https://find.example/find.xml"),
+                    QStringLiteral("https://find.example/page"));
+        return foundTitles(m_core->searchEngines());
+    };
+    m_core->privacySettings()->setRememberHistory(false);
+    QCOMPARE(offer(), QStringList());
+    m_core->privacySettings()->setRememberHistory(true);
+    QCOMPARE(offer(), QStringList{QStringLiteral("Find")});
+}
+
     QObject *view = currentWebView();
     DescriptionServer server(descriptions());
     QVERIFY(server.isListening());
@@ -6967,8 +6984,9 @@ void tst_qmlload::clearDataDialog()
              QStringLiteral("2 page(s) and 1 closed tab(s)"));
     QCOMPARE(dialog->property("closedTabs").toInt(), 1);
     range->setProperty("currentIndex", int(Salama::HistoryModel::ClearLastHour));
-    QCOMPARE(dialog->property("closedTabs").toInt(), 0);
-    QCOMPARE(said(QStringLiteral("clearHistorySwitch")), QStringLiteral("2 page(s)"));
+    QCOMPARE(dialog->property("closedTabs").toInt(), 1);
+    QCOMPARE(said(QStringLiteral("clearHistorySwitch")),
+             QStringLiteral("2 page(s) and 1 closed tab(s)"));
     range->setProperty("currentIndex", int(Salama::HistoryModel::ClearEverything));
     QCOMPARE(evaluate(dialog, QStringLiteral("historyText(3, 18, 6)")).toString(),
              QStringLiteral("3 page(s), 18 download(s) and 6 closed tab(s)"));
@@ -7041,8 +7059,7 @@ void tst_qmlload::clearDataDialog()
         m_core->history()->setSearchTerm(QString());
     }
     tabs->newTab(QStringLiteral("https://recent.example/"));
-    const int closedBefore = tabs->closedTabs()->count();
-    QVERIFY(closedBefore > 0);
+    QVERIFY(tabs->closedTabs()->count() > 0);
     click(find(QStringLiteral("clearDataButton")));
     find(QStringLiteral("clearRangeCombo"))
         ->setProperty("currentIndex", int(Salama::HistoryModel::ClearLastHour));
@@ -7058,7 +7075,7 @@ void tst_qmlload::clearDataDialog()
             ->data(m_core->history()->index(0, 0), Salama::roleId(Salama::HistoryModel::Role::Url))
             .toString(),
         QStringLiteral("https://old.example/"));
-    QCOMPARE(tabs->closedTabs()->count(), closedBefore);
+    QCOMPARE(tabs->closedTabs()->count(), 0);
 
     tabs->newTab(QStringLiteral("https://four.example/"));
     clear({true, true, true, true});
@@ -7076,6 +7093,72 @@ void tst_qmlload::coverSettingsPage()
 {
     openMenuItem(QStringLiteral("settingsMenuButton"));
     QObject *entry = find(QStringLiteral("coverSettingsEntry"));
+void tst_qmlload::clearingARangeTakesItsClosedTabs()
+{
+    {
+        QSqlQuery old(m_core->storage().database());
+        QVERIFY(old.exec(QStringLiteral("INSERT INTO closed_tab (id, url, title, favicon, closed) "
+                                        "VALUES (900, 'https://old.example/', 'Old', '', 5)")));
+    }
+    m_window.reset();
+    m_engine.reset();
+    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
+                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    QVERIFY(loadWindow());
+    TabModel *tabs = m_core->tabs();
+    QCOMPARE(tabs->closedTabs()->count(), 1);
+    tabs->newTab(QStringLiteral("https://just.closed.example/"));
+    tabs->closeActiveTab();
+    QCOMPARE(tabs->closedTabs()->count(), 2);
+
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    click(find(QStringLiteral("historySettingsEntry")));
+    click(find(QStringLiteral("clearDataButton")));
+    QObject *dialog = currentPage();
+    QCOMPARE(dialog->objectName(), QStringLiteral("clearDataDialog"));
+    QCOMPARE(dialog->property("closedTabs").toInt(), 2);
+    find(QStringLiteral("clearRangeCombo"))
+        ->setProperty("currentIndex", int(Salama::HistoryModel::ClearLastHour));
+    QCOMPARE(dialog->property("closedTabs").toInt(), 1);
+    find(QStringLiteral("clearTabsSwitch"))->setProperty("checked", true);
+    QVERIFY(find(QStringLiteral("clearHistorySwitch"))->property("checked").toBool());
+    QMetaObject::invokeMethod(dialog, "accept");
+    popPage();
+    QCOMPARE(tabs->closedTabs()->count(), 1);
+    QCOMPARE(tabs->closedTabs()->closedTabs().first().url, QStringLiteral("https://old.example/"));
+}
+
+void tst_qmlload::clearingHistoryForgetsOfferedEngines()
+{
+    const auto offer = [this]() {
+        offerSearch(currentWebView(), QStringLiteral("Secret"),
+                    QStringLiteral("https://secret.example/o.xml"),
+                    QStringLiteral("https://secret.example/page"));
+    };
+    const auto clear = [this](int range, bool history) {
+        click(find(QStringLiteral("clearDataButton")));
+        QCOMPARE(currentPage()->objectName(), QStringLiteral("clearDataDialog"));
+        find(QStringLiteral("clearRangeCombo"))->setProperty("currentIndex", range);
+        find(QStringLiteral("clearHistorySwitch"))->setProperty("checked", history);
+        QMetaObject::invokeMethod(currentPage(), "accept");
+        popPage();
+    };
+    const QStringList offered{QStringLiteral("Secret")};
+    offer();
+    QCOMPARE(foundTitles(m_core->searchEngines()), offered);
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    click(find(QStringLiteral("historySettingsEntry")));
+
+    clear(Salama::HistoryModel::ClearEverything, false);
+    QCOMPARE(foundTitles(m_core->searchEngines()), offered);
+    clear(Salama::HistoryModel::ClearLastHour, true);
+    QCOMPARE(foundTitles(m_core->searchEngines()), QStringList());
+    offer();
+    QCOMPARE(foundTitles(m_core->searchEngines()), offered);
+    clear(Salama::HistoryModel::ClearEverything, true);
+    QCOMPARE(foundTitles(m_core->searchEngines()), QStringList());
+}
+
     click(entry);
     QObject *page = currentPage();
     QCOMPARE(page->objectName(), QStringLiteral("coverSettingsPage"));

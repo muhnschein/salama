@@ -20,6 +20,7 @@
 #include <QtTest>
 #include <algorithm>
 
+using Salama::ClosedTab;
 using Salama::ClosedTabModel;
 using Salama::GroupTabModel;
 using Salama::Storage;
@@ -69,6 +70,7 @@ private slots:
     void searchTakesEveryWord();
     void tabIdForUrl();
     void closedTabsCanBeReopened();
+    void closedTabsAreClearedByTime();
     void livePagesAreCapped();
     void mediaFollowsThePage();
     void mediaMetadataGoesWithWhatPlays();
@@ -1564,6 +1566,43 @@ void tst_tabmodel::closedTabsCanBeReopened()
         TabModel again(&persistence);
         QCOMPARE(again.closedTabs()->count(), ClosedTabModel::Limit);
     }
+}
+
+void tst_tabmodel::closedTabsAreClearedByTime()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    TabPersistence persistence(storage);
+    for (int i = 1; i <= 3; ++i) {
+        ClosedTab stored;
+        stored.id = i;
+        stored.url = QStringLiteral("https://n%1.example/").arg(i);
+        stored.closedAt = i * 100;
+        persistence.insertClosedTab(stored);
+    }
+    TabModel model(&persistence);
+    ClosedTabModel *closed = model.closedTabs();
+    QSignalSpy counts(closed, &ClosedTabModel::countChanged);
+    QSignalSpy removed(closed, &QAbstractItemModel::rowsRemoved);
+    QCOMPARE(closed->countSince(0), 3);
+    QCOMPARE(closed->countSince(200), 2);
+    QCOMPARE(closed->countSince(301), 0);
+
+    closed->clearSince(301);
+    QCOMPARE(counts.count(), 0);
+    closed->clearSince(200);
+    QCOMPARE(counts.count(), 1);
+    QCOMPARE(removed.count(), 2);
+    QCOMPARE(closed->count(), 1);
+    QCOMPARE(role(*closed, 0, roleId(ClosedTabModel::Role::Url)).toString(),
+             QStringLiteral("https://n1.example/"));
+    const QList<ClosedTab> left = persistence.loadClosedTabs();
+    QCOMPARE(left.count(), 1);
+    QCOMPARE(left.first().id, 1);
+
+    closed->clearSince(0);
+    QCOMPARE(closed->count(), 0);
+    QVERIFY(persistence.loadClosedTabs().isEmpty());
 }
 
 void tst_tabmodel::livePagesAreCapped()

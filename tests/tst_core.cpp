@@ -233,12 +233,15 @@ void tst_core::clearsOnClose()
                         {QStringLiteral("displayName"), QStringLiteral("a.pdf")},
                         {QStringLiteral("sourceUrl"), QStringLiteral("https://f.example/a.pdf")},
                         {QStringLiteral("targetPath"), QString()}});
+        QVERIFY(core.searchEngines()->offerEngine(
+            QStringLiteral("Find"), QStringLiteral("https://find.example/o"), QString()));
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
         QCOMPARE(core.tabs()->closedTabs()->count(), 1);
 
         QVERIFY(!core.privacySettings()->clearHistoryOnClose());
         core.clearOnClose();
+        QCOMPARE(core.searchEngines()->foundEngines().count(), 1);
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
 
@@ -247,6 +250,7 @@ void tst_core::clearsOnClose()
         QCOMPARE(core.history()->count(), 0);
         QCOMPARE(core.downloads()->count(), 0);
         QCOMPARE(core.tabs()->closedTabs()->count(), 0);
+        QVERIFY(core.searchEngines()->foundEngines().isEmpty());
         QCOMPARE(core.tabs()->count(), 1);
         QCOMPARE(core.bookmarks()->count(), 1);
 

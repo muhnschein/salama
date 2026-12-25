@@ -79,6 +79,7 @@ void Core::clearOnClose()
     m_history.clear();
     m_downloads.clear();
     m_tabs.closedTabs()->clear();
+    m_settings.searchEngines()->forgetFoundEngines();
 }
 
 Storage &Core::storage()

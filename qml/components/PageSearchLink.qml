@@ -11,7 +11,7 @@ QtObject {
     property Connections page: Connections {
         target: link.view
         onRecvAsyncMessage: {
-            if (message === EngineMessages.searchOfferedMessage) {
+            if (message === EngineMessages.searchOfferedMessage && PrivacySettings.rememberHistory) {
                 var offer = EngineMessages.searchOffered(data)
                 SearchEngines.offerEngine(offer.title, offer.href, offer.host)
             }
