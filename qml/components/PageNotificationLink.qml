@@ -8,22 +8,13 @@ QtObject {
 
     property Item view
     property int pageTabId: 0
-    property bool ready: false
 
     function install() {
-        if (ready) {
-            view.runJavaScript(WebNotifications.pageScript)
-        }
+        view.pageScript.run(WebNotifications.pageScript)
     }
 
     property Connections page: Connections {
         target: link.view
-        onViewInitialized: link.ready = true
-        onUrlChanged: {
-            if (link.view.loading) {
-                link.install()
-            }
-        }
         onLoadingChanged: {
             if (!link.view.loading) {
                 link.install()
@@ -40,8 +31,8 @@ QtObject {
     property Connections replies: Connections {
         target: WebNotifications
         onPageRequested: {
-            if (tabId === link.pageTabId && link.ready) {
-                link.view.runJavaScript(script)
+            if (tabId === link.pageTabId) {
+                link.view.pageScript.run(script)
             }
         }
     }

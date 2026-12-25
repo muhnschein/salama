@@ -172,8 +172,6 @@ var document = { baseURI: 'https://chat.example/room/', createElement: function 
 function NativeNotification() { throw new TypeError('native'); }
 Object.defineProperty(NativeNotification, 'permission', { get: function () { return permission; } });
 function ServiceWorkerRegistration(scope) { this.scope = scope; }
-ServiceWorkerRegistration.prototype.showNotification = function () { return 'native'; };
-ServiceWorkerRegistration.prototype.getNotifications = function () { return 'native'; };
 var window = new EventTarget();
 window.Notification = NativeNotification;
 window.ServiceWorkerRegistration = ServiceWorkerRegistration;
@@ -200,6 +198,23 @@ Object.defineProperty(content.Notification, 'permission', {
   get: function () { if (nativePermission === null) { throw new Error('gone'); } return nativePermission; }
 });
 function fire(type, target, detail) { listeners[type].listener({ target: target, detail: detail }); }
+var sandboxed = [];
+var Components = { utils: {
+  Sandbox: function (principal, options) { return { principal: principal, options: options }; },
+  evalInSandbox: function (code, sandbox) { sandboxed.push({ code: code, sandbox: sandbox }); }
+} };
+function principal(origin) {
+  return {
+    origin: origin,
+    isContentPrincipal: origin !== '',
+    equals: function (other) { return other.origin === origin; }
+  };
+}
+function createWindow(window, origin) {
+  window.document = { defaultView: window, nodePrincipal: principal(origin) };
+  window.wrappedJSObject = window;
+  fire('DOMWindowCreated', window.document);
+}
 )";
 
 }
@@ -233,6 +248,8 @@ private slots:
     void popupOpening();
 
     void relayScript();
+    void pageScriptIsInPlaceBeforeThePageRuns();
+    void framesOfTheSiteShareThePageScript();
     void pageScriptInstallsOnce();
     void pageScriptPermission();
     void pageScriptRefusal();
@@ -903,6 +920,53 @@ void tst_webnotifications::relayScript()
     QCOMPARE(js(QStringLiteral("sent.length")).toInt(), 3);
     QCOMPARE(js(QStringLiteral("sent[2].data.detail")).toString(),
              QStringLiteral("{\"type\":\"unload\"}"));
+}
+
+void tst_webnotifications::pageScriptIsInPlaceBeforeThePageRuns()
+{
+    NotificationPermissions permissions;
+    WebNotifications notifications(&permissions, QString());
+    QJSEngine engine;
+    engine.evaluate(QString::fromUtf8(FakeFrame));
+    engine.evaluate(notifications.relayScript());
+    const auto js = [&engine](const QString &code) { return engine.evaluate(code); };
+
+    QVERIFY(js(QStringLiteral("listeners['DOMWindowCreated'].capture")).toBool());
+    js(QStringLiteral("createWindow(content, '')"));
+    QCOMPARE(js(QStringLiteral("sandboxed.length")).toInt(), 0);
+
+    js(QStringLiteral("createWindow(content, 'https://chat.example')"));
+    QCOMPARE(js(QStringLiteral("sandboxed.length")).toInt(), 1);
+    QVERIFY(js(QStringLiteral("sandboxed[0].sandbox.principal === content")).toBool());
+    QVERIFY(
+        js(QStringLiteral("sandboxed[0].sandbox.options.sandboxPrototype === content")).toBool());
+    QVERIFY(js(QStringLiteral("sandboxed[0].sandbox.options.wantXrays === false")).toBool());
+
+    QJSEngine page;
+    page.evaluate(QString::fromUtf8(FakePage));
+    page.globalObject().setProperty(QStringLiteral("code"),
+                                    js(QStringLiteral("sandboxed[0].code")).toString());
+    const QJSValue installed = page.evaluate(QStringLiteral("eval(code)"));
+    QVERIFY2(installed.isBool() && installed.toBool(), qPrintable(installed.toString()));
+    QVERIFY(page.evaluate(QStringLiteral("window.Notification !== NativeNotification")).toBool());
+}
+
+void tst_webnotifications::framesOfTheSiteShareThePageScript()
+{
+    NotificationPermissions permissions;
+    WebNotifications notifications(&permissions, QString());
+    QJSEngine engine;
+    engine.evaluate(QString::fromUtf8(FakeFrame));
+    engine.evaluate(notifications.relayScript());
+    const auto js = [&engine](const QString &code) { return engine.evaluate(code); };
+
+    js(QStringLiteral("createWindow(content, 'https://chat.example');"
+                      "var own = { Notification: 'engine' }, other = { Notification: 'engine' };"
+                      "createWindow(own, 'https://chat.example');"
+                      "createWindow(other, 'https://ads.example')"));
+    QVERIFY(js(QStringLiteral("own.Notification === content.Notification")).toBool());
+    QCOMPARE(js(QStringLiteral("other.Notification")).toString(), QStringLiteral("engine"));
+    QCOMPARE(js(QStringLiteral("sandboxed.length")).toInt(), 1);
 }
 
 void tst_webnotifications::pageScriptInstallsOnce()

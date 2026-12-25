@@ -77,6 +77,8 @@ class tst_enginemessages : public QObject
 
 private slots:
     void constants();
+    void themeColorFollowsTheColorScheme_data();
+    void themeColorFollowsTheColorScheme();
     void refreshScript();
     void defaultFavicon_data();
     void defaultFavicon();
@@ -128,6 +130,55 @@ void tst_enginemessages::constants()
     QCOMPARE(messages.findMessage(), QStringLiteral("embedui:find"));
     QCOMPARE(messages.findResultMessage(), QStringLiteral("embed:find"));
     QCOMPARE(messages.refreshMessage(), QStringLiteral("salama:refresh"));
+    QCOMPARE(messages.fullscreenMessage(), QStringLiteral("embed:fullscreenchanged"));
+    QCOMPARE(messages.exitFullscreenMessage(), QStringLiteral("embedui:exitFullscreen"));
+}
+
+void tst_enginemessages::themeColorFollowsTheColorScheme_data()
+{
+    QTest::addColumn<QString>("metas");
+    QTest::addColumn<QString>("color");
+
+    const QString light = QStringLiteral("meta('(prefers-color-scheme: light)', '#ffffff')");
+    const QString dark = QStringLiteral("meta('(prefers-color-scheme: dark)', '#111111')");
+    const QString always = QStringLiteral("meta(null, '#222222')");
+    const QString empty = QStringLiteral("meta(null, '')");
+    QTest::newRow("dark one of two")
+        << light + QLatin1Char(',') + dark << QStringLiteral("#111111");
+    QTest::newRow("first that fits")
+        << always + QLatin1Char(',') + dark << QStringLiteral("#222222");
+    QTest::newRow("only the light one") << light << QString();
+    QTest::newRow("empty one passed over")
+        << empty + QLatin1Char(',') + always << QStringLiteral("#222222");
+    QTest::newRow("none") << QString() << QString();
+}
+
+void tst_enginemessages::themeColorFollowsTheColorScheme()
+{
+    QFETCH(QString, metas);
+    QFETCH(QString, color);
+
+    QJSEngine engine;
+    engine.evaluate(QStringLiteral(
+        "var meta = function (media, content) {"
+        "  return { content: content,"
+        "           getAttribute: function (name) { return name === 'media' ? media : null; } };"
+        "};"));
+    engine.evaluate(QStringLiteral("var metas = [") + metas + QStringLiteral("];"));
+    engine.evaluate(QStringLiteral(
+        "var document = {"
+        "  querySelectorAll: function (selector) {"
+        "    return selector === 'meta[name=\"theme-color\"]' ? metas : [];"
+        "  }"
+        "};"
+        "var window = {"
+        "  matchMedia: function (query) { return { matches: query.indexOf('dark') >= 0 }; }"
+        "};"));
+    const QJSValue found =
+        engine.evaluate(QStringLiteral("(function () {") + EngineMessages().themeColorScript() +
+                        QStringLiteral("})()"));
+    QVERIFY2(!found.isError(), qPrintable(found.toString()));
+    QCOMPARE(found.toString(), color);
 }
 
 void tst_enginemessages::refreshScript()

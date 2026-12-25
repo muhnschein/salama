@@ -4,6 +4,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.WebView 1.0
 import Sailfish.WebEngine 1.0
+import Nemo.KeepAlive 1.2
 import harbour.salama 1.0
 import "../components"
 
@@ -20,6 +21,12 @@ WebViewPage {
     property PressPicture pressPicture: PressPicture {}
     readonly property bool linkPreviewShown: linkMenu.item !== null && linkMenu.item.previewShown
 
+    readonly property bool pageFullscreen: currentView !== null && currentView.fullscreen.active
+    property DisplayBlanking blanking: DisplayBlanking {
+        objectName: "displayBlanking"
+        preventBlanking: PageActivity.watching
+    }
+
     property alias tabsOpen: deck.tabsOpen
     property alias dragging: deck.dragging
     property alias tabsOffset: deck.tabsOffset
@@ -27,20 +34,29 @@ WebViewPage {
     property alias pullThreshold: deck.pullThreshold
 
     readonly property real barHeight: navigationBar.height
-    readonly property real viewHeight: fullHeight - banners.height
-                                       - (navigationBar.compact || navigationBar.resizing
-                                          ? navigationBar.slimHeight : barHeight)
+    readonly property real viewHeight: pageFullscreen
+                                       ? fullHeight
+                                       : fullHeight - banners.height
+                                         - (navigationBar.compact || navigationBar.resizing
+                                            ? navigationBar.slimHeight : barHeight)
 
     readonly property CutoutInsets cutout: CutoutInsets { view: browserPage.currentView }
     readonly property real cutoutHeight: cutout.height
     readonly property real cutoutInset: cutout.inset
-    readonly property real pageCutoutInset: cutout.pageInset
+    readonly property real pageCutoutInset: pageFullscreen ? 0 : cutout.pageInset
 
     readonly property bool barCompact: {
         if (!currentView || navigationBar.editing || findBar.active || Settings.fixedToolbar) {
             return false
         }
         return currentView.chrome === false
+    }
+
+    onPageFullscreenChanged: {
+        if (pageFullscreen) {
+            navigationBar.endEditing()
+            findBar.close()
+        }
     }
 
     objectName: "browserPage"
@@ -211,6 +227,9 @@ WebViewPage {
         onRecvObserve: {
             PageActivity.observe(message, data)
             DownloadModel.observe(message, data)
+            if (message === PageClipboard.readTopic) {
+                WebEngine.notifyObservers(PageClipboard.textTopic, Clipboard.text)
+            }
         }
     }
 
@@ -236,6 +255,7 @@ WebViewPage {
             WebEngine.addObserver(PageActivity.topics[i])
         }
         WebEngine.addObserver(DownloadModel.topic)
+        WebEngine.addObserver(PageClipboard.readTopic)
         ensureTab()
         updateCurrentView()
         browserMenu.make(deck.parent)
@@ -279,8 +299,7 @@ WebViewPage {
                 left: parent.left
                 right: parent.right
             }
-            y: browserPage.pageCutoutInset
-            height: browserPage.viewHeight - browserPage.pageCutoutInset
+            height: browserPage.viewHeight
 
             Repeater {
                 id: webViews
@@ -296,7 +315,10 @@ WebViewPage {
             StartPageLayer {
                 id: startPageLayer
 
-                anchors.fill: parent
+                anchors {
+                    fill: parent
+                    topMargin: browserPage.pageCutoutInset
+                }
                 onOpenRequested: browserPage.openUrl(url)
             }
         }
@@ -306,7 +328,8 @@ WebViewPage {
 
             objectName: "navigationBar"
             width: parent.width
-            y: browserPage.height - height
+            y: (editing || findBar.active ? browserPage.height : browserPage.fullHeight) - height
+            visible: !browserPage.pageFullscreen
 
             view: browserPage.currentView
             canGoBack: browserPage.canGoBack
@@ -345,10 +368,17 @@ WebViewPage {
             width: parent.width
             y: navigationBar.y - height
             allowed: !navigationBar.editing && !findBar.active && !browserPage.tabsOpen
-                     && !browserPage.dragging
+                     && !browserPage.dragging && !browserPage.pageFullscreen
         }
 
         DownloadNotice {}
+
+        FullscreenCloseButton {
+            x: Theme.paddingLarge
+            y: browserPage.cutoutHeight + Theme.paddingLarge
+            view: browserPage.currentView
+            fullscreen: browserPage.pageFullscreen
+        }
 
         FindBar {
             id: findBar
@@ -431,6 +461,9 @@ WebViewPage {
             id: webView
 
             objectName: "webView"
+            y: browserPage.pageCutoutInset
+            width: viewArea.width
+            height: viewArea.height - y
             active: isCurrent && !PageActivity.asleep && !browserPage.linkPreviewShown
                     && (browserPage.status === PageStatus.Active
                         || browserPage.status === PageStatus.Deactivating)
@@ -446,7 +479,7 @@ WebViewPage {
             property string pageThemeColor: ""
 
             function fetchThemeColor() {
-                runJavaScript(EngineMessages.themeColorScript, function (value) {
+                pageScript.run(EngineMessages.themeColorScript, function (value) {
                     webView.pageThemeColor = EngineMessages.themeColor(value)
                 }, function () {
                     webView.pageThemeColor = ""
@@ -489,6 +522,7 @@ WebViewPage {
                 }, Qt.size(width / 2, height / 2))
             }
 
+            property PageScript pageScript: PageScript { view: webView }
             property ReaderMode reader: ReaderMode { view: webView }
             property PageIdentity identity: PageIdentity { view: webView; pageTabId: tabId }
             property PageFile file: PageFile { view: webView; onBroughtOnlyFile: startPageBehind ? backToStartPage() : TabModel.leaveTab(tabId) }
@@ -498,6 +532,9 @@ WebViewPage {
             property PageSearchLink searches: PageSearchLink { view: webView }
             property PageHistoryLink history: PageHistoryLink { view: webView }
             property PageRefreshes refreshes: PageRefreshes { view: webView }
+            property PageFullscreen fullscreen: PageFullscreen { view: webView }
+            property PageClipboardLink clipboard: PageClipboardLink { view: webView; pageTabId: tabId; center: browserPage.notifications }
+            property PageNewTabLink newTabs: PageNewTabLink { view: webView; onRequested: if (isCurrent) browserPage.openChosen(address, true) }
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
             property bool requesting: false

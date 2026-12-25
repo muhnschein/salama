@@ -63,6 +63,14 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Home network names with a port, such as nas:5000, IPv6 addresses in brackets, and addresses with ? or # right after the name now open instead of going to the search engine (#113)
 - A site without HTTPS, such as a router's page, can be opened by typing its name. HTTPS is still tried first, and HTTPS-Only Mode asks before going on without it (#139)
 - A site's front page is no longer listed twice in History, with and without the final slash (#84)
+- Salama no longer crashes when a site you allowed sends a notification while its page is still loading, for example right after Salama starts, or sends one from the background (#155)
+- Reader view, the mute button, web notifications, site icons and page colours work on sites with a strict security policy, such as GitHub and the Sailfish OS forum (#134)
+- Links that ask for a new tab open in one, and so do pages a site opens when you tap a button. Before, nothing happened (#135)
+- The display stays on while a video with sound plays, and during video calls (#142)
+- Full-screen video fills the screen: the address bar and the band beside the camera cutout go away. Tap for a button that leaves full screen (#143)
+- The address bar no longer covers a field at the bottom of a page, such as a chat box, while you type in it: the keyboard now covers the bar (#150)
+- "Paste" buttons on websites work. Salama asks first whether the site may read the clipboard (#151)
+- The band beside the camera cutout takes the page's dark colour when the page is dark (#120)
 
 ## [0.10.0] - 2026-12-10
 

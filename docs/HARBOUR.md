@@ -69,6 +69,9 @@ cache, config dirs; nothing else stored elsewhere except downloads. Sharing need
 permission (`Base`). Notifications neither: `Base` includes `Notifications.permission`
 for `org.freedesktop.Notifications`. Shown via `Nemo.Notifications 1.0` (validator QML
 list); package requires `nemo-qml-plugin-notifications-qt5` (validator dependency list).
+Display kept on during video through `Nemo.KeepAlive 1.2` (validator QML list); package
+requires `libkeepalive` (validator dependency list). No permission: `Base` admits calls to
+`com.nokia.mce`.
 Tab pictures written as JPEG (PNG encode 8x slower, on core Gecko paints with): package
 requires `qt5-plugin-imageformat-jpeg` (validator dependency list).
 Site icons of lists kept in `CacheLocation` 30 days via `QtNetwork` (validator library

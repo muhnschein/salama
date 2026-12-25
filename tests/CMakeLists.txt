@@ -70,6 +70,8 @@ foreach(test
     tst_searchengines
     tst_omnibarmodel
     tst_enginemessages
+    tst_pageclipboard
+    tst_pagescripts
     tst_tabhistory
     tst_exitwatchdog
     tst_pageactivity

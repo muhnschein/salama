@@ -54,7 +54,7 @@ QtObject {
         if (active || !Reader.checksUrl(url)) {
             return
         }
-        view.runJavaScript(Reader.readerableScript, function (answer) {
+        view.pageScript.run(Reader.readerableScript, function (answer) {
             if (String(view.url) === url) {
                 readerable = Reader.readerable(answer)
             }
@@ -75,7 +75,7 @@ QtObject {
         }
         var url = String(view.url)
         busy = true
-        view.runJavaScript(Reader.articleScript, function (article) {
+        view.pageScript.run(Reader.articleScript, function (article) {
             busy = false
             if (String(view.url) !== url) {
                 return
@@ -123,7 +123,7 @@ QtObject {
         if (!active || !view) {
             return
         }
-        view.runJavaScript(Reader.styleScript(ambience), function () {
+        view.pageScript.run(Reader.styleScript(ambience), function () {
             view.fetchThemeColor()
         })
     }

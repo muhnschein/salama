@@ -32,6 +32,7 @@ Requires:   qt5-plugin-imageformat-ico
 Requires:   qt5-plugin-imageformat-jpeg
 Requires:   qt5-qtgraphicaleffects
 Requires:   nemo-qml-plugin-notifications-qt5
+Requires:   libkeepalive
 
 %description
 Web browser for Sailfish OS with a Silica interface over the platform web engine.

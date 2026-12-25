@@ -18,6 +18,7 @@ class PageActivity : public QObject
     Q_PROPERTY(bool background READ background WRITE setBackground NOTIFY backgroundChanged)
     Q_PROPERTY(bool audible READ audible NOTIFY audibleChanged)
     Q_PROPERTY(bool asleep READ asleep NOTIFY asleepChanged)
+    Q_PROPERTY(bool watching READ watching NOTIFY watchingChanged)
     Q_PROPERTY(int settleDelay READ settleDelay CONSTANT)
     Q_PROPERTY(int soundGraceDelay READ soundGraceDelay CONSTANT)
 
@@ -35,6 +36,7 @@ public:
 
     bool audible() const;
     bool asleep() const;
+    bool watching() const;
     int settleDelay() const;
     int soundGraceDelay() const;
 
@@ -44,12 +46,14 @@ signals:
     void backgroundChanged();
     void audibleChanged();
     void asleepChanged();
+    void watchingChanged();
     void playStateChanged();
 
 private:
     void observeDecoder(const QVariantMap &info);
     void forgetIdleDecoders();
     void updateAudible();
+    void updateWatching();
     void setAsleep(bool asleep);
     void fallAsleepAfter(int delay);
 
@@ -60,8 +64,11 @@ private:
     bool m_audible = false;
     bool m_asleep = false;
     bool m_inCall = false;
+    bool m_inVideoCall = false;
+    bool m_watching = false;
     QHash<QString, bool> m_hasSound;
     QSet<QString> m_playing;
+    QSet<QString> m_films;
 };
 
 }

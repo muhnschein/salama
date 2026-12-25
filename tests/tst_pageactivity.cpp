@@ -47,6 +47,8 @@ private slots:
     void soundStartingCancelsSleep();
     void callsKeepPagesAwake();
     void unknownDecodersCountAsSound();
+    void watchedVideoIsTold();
+    void videoCallsAreWatched();
     void forgottenDecodersAreBounded();
     void otherMessagesIgnored();
     void playStateChangesAreTold();
@@ -166,6 +168,46 @@ void tst_pageactivity::unknownDecodersCountAsSound()
     QVERIFY(activity.audible());
     activity.observe(DecoderTopic, meta(QStringLiteral("0x5"), false, true));
     QVERIFY(!activity.audible());
+}
+
+void tst_pageactivity::watchedVideoIsTold()
+{
+    PageActivity activity(Settle, Grace);
+    QSignalSpy watching(&activity, &PageActivity::watchingChanged);
+    const QString film = QStringLiteral("film");
+    const QString clip = QStringLiteral("clip");
+    const QString song = QStringLiteral("song");
+    activity.observe(DecoderTopic, meta(film, true, true));
+    activity.observe(DecoderTopic, meta(clip, false, true));
+    activity.observe(DecoderTopic, meta(song, true, false));
+    activity.observe(DecoderTopic, decoder(clip, QStringLiteral("play")));
+    activity.observe(DecoderTopic, decoder(song, QStringLiteral("play")));
+    QVERIFY(!activity.watching());
+
+    activity.observe(DecoderTopic, decoder(film, QStringLiteral("play")));
+    QVERIFY(activity.watching());
+    activity.setBackground(true);
+    QVERIFY(!activity.watching());
+    activity.setBackground(false);
+    QVERIFY(activity.watching());
+    activity.observe(DecoderTopic, decoder(film, QStringLiteral("pause")));
+    QVERIFY(!activity.watching());
+    QCOMPARE(watching.count(), 4);
+
+    activity.observe(DecoderTopic, decoder(film, QStringLiteral("play")));
+    activity.observe(DecoderTopic, meta(film, true, false));
+    QVERIFY(!activity.watching());
+}
+
+void tst_pageactivity::videoCallsAreWatched()
+{
+    PageActivity activity(Settle, Grace);
+    activity.observe(CallTopic, call(true, false));
+    QVERIFY(!activity.watching());
+    activity.observe(CallTopic, call(true, true));
+    QVERIFY(activity.watching());
+    activity.observe(CallTopic, call(true, false));
+    QVERIFY(!activity.watching());
 }
 
 void tst_pageactivity::forgottenDecodersAreBounded()

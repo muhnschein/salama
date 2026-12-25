@@ -126,8 +126,15 @@ QString EngineMessages::faviconScript() const
 
 QString EngineMessages::themeColorScript() const
 {
-    return QStringLiteral(" var meta = document.querySelector('meta[name=\"theme-color\"]');"
-                          " return meta && meta.content ? String(meta.content) : '';");
+    return QStringLiteral(
+        " var metas = document.querySelectorAll('meta[name=\"theme-color\"]');"
+        " for (var i = 0; i < metas.length; ++i) {"
+        "   var media = metas[i].getAttribute('media');"
+        "   if (metas[i].content && (!media || window.matchMedia(media).matches)) {"
+        "     return String(metas[i].content);"
+        "   }"
+        " }"
+        " return '';");
 }
 
 QString EngineMessages::viewportScript() const
@@ -201,6 +208,16 @@ QString EngineMessages::resolveFavicon(const QString &pageUrl, const QString &hr
         return candidate.toString();
     }
     return defaultFavicon(pageUrl);
+}
+
+QString EngineMessages::fullscreenMessage() const
+{
+    return QStringLiteral("embed:fullscreenchanged");
+}
+
+QString EngineMessages::exitFullscreenMessage() const
+{
+    return QStringLiteral("embedui:exitFullscreen");
 }
 
 QString EngineMessages::findMessage() const

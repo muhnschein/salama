@@ -30,6 +30,10 @@ add_library(salama-core STATIC
     engine/PageDocument.h
     engine/PageMedia.cpp
     engine/PageMedia.h
+    engine/PageClipboard.cpp
+    engine/PageClipboard.h
+    engine/PageScripts.cpp
+    engine/PageScripts.h
     engine/TabHistory.cpp
     engine/TabHistory.h
     history/HistoryModel.cpp

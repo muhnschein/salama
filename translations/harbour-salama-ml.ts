@@ -278,6 +278,24 @@
     </message>
 </context>
 <context>
+    <name>ClipboardPermissionDialog</name>
+    <message>
+        <source>Allow</source>
+        <extracomment>Lets the site read what was copied, this once</extracomment>
+        <translation>അനുവദിക്കുക</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <extracomment>Refuses the site this time; it may ask again</extracomment>
+        <translation>ഇപ്പോഴല്ല</translation>
+    </message>
+    <message>
+        <source>Allow %1 to read the clipboard?</source>
+        <extracomment>%1 is the site asking, its host alone. &quot;Read&quot; as in: get the text that was copied last</extracomment>
+        <translation>ക്ലിപ്പ്ബോർഡ് വായിക്കാൻ %1-നെ അനുവദിക്കണോ?</translation>
+    </message>
+</context>
+<context>
     <name>CoverDownloads</name>
     <message>
         <source>Downloading</source>

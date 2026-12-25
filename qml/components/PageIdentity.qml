@@ -20,7 +20,7 @@ QtObject {
 
     function fetchFavicon() {
         var pageUrl = view.reader.active ? view.reader.source : view.url
-        view.runJavaScript(EngineMessages.faviconScript, function (href) {
+        view.pageScript.run(EngineMessages.faviconScript, function (href) {
             identity.rememberFavicon(EngineMessages.resolveFavicon(pageUrl, href))
         }, function () {
             identity.rememberFavicon(EngineMessages.defaultFavicon(pageUrl))
