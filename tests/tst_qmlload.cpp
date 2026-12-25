@@ -178,6 +178,9 @@ private slots:
     void faviconResolvedAfterLoad();
     void pageScriptsAnswerInAnyOrder();
     void linksForANewTabOpenOne();
+    void fullscreenVideoFillsTheScreen();
+    void fullscreenEndsWithThePage();
+    void displayStaysOnDuringAVideo();
     void historyRowsGetPageIcons();
     void tabGrid();
     void gridCellsArePicturesAlone();
@@ -276,6 +279,7 @@ private slots:
 private:
     bool loadWindow();
     void forgetStartupMessages();
+    void sayFullscreen(QObject *view, bool on);
     bool startWithoutTabs(bool tutorialShown = true);
     QObject *find(const QString &name) const;
     QList<QObject *> findAll(const QString &name) const;
@@ -1686,6 +1690,101 @@ void tst_qmlload::linksForANewTabOpenOne()
 
     tapped(view, QStringLiteral("https://behind.example/"));
     QCOMPARE(m_core->tabs()->count(), tabs + 1);
+}
+
+void tst_qmlload::sayFullscreen(QObject *view, bool on)
+{
+    const QVariantMap data{{QStringLiteral("fullscreen"), on}};
+    QMetaObject::invokeMethod(view, "recvAsyncMessage",
+                              Q_ARG(QString, m_core->engineMessages()->fullscreenMessage()),
+                              Q_ARG(QVariant, QVariant(data)));
+}
+
+void tst_qmlload::fullscreenVideoFillsTheScreen()
+{
+    QObject *view = currentWebView();
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *area = find(QStringLiteral("viewArea"));
+    QObject *bar = find(QStringLiteral("navigationBar"));
+    QObject *button = find(QStringLiteral("fullscreenCloseButton"));
+    QObject *timer = find(QStringLiteral("fullscreenCloseTimer"));
+    QVERIFY(view->property("messageListeners")
+                .toStringList()
+                .contains(m_core->engineMessages()->fullscreenMessage()));
+    const qreal whole = page->property("height").toReal();
+    const qreal usual = area->property("height").toReal();
+    const qreal inset = page->property("pageCutoutInset").toReal();
+    QVERIFY(usual < whole);
+    QVERIFY(inset > 0);
+    QVERIFY(!button->property("visible").toBool());
+
+    evaluate(bar, QStringLiteral("beginEditing(false)"));
+    QVERIFY(bar->property("editing").toBool());
+    sayFullscreen(view, true);
+    QVERIFY(!bar->property("editing").toBool());
+    QCOMPARE(area->property("height").toReal(), whole);
+    QCOMPARE(area->property("y").toReal(), qreal(0));
+    QVERIFY(!bar->property("visible").toBool());
+    QVERIFY(timer->property("running").toBool());
+    QVERIFY(button->property("fullscreen").toBool());
+
+    timer->setProperty("running", false);
+    QMetaObject::invokeMethod(view, "handleSingleTap", Q_ARG(QPointF, QPointF(5, 5)));
+    QVERIFY(timer->property("running").toBool());
+    QTRY_VERIFY(button->property("visible").toBool());
+    evaluate(button, QStringLiteral("clicked(null)"));
+    QCOMPARE(view->property("messages").toList().last().toMap().value(QStringLiteral("name")),
+             QVariant(m_core->engineMessages()->exitFullscreenMessage()));
+
+    sayFullscreen(view, false);
+    QCOMPARE(area->property("height").toReal(), usual);
+    QCOMPARE(area->property("y").toReal(), inset);
+    QVERIFY(bar->property("visible").toBool());
+    QTRY_VERIFY(!button->property("visible").toBool());
+}
+
+void tst_qmlload::fullscreenEndsWithThePage()
+{
+    QObject *view = currentWebView();
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *findBar = find(QStringLiteral("findBar"));
+    QObject *banner = find(QStringLiteral("tabBanner"));
+    evaluate(findBar, QStringLiteral("open()"));
+    QVERIFY(findBar->property("active").toBool());
+    sayFullscreen(view, true);
+    QVERIFY(page->property("pageFullscreen").toBool());
+    QVERIFY(!findBar->property("active").toBool());
+    QVERIFY(!banner->property("allowed").toBool());
+    view->setProperty("loading", true);
+    QVERIFY(!page->property("pageFullscreen").toBool());
+    QVERIFY(banner->property("allowed").toBool());
+    view->setProperty("loading", false);
+
+    sayFullscreen(view, true);
+    m_core->tabs()->newTab(QStringLiteral("https://other.example/"));
+    QVERIFY(currentWebView() != view);
+    QVERIFY(!page->property("pageFullscreen").toBool());
+}
+
+void tst_qmlload::displayStaysOnDuringAVideo()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    const auto stays = [this, page]() {
+        return evaluate(page, QStringLiteral("blanking.preventBlanking")).toBool();
+    };
+    const auto say = [this](const QVariantMap &info) {
+        QVariantMap data = info;
+        data.insert(QStringLiteral("owner"), QStringLiteral("0x1"));
+        m_core->pageActivity()->observe(QStringLiteral("media-decoder-info"), data);
+    };
+    QVERIFY(!stays());
+    say({{QStringLiteral("state"), QStringLiteral("meta")},
+         {QStringLiteral("a"), 1},
+         {QStringLiteral("v"), 1}});
+    say({{QStringLiteral("state"), QStringLiteral("play")}});
+    QVERIFY(stays());
+    say({{QStringLiteral("state"), QStringLiteral("pause")}});
+    QVERIFY(!stays());
 }
 
 void tst_qmlload::faviconResolvedAfterLoad()

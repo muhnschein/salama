@@ -61,6 +61,7 @@ Item {
 
     signal linkClicked(string url)
     signal viewInitialized()
+    signal handleSingleTap(point point)
     signal recvAsyncMessage(string message, var data)
     signal aboutToOpenPopup(var topic, var data)
 

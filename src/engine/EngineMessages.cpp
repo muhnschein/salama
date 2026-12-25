@@ -364,6 +364,16 @@ QString EngineMessages::newTabMessage() const
     return NewTabMessage;
 }
 
+QString EngineMessages::fullscreenMessage() const
+{
+    return QStringLiteral("embed:fullscreenchanged");
+}
+
+QString EngineMessages::exitFullscreenMessage() const
+{
+    return QStringLiteral("embedui:exitFullscreen");
+}
+
 QString EngineMessages::findMessage() const
 {
     return QStringLiteral("embedui:find");

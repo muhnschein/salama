@@ -55,6 +55,7 @@ void PageActivity::setBackground(bool background)
         m_timer.stop();
         setAsleep(false);
     }
+    updateWatching();
     emit backgroundChanged();
 }
 
@@ -66,6 +67,11 @@ bool PageActivity::audible() const
 bool PageActivity::asleep() const
 {
     return m_asleep;
+}
+
+bool PageActivity::watching() const
+{
+    return m_watching;
 }
 
 int PageActivity::settleDelay() const
@@ -84,12 +90,13 @@ void PageActivity::observe(const QString &topic, const QVariant &data)
     if (topic == DecoderTopic) {
         observeDecoder(info);
     } else if (topic == CallTopic) {
-        m_inCall = info.value(QStringLiteral("audio")).toBool() ||
-                   info.value(QStringLiteral("video")).toBool();
+        m_inVideoCall = info.value(QStringLiteral("video")).toBool();
+        m_inCall = info.value(QStringLiteral("audio")).toBool() || m_inVideoCall;
     } else {
         return;
     }
     updateAudible();
+    updateWatching();
 }
 
 void PageActivity::observeDecoder(const QVariantMap &info)
@@ -103,7 +110,13 @@ void PageActivity::observeDecoder(const QVariantMap &info)
         if (m_hasSound.size() >= RememberedDecoders) {
             forgetIdleDecoders();
         }
-        m_hasSound.insert(owner, info.value(QStringLiteral("a")).toBool());
+        const bool sound = info.value(QStringLiteral("a")).toBool();
+        m_hasSound.insert(owner, sound);
+        if (sound && info.value(QStringLiteral("v")).toBool()) {
+            m_films.insert(owner);
+        } else {
+            m_films.remove(owner);
+        }
     } else if (state == QLatin1String("play")) {
         m_playing.insert(owner);
         emit playStateChanged();
@@ -119,6 +132,7 @@ void PageActivity::forgetIdleDecoders()
         if (m_playing.contains(it.key())) {
             ++it;
         } else {
+            m_films.remove(it.key());
             it = m_hasSound.erase(it);
         }
     }
@@ -140,6 +154,15 @@ void PageActivity::updateAudible()
         fallAsleepAfter(m_soundGraceDelay);
     }
     emit audibleChanged();
+}
+
+void PageActivity::updateWatching()
+{
+    const bool watching = !m_background && (m_inVideoCall || m_playing.intersects(m_films));
+    if (m_watching != watching) {
+        m_watching = watching;
+        emit watchingChanged();
+    }
 }
 
 void PageActivity::setAsleep(bool asleep)

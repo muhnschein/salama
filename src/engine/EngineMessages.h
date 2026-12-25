@@ -26,6 +26,8 @@ class EngineMessages : public QObject
     Q_PROPERTY(QString pageScriptResultMessage READ pageScriptResultMessage CONSTANT)
     Q_PROPERTY(QString newTabScriptUrl READ newTabScriptUrl CONSTANT)
     Q_PROPERTY(QString newTabMessage READ newTabMessage CONSTANT)
+    Q_PROPERTY(QString fullscreenMessage READ fullscreenMessage CONSTANT)
+    Q_PROPERTY(QString exitFullscreenMessage READ exitFullscreenMessage CONSTANT)
     Q_PROPERTY(QString findMessage READ findMessage CONSTANT)
     Q_PROPERTY(QString findResultMessage READ findResultMessage CONSTANT)
     Q_PROPERTY(QString searchOfferedMessage READ searchOfferedMessage CONSTANT)
@@ -64,6 +66,9 @@ public:
     QString newTabScript() const;
     QString newTabScriptUrl() const;
     QString newTabMessage() const;
+
+    QString fullscreenMessage() const;
+    QString exitFullscreenMessage() const;
 
     QString findMessage() const;
     QString findResultMessage() const;

@@ -134,6 +134,8 @@ void tst_enginemessages::constants()
     QCOMPARE(messages.findMessage(), QStringLiteral("embedui:find"));
     QCOMPARE(messages.findResultMessage(), QStringLiteral("embed:find"));
     QCOMPARE(messages.refreshMessage(), QStringLiteral("salama:refresh"));
+    QCOMPARE(messages.fullscreenMessage(), QStringLiteral("embed:fullscreenchanged"));
+    QCOMPARE(messages.exitFullscreenMessage(), QStringLiteral("embedui:exitFullscreen"));
 }
 
 void tst_enginemessages::themeColorFollowsTheColorScheme_data()
