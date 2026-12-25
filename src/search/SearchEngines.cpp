@@ -123,7 +123,8 @@ void SearchEngines::readStored()
     for (const auto &entry : recordsIn(value(AddedEnginesKey))) {
         const QJsonObject record = entry.toObject();
         const Engine engine{textOf(record, "key"), textOf(record, "name"),
-                            textOf(record, "template"), textOf(record, "host")};
+                            textOf(record, "template"), textOf(record, "host"),
+                            textOf(record, "href")};
         if (!engine.key.isEmpty() && !engine.name.isEmpty() &&
             OpenSearch::isTemplate(engine.urlTemplate) && indexOf(engine.key) < 0) {
             m_added.append(engine);
@@ -148,7 +149,8 @@ void SearchEngines::store()
         records.append(QJsonObject{{QStringLiteral("key"), engine.key},
                                    {QStringLiteral("name"), engine.name},
                                    {QStringLiteral("template"), engine.urlTemplate},
-                                   {QStringLiteral("host"), engine.host}});
+                                   {QStringLiteral("host"), engine.host},
+                                   {QStringLiteral("href"), engine.href}});
     }
     if (records.isEmpty()) {
         remove(AddedEnginesKey);
@@ -174,7 +176,7 @@ QVector<SearchEngines::Engine> SearchEngines::engines() const
     QVector<Engine> all;
     for (const BuiltInEngine &builtIn : builtInEngines()) {
         all.append(Engine{QLatin1String(builtIn.key), QLatin1String(builtIn.name),
-                          QLatin1String(builtIn.urlTemplate), QString()});
+                          QLatin1String(builtIn.urlTemplate), QString(), QString()});
     }
     return all + m_added;
 }
@@ -279,7 +281,9 @@ bool SearchEngines::offerEngine(const QString &title, const QString &href, const
     const bool known = std::any_of(m_found.cbegin(), m_found.cend(), [&](const Found &offer) {
         return offer.href == address || offer.title.compare(name, Qt::CaseInsensitive) == 0;
     });
-    if (known) {
+    const bool added = std::any_of(m_added.cbegin(), m_added.cend(),
+                                   [&](const Engine &engine) { return engine.href == address; });
+    if (known || added) {
         return false;
     }
     const QString site = host.trimmed();
@@ -299,15 +303,30 @@ bool SearchEngines::addFoundEngine(const QString &href, const QString &descripti
     }
     const OpenSearchEngine read = OpenSearch::parse(description);
     const QString name = read.name.isEmpty() ? offer->title : read.name;
-    if (!read.isValid() || hasEngineNamed(name)) {
+    if (!read.isValid()) {
         return false;
     }
-    const Engine added{uniqueKey(name), name, read.urlTemplate, offer->host};
-    m_added.append(added);
+    auto *const same = std::find_if(m_added.begin(), m_added.end(), [&](const Engine &engine) {
+        return engine.host == offer->host && engine.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+    const bool isNew = same == m_added.end();
+    if (isNew && hasEngineNamed(name)) {
+        return false;
+    }
+    QString key;
+    if (isNew) {
+        key = uniqueKey(name);
+        m_added.append(Engine{key, name, read.urlTemplate, offer->host, offer->href});
+    } else {
+        key = same->key;
+        same->href = offer->href;
+    }
     m_found.remove(static_cast<int>(offer - m_found.cbegin()));
     store();
-    emit engineAdded(added.key);
-    enginesWereChanged();
+    emit engineAdded(key);
+    if (isNew) {
+        enginesWereChanged();
+    }
     emit foundChanged();
     return true;
 }
@@ -322,6 +341,16 @@ void SearchEngines::forgetFoundEngine(const QString &href)
             return;
         }
     }
+}
+
+void SearchEngines::forgetFoundEngines()
+{
+    if (m_found.isEmpty()) {
+        return;
+    }
+    m_found.clear();
+    store();
+    emit foundChanged();
 }
 
 void SearchEngines::removeAddedEngine(const QString &key)
@@ -343,16 +372,6 @@ void SearchEngines::removeAddedEngines()
     const bool hadFound = !m_found.isEmpty();
     m_added.clear();
     m_found.clear();
-void SearchEngines::forgetFoundEngines()
-{
-    if (m_found.isEmpty()) {
-        return;
-    }
-    m_found.clear();
-    store();
-    emit foundChanged();
-}
-
     store();
     if (hadAdded) {
         enginesWereChanged();

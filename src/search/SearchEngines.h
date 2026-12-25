@@ -66,6 +66,7 @@ private:
         QString name;
         QString urlTemplate;
         QString host;
+        QString href;
     };
 
     struct Found
