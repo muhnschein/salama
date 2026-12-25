@@ -6939,10 +6939,9 @@ void tst_qmlload::clearDataDialog()
             .toString();
     };
     const QStringList switches{
-        QStringLiteral("clearTabsSwitch"),
-        QStringLiteral("clearHistorySwitch"),
-        QStringLiteral("clearSiteDataSwitch"),
-        QStringLiteral("clearCacheSwitch"),
+        QStringLiteral("clearTabsSwitch"),      QStringLiteral("clearHistorySwitch"),
+        QStringLiteral("clearSiteDataSwitch"),  QStringLiteral("clearCacheSwitch"),
+        QStringLiteral("clearPasswordsSwitch"),
     };
     const auto clear = [this, &switches](const QList<bool> &on) {
         click(find(QStringLiteral("clearDataButton")));
@@ -6958,7 +6957,7 @@ void tst_qmlload::clearDataDialog()
     click(find(QStringLiteral("clearDataButton")));
     QObject *dialog = currentPage();
     QCOMPARE(dialog->objectName(), QStringLiteral("clearDataDialog"));
-    const QList<bool> initially{false, true, true, true};
+    const QList<bool> initially{false, true, true, true, false};
     QCOMPARE(columnOf(find(switches.first())),
              QStringList{QStringLiteral("clearRangeCombo")} + switches);
     QObject *range = find(QStringLiteral("clearRangeCombo"));
@@ -6982,6 +6981,8 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(said(QStringLiteral("clearSiteDataSwitch")),
              QStringLiteral("Signs you out of most sites"));
     QVERIFY(said(QStringLiteral("clearCacheSwitch")).isEmpty());
+    QCOMPARE(said(QStringLiteral("clearPasswordsSwitch")),
+             QStringLiteral("Deletes all saved passwords, whatever the time range"));
     tabs->closeTab(tabs->activeTabIndex());
     QCOMPARE(said(QStringLiteral("clearTabsSwitch")), QStringLiteral("1 tab(s), in every group"));
     QCOMPARE(said(QStringLiteral("clearHistorySwitch")),
@@ -7016,7 +7017,7 @@ void tst_qmlload::clearDataDialog()
     QVERIFY(m_core->history()->count() > 0);
     QCOMPARE(sent(), 0);
 
-    clear({false, true, false, false});
+    clear({false, true, false, false, false});
     QCOMPARE(remorses(), 1);
     QCOMPARE(evaluate(privacy, QStringLiteral("Remorse.popupItem")).value<QObject *>(), privacy);
     QCOMPARE(evaluate(privacy, QStringLiteral("Remorse.popupText")).toString(),
@@ -7029,7 +7030,7 @@ void tst_qmlload::clearDataDialog()
     tabs->newTab(QStringLiteral("https://three.example/"));
     QTRY_VERIFY(m_core->history()->count() > 0);
     const int visits = m_core->history()->count();
-    clear({false, false, true, false});
+    clear({false, false, true, false, false});
     QCOMPARE(remorses(), 2);
     QCOMPARE(sent(), 1);
     QCOMPARE(notification(0, QStringLiteral("topic")), QStringLiteral("clear-private-data"));
@@ -7037,7 +7038,7 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(m_core->history()->count(), visits);
     QCOMPARE(tabs->count(), 3);
 
-    clear({false, false, false, true});
+    clear({false, false, false, true, false});
     QCOMPARE(remorses(), 3);
     QCOMPARE(sent(), 2);
     QCOMPARE(notification(1, QStringLiteral("topic")), QStringLiteral("clear-private-data"));
@@ -7045,7 +7046,7 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(m_core->history()->count(), visits);
     QCOMPARE(tabs->count(), 3);
 
-    clear({true, false, false, false});
+    clear({true, false, false, false, false});
     QCOMPARE(remorses(), 4);
     QCOMPARE(tabs->count(), 1);
     QVERIFY(tabs->activeUrl().isEmpty());
@@ -7082,7 +7083,7 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(tabs->closedTabs()->count(), 0);
 
     tabs->newTab(QStringLiteral("https://four.example/"));
-    clear({true, true, true, true});
+    clear({true, true, true, true, false});
     QCOMPARE(remorses(), 6);
     QCOMPARE(tabs->count(), 1);
     QVERIFY(tabs->activeUrl().isEmpty());
@@ -7091,6 +7092,12 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(sent(), 4);
     QCOMPARE(notification(2, QStringLiteral("value")), QStringLiteral("cookies-and-site-data"));
     QCOMPARE(notification(3, QStringLiteral("value")), QStringLiteral("cache"));
+
+    clear({false, false, false, false, true});
+    QCOMPARE(remorses(), 7);
+    QCOMPARE(sent(), 5);
+    QCOMPARE(notification(4, QStringLiteral("topic")), QStringLiteral("clear-private-data"));
+    QCOMPARE(notification(4, QStringLiteral("value")), QStringLiteral("passwords"));
 }
 
 void tst_qmlload::clearingARangeTakesItsClosedTabs()

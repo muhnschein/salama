@@ -142,6 +142,11 @@ QString EngineMessages::cachePayload() const
     return QStringLiteral("cache");
 }
 
+QString EngineMessages::passwordsPayload() const
+{
+    return QStringLiteral("passwords");
+}
+
 QString EngineMessages::faviconScript() const
 {
     return QStringLiteral(" var link = document.querySelector('link[rel~=\"icon\"]');"

@@ -16,6 +16,7 @@ class EngineMessages : public QObject
     Q_PROPERTY(QString clearPrivateDataTopic READ clearPrivateDataTopic CONSTANT)
     Q_PROPERTY(QString cookiesAndSiteDataPayload READ cookiesAndSiteDataPayload CONSTANT)
     Q_PROPERTY(QString cachePayload READ cachePayload CONSTANT)
+    Q_PROPERTY(QString passwordsPayload READ passwordsPayload CONSTANT)
     Q_PROPERTY(QString memoryPressureTopic READ memoryPressureTopic CONSTANT)
     Q_PROPERTY(QString heapMinimizePayload READ heapMinimizePayload CONSTANT)
     Q_PROPERTY(QString faviconScript READ faviconScript CONSTANT)
@@ -34,6 +35,7 @@ public:
     QString clearPrivateDataTopic() const;
     QString cookiesAndSiteDataPayload() const;
     QString cachePayload() const;
+    QString passwordsPayload() const;
 
     QString memoryPressureTopic() const;
     QString heapMinimizePayload() const;

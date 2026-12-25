@@ -266,6 +266,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>பெரும்பாலான தளங்களிலிருந்து உங்களை வெளியேற்றும்</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>சேமித்த கடவுச்சொற்கள்</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>கால வரம்பு எதுவாக இருந்தாலும், சேமித்த எல்லாக் கடவுச்சொற்களையும் நீக்கும்</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

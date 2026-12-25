@@ -5,6 +5,9 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Added
+- "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
+
 ### Fixed
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)

@@ -10,7 +10,7 @@ QtObject {
 
     property Item page
 
-    function clear(range, tabs, history, siteData, cache) {
+    function clear(range, tabs, history, siteData, cache, passwords) {
         Remorse.popupAction(clearer.page, qsTr("Clearing browsing data"), function () {
             if (tabs) {
                 TabModel.closeAllTabs()
@@ -30,6 +30,10 @@ QtObject {
                 WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
                                           EngineMessages.cachePayload)
             }
+            if (passwords) {
+                WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
+                                          EngineMessages.passwordsPayload)
+            }
         })
     }
 
@@ -37,7 +41,7 @@ QtObject {
         var dialog = pageStack.push(Qt.resolvedUrl("../pages/ClearDataDialog.qml"))
         dialog.accepted.connect(function () {
             clearer.clear(dialog.range, dialog.clearTabs, dialog.clearHistory,
-                          dialog.clearSiteData, dialog.clearCache)
+                          dialog.clearSiteData, dialog.clearCache, dialog.clearPasswords)
         })
     }
 }

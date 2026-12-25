@@ -110,6 +110,7 @@ void tst_enginemessages::constants()
     QCOMPARE(messages.clearPrivateDataTopic(), QStringLiteral("clear-private-data"));
     QCOMPARE(messages.cookiesAndSiteDataPayload(), QStringLiteral("cookies-and-site-data"));
     QCOMPARE(messages.cachePayload(), QStringLiteral("cache"));
+    QCOMPARE(messages.passwordsPayload(), QStringLiteral("passwords"));
     QVERIFY(messages.faviconScript().contains(QStringLiteral("icon")));
     QVERIFY(messages.faviconScript().contains(QStringLiteral("return ")));
     QVERIFY(!messages.faviconScript().contains(QStringLiteral("function")));
