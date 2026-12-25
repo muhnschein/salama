@@ -513,6 +513,7 @@ WebViewPage {
                     TabModel.request(tabId, reader.follow(url))
                 } else {
                     TabModel.updateUrl(tabId, reader.follow(url), !loading && !identity.failed)
+                    identity.forgetOldTitle()
                 }
             }
             onLoadingChanged: {

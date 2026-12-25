@@ -3679,6 +3679,7 @@ void tst_qmlload::placesInsideAPageKeepItsNameAndIcon()
     QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), topic + QStringLiteral("/7"));
     QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Battery life"));
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
+    QCOMPARE(m_core->tabs()->activeTitle(), QStringLiteral("Battery life"));
 
     const QString next = QStringLiteral("https://next.example/");
     view->setProperty("loading", true);
@@ -3695,6 +3696,7 @@ void tst_qmlload::addressReportedAfterAFailedLoad_data()
     QTest::newRow("typed, other site") << QStringLiteral("https://other.example/") << true;
     QTest::newRow("typed, same site") << QStringLiteral("https://forum.example/other") << true;
     QTest::newRow("link to another site") << QStringLiteral("https://other.example/") << false;
+    QTest::newRow("link, same site") << QStringLiteral("https://forum.example/other") << false;
 }
 
 void tst_qmlload::addressReportedAfterAFailedLoad()
@@ -3710,7 +3712,10 @@ void tst_qmlload::addressReportedAfterAFailedLoad()
     }
     view->setProperty("loading", true);
     view->setProperty("loading", false);
+    QCOMPARE(m_core->tabs()->activeTitle(), QStringLiteral("Battery life"));
+    loadDocument(QStringLiteral("about:neterror?e=nssFailure2"));
     evaluate(view, QStringLiteral("locate('%1')").arg(address));
+    QCOMPARE(m_core->tabs()->activeTitle(), QString());
     QCOMPARE(newestVisit(HistoryModel::Role::Url), address);
     QCOMPARE(newestVisit(HistoryModel::Role::Title), address);
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), QString());
