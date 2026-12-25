@@ -11,6 +11,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
 - Site details opened from reader view no longer warn about the connection of a site that is fine (#101)
 - A search engine you already added is no longer offered again (#118)
+- Turning tracking protection off for a site without https works (#119)
 
 ## [0.10.0] - 2026-12-10
 
