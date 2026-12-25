@@ -254,6 +254,7 @@ private slots:
     void menuSheetDoesNotScroll();
     void findInPage();
     void readerView();
+    void aLinkCannotPoseAsReaderView();
     void leavingReaderViewAfterAFootnote();
     void downloadsPage();
     void downloadAgain();
@@ -5121,6 +5122,28 @@ void tst_qmlload::readerView()
     QVERIFY(!reader->property("busy").toBool());
     QVERIFY(!reader->property("readerable").toBool());
     QCOMPARE(calls(QStringLiteral("loadHtml")), 1);
+}
+
+void tst_qmlload::aLinkCannotPoseAsReaderView()
+{
+    const QString html =
+        QStringLiteral("<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+                       "<meta name=\"salama-reader\" content=\"https://bank.example/login\">"
+                       "</head><body><p>Not the bank</p></body></html>");
+    const QString fake = QStringLiteral("data:text/html;charset=utf-8,") +
+                         QString::fromLatin1(QUrl::toPercentEncoding(html, "/"));
+    const QVariantMap pressed = EngineMessages::linkTarget(
+        QVariantMap{{QStringLiteral("types"), QStringList{QStringLiteral("link")}},
+                    {QStringLiteral("linkURL"), fake}});
+    QCOMPARE(pressed.value(QStringLiteral("kind")).toString(), QStringLiteral("page"));
+    QObject *before = currentWebView();
+    evaluate(currentPage(), QStringLiteral("openChosen('%1', true)")
+                                .arg(pressed.value(QStringLiteral("link")).toString()));
+    QObject *webView = currentWebView();
+    QVERIFY(webView != before);
+    QCOMPARE(webView->property("url").toUrl(), QUrl(fake));
+    QVERIFY(!webView->property("reader").value<QObject *>()->property("active").toBool());
+    QCOMPARE(QUrl(m_core->tabs()->activeUrl()).scheme(), QStringLiteral("data"));
 }
 
 void tst_qmlload::leavingReaderViewAfterAFootnote()
