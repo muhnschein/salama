@@ -201,6 +201,8 @@ private slots:
     void pagesBeyondTheLimitUnload();
     void closingATabReloadsNoOther();
     void desktopVersionOutlivesUnloading();
+    void aViewLoadsItsAddressOnce();
+    void anAddressOpenedBeforeTheDesktopVersionWins();
     void sharedLinkLoadsOnlyItself();
     void deletingTheOnlyGroupWithTabs();
     void restoredTabsLoadLazily();
@@ -3536,17 +3538,57 @@ void tst_qmlload::desktopVersionOutlivesUnloading()
     tabs->setLiveTabLimit(1);
     const int first = tabs->activeTabId();
     tapBar(QStringLiteral("menu"));
+    QMetaObject::invokeMethod(currentWebView(), "viewInitialized");
     click(find(QStringLiteral("desktopMenuButton")));
     QVERIFY(currentWebView()->property("desktopMode").toBool());
 
     tabs->newTab(QStringLiteral("https://two.example/"));
+    QCOMPARE(currentWebView()->property("url").toUrl().toString(),
+             QStringLiteral("https://two.example/"));
     QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
     QVERIFY(!currentWebView()->property("desktopMode").toBool());
     tabs->activateTabById(first);
     QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
-    QCOMPARE(currentWebView()->property("url").toUrl().toString(), QLatin1String(FirstPage));
-    QVERIFY(currentWebView()->property("desktopMode").toBool());
+    QObject *view = currentWebView();
+    QCOMPARE(view->property("url").toUrl(), QUrl());
+    QVERIFY(!view->property("desktopMode").toBool());
+    QCOMPARE(tabs->activeUrl(), QLatin1String(FirstPage));
+
+    evaluate(view,
+             QStringLiteral("urlChanged.connect(function () { log('desktop ' + desktopMode) })"));
+    QMetaObject::invokeMethod(view, "viewInitialized");
+    QCOMPARE(view->property("url").toUrl().toString(), QLatin1String(FirstPage));
+    QCOMPARE(view->property("events").toStringList().filter(QStringLiteral("desktop")),
+             QStringList(QStringLiteral("desktop true")));
     QVERIFY(find(QStringLiteral("desktopMenuButton"))->property("checked").toBool());
+}
+
+void tst_qmlload::aViewLoadsItsAddressOnce()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->newTab(QStringLiteral("https://two.example/"));
+    QObject *view = currentWebView();
+    const QUrl opened = view->property("url").toUrl();
+    QCOMPARE(opened, QUrl(QStringLiteral("https://two.example/")));
+    tabs->request(tabs->activeTabId(), QStringLiteral("https://three.example/"));
+    QMetaObject::invokeMethod(view, "viewInitialized");
+    QCOMPARE(view->property("url").toUrl(), opened);
+}
+
+void tst_qmlload::anAddressOpenedBeforeTheDesktopVersionWins()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->setLiveTabLimit(1);
+    const int first = tabs->activeTabId();
+    tabs->setDesktopVersion(first, true);
+    tabs->newTab(QStringLiteral("https://two.example/"));
+    tabs->activateTabById(first);
+    const QString chosen = QStringLiteral("https://chosen.example/");
+    evaluate(find(QStringLiteral("browserPage")), QStringLiteral("openUrl('%1')").arg(chosen));
+    QMetaObject::invokeMethod(currentWebView(), "viewInitialized");
+    QCOMPARE(currentWebView()->property("url").toUrl().toString(), chosen);
+    QCOMPARE(tabs->activeUrl(), chosen);
+    QVERIFY(currentWebView()->property("desktopMode").toBool());
 }
 
 void tst_qmlload::sharedLinkLoadsOnlyItself()
@@ -3787,6 +3829,7 @@ void tst_qmlload::browserMenu()
 
     QObject *front = currentWebView();
     QObject *desktop = find(QStringLiteral("desktopMenuButton"));
+    QMetaObject::invokeMethod(front, "viewInitialized");
     QVERIFY(!front->property("desktopMode").toBool());
     tapBar(QStringLiteral("menu"));
     QVERIFY(!desktop->property("checked").toBool());

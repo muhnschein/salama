@@ -435,7 +435,7 @@ WebViewPage {
                         || browserPage.status === PageStatus.Deactivating)
             visible: !browserPage.linkPreviewShown
             downloadsEnabled: true
-            desktopMode: desktopVersion
+            desktopMode: desktopVersion && initialized
 
             property ViewChrome viewChrome: ViewChrome {
                 view: webView
@@ -500,6 +500,7 @@ WebViewPage {
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
             property bool requesting: false
+            property bool initialized: false
 
             function open(address) {
                 requesting = true
@@ -529,7 +530,15 @@ WebViewPage {
             }
             Component.onCompleted: {
                 addMessageListener(EngineMessages.findResultMessage)
-                open(initialUrl)
+                if (!desktopVersion) {
+                    open(initialUrl)
+                }
+            }
+            onViewInitialized: {
+                initialized = true
+                if (String(url).length === 0) {
+                    open(initialUrl)
+                }
             }
         }
     }
