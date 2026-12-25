@@ -19,6 +19,7 @@ QtObject {
                 var since = HistoryModel.rangeStart(range)
                 HistoryModel.clearSince(since)
                 DownloadModel.clearSince(since)
+                IconCache.clearSince(since)
                 if (range === HistoryModel.ClearEverything) {
                     ClosedTabs.clear()
                 }
@@ -30,6 +31,7 @@ QtObject {
             if (cache) {
                 WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
                                           EngineMessages.cachePayload)
+                IconCache.clearSince(0)
             }
         })
     }

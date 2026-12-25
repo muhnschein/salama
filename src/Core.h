@@ -17,6 +17,7 @@
 #include "settings/SettingsSections.h"
 #include "share/ShareReceiver.h"
 #include "startpage/StartPage.h"
+#include "storage/IconCache.h"
 #include "storage/Storage.h"
 #include "tabs/TabModel.h"
 #include "tabs/TabPersistence.h"
@@ -32,7 +33,9 @@ class Core : public QObject
 
 public:
     Core(const QString &dataDirectory, const QString &configFilePath,
-         const QString &downloadDirectory, QObject *parent = nullptr);
+         const QString &downloadDirectory,
+         const QString &cacheDirectory = Storage::defaultCacheDirectory(),
+         QObject *parent = nullptr);
 
     Storage &storage();
     TabModel *tabs();
@@ -60,6 +63,7 @@ public:
     SitePermissions *sitePermissions();
     WebNotifications *webNotifications();
     ShareReceiver *shareReceiver();
+    IconCache *iconCache();
 
     void clearOnClose();
 
@@ -83,6 +87,7 @@ private:
     SitePermissions m_sitePermissions;
     WebNotifications m_webNotifications;
     ShareReceiver m_shareReceiver;
+    IconCache m_iconCache;
 };
 
 }

@@ -5,6 +5,9 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Changed
+- Site icons in the start page, History, bookmarks and tab lists are kept on the phone for 30 days instead of being fetched again after every start. Clear browsing data removes them (#96)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

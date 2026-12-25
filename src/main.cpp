@@ -7,6 +7,7 @@
 
 #include <QGuiApplication>
 #include <QLocale>
+#include <QQmlEngine>
 #include <QQuickView>
 #include <QScopedPointer>
 #include <QTranslator>
@@ -38,6 +39,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
                      &QCoreApplication::quit);
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
+    view->engine()->setNetworkAccessManagerFactory(core.iconCache());
     view->setSource(SailfishApp::pathToMainQml());
     view->show();
     return QGuiApplication::exec();

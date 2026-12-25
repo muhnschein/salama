@@ -240,6 +240,7 @@ private slots:
     void dohExceptionsPage();
     void historySettingsPage();
     void clearDataDialog();
+    void clearingDropsKeptIcons();
     void coverSettingsPage();
     void cover();
     void coverWithNothingToSay();
@@ -272,6 +273,7 @@ private slots:
     void sheetsMadeAfterLaunch();
 
 private:
+    void startCore();
     bool loadWindow();
     void forgetStartupMessages();
     bool startWithoutTabs(bool tutorialShown = true);
@@ -308,8 +310,7 @@ void tst_qmlload::initTestCase()
 void tst_qmlload::init()
 {
     m_dir.reset(new QTemporaryDir);
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     QSignalSpy pagesAsked(m_core->pageMedia(), &Salama::PageMedia::requested);
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
@@ -320,6 +321,13 @@ void tst_qmlload::init()
     view->setProperty("scripts", QStringList());
     view->setProperty("lastScript", QString());
     view->setProperty("activeWhenRun", QVariantList());
+}
+
+void tst_qmlload::startCore()
+{
+    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
+                          m_dir->path() + QStringLiteral("/Downloads/Salama"),
+                          m_dir->path() + QStringLiteral("/cache")));
 }
 
 void tst_qmlload::forgetStartupMessages()
@@ -357,8 +365,7 @@ bool tst_qmlload::startWithoutTabs(bool tutorialShown)
 {
     cleanup();
     m_dir.reset(new QTemporaryDir);
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     m_core->settings()->setTutorialShown(tutorialShown);
     return loadWindow();
 }
@@ -3452,8 +3459,7 @@ void tst_qmlload::restoredTabsLoadLazily()
 
     m_window.reset();
     m_engine.reset();
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     QVERIFY(loadWindow());
 
     QCOMPARE(m_core->tabs()->count(), 3);
@@ -4782,8 +4788,7 @@ void tst_qmlload::downloadAgain()
                                   QVariantMap{{QStringLiteral("msg"), QStringLiteral("dl-cancel")},
                                               {QStringLiteral("id"), 2}});
     }
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
     QVERIFY(loadWindow());
@@ -9559,6 +9564,40 @@ void tst_qmlload::siteDetailsPermissions()
     QVERIFY(find(QStringLiteral("siteTrackingSwitch"))->property("checked").toBool());
 }
 
+void tst_qmlload::clearingDropsKeptIcons()
+{
+    const QDir icons(m_dir->path() + QStringLiteral("/cache/icons"));
+    QVERIFY(icons.mkpath(QStringLiteral(".")));
+    const auto keep = [&icons]() {
+        QFile icon(icons.filePath(QStringLiteral("kept.d")));
+        return icon.open(QIODevice::WriteOnly) && icon.write("icon") == 4;
+    };
+    const auto kept = [&icons]() { return !icons.entryList(QDir::Files).isEmpty(); };
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    click(find(QStringLiteral("historySettingsEntry")));
+    const auto clear = [this](const QString &only) {
+        click(find(QStringLiteral("clearDataButton")));
+        for (const QString &name :
+             {QStringLiteral("clearTabsSwitch"), QStringLiteral("clearHistorySwitch"),
+              QStringLiteral("clearSiteDataSwitch"), QStringLiteral("clearCacheSwitch")}) {
+            find(name)->setProperty("checked", name == only);
+        }
+        find(QStringLiteral("clearRangeCombo"))
+            ->setProperty("currentIndex", int(HistoryModel::ClearLastHour));
+        QMetaObject::invokeMethod(currentPage(), "accept");
+        popPage();
+    };
+    QVERIFY(keep());
+    clear(QStringLiteral("clearTabsSwitch"));
+    clear(QStringLiteral("clearSiteDataSwitch"));
+    QVERIFY(kept());
+    clear(QStringLiteral("clearCacheSwitch"));
+    QVERIFY(!kept());
+    QVERIFY(keep());
+    clear(QStringLiteral("clearHistorySwitch"));
+    QVERIFY(!kept());
+}
+
 QTEST_MAIN(tst_qmlload)
 namespace {
 QList<QObject *> tutorialCells(QObject *grid)
@@ -10007,8 +10046,7 @@ void tst_qmlload::sheetsMadeAfterLaunch()
 {
     cleanup();
     m_dir.reset(new QTemporaryDir);
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
     m_incubation.reset(new QQmlIncubationController);
