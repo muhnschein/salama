@@ -270,6 +270,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Odhlási ťa z väčšiny stránok</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Uložené heslá</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Odstráni všetky uložené heslá bez ohľadu na časové obdobie</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>
@@ -1657,7 +1667,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Vyberte tu, keď je ochrana pred sledovaním vypnutá</translation>
+        <translation>Vyber tu, keď je ochrana pred sledovaním vypnutá</translation>
     </message>
     <message>
         <source>JavaScript</source>
@@ -1666,7 +1676,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Blocking it stops most sites working</source>
         <extracomment>Under JavaScript in Site permissions</extracomment>
-        <translation>Keď ho zablokujete, väčšina stránok nebude fungovať</translation>
+        <translation>Keď ho zablokuješ, väčšina stránok nebude fungovať</translation>
     </message>
 </context>
 <context>

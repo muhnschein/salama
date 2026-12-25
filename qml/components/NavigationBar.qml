@@ -13,12 +13,10 @@ Item {
     property bool canGoBack: view ? view.canGoBack === true : false
     property bool holdsBack: false
     readonly property int loadProgress: view ? view.loadProgress : 0
-    readonly property bool tlsBroken: {
-        if (!view || url.indexOf("https://") !== 0 || (view.reader && view.reader.active)) {
-            return false
-        }
-        var security = view.security
-        return !!security && !!security.validState && !security.allGood
+    readonly property bool tlsBroken: connection.broken
+    property ConnectionCheck connection: ConnectionCheck {
+        view: navigationBar.view
+        url: navigationBar.url
     }
     readonly property int mediaState: TabModel.activeMediaState
     readonly property bool muted: TabModel.activeMuted

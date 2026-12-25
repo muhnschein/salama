@@ -266,6 +266,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Kirjaa sinut ulos useimmilta sivustoilta</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Tallennetut salasanat</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Poistaa kaikki tallennetut salasanat aikavälistä riippumatta</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>
@@ -1404,7 +1414,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Valid until</source>
         <extracomment>The last day a site&apos;s certificate is good</extracomment>
-        <translation>Voimassa</translation>
+        <translation>Voimassa asti</translation>
     </message>
     <message>
         <source>Protocol</source>

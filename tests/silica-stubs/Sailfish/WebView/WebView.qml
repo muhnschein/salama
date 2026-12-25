@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Sailfish.WebEngine 1.0
 
 Item {
     id: webView
@@ -32,10 +33,18 @@ Item {
     property color themeColor: "black"
     property QtObject security: QtObject {
         property bool validState: true
-        property bool allGood: true
+        readonly property bool allGood: isSecure && !isBroken && !domainMismatch
+                                        && !notValidAtThisTime && !untrusted && !usesWeakCrypto
+                                        && !loadedMixedActiveContent && !loadedMixedDisplayContent
+                                        && subjectDisplayName.length > 0
+        property bool isSecure: true
+        property bool isBroken: false
         property bool domainMismatch: false
         property bool notValidAtThisTime: false
         property bool untrusted: false
+        property bool usesWeakCrypto: false
+        property bool loadedMixedActiveContent: false
+        property bool loadedMixedDisplayContent: false
         property bool blockedTrackingContent: false
         property string subjectDisplayName: ""
         property string issuerDisplayName: ""
@@ -110,7 +119,7 @@ Item {
     }
 
     function resolve() {
-        if (String(url) !== location) {
+        if (String(url) !== location && WebEngine.files.indexOf(String(url)) < 0) {
             location = String(url)
             urlChanged()
         }

@@ -139,4 +139,30 @@ void ClosedTabModel::clear()
     emit countChanged();
 }
 
+void ClosedTabModel::clearSince(double since)
+{
+    const int before = m_closed.count();
+    for (int row = m_closed.count() - 1; row >= 0; --row) {
+        if (double(m_closed.at(row).closedAt) < since) {
+            continue;
+        }
+        beginRemoveRows(QModelIndex(), row, row);
+        const ClosedTab dropped = m_closed.takeAt(row);
+        endRemoveRows();
+        if (m_persistence != nullptr) {
+            m_persistence->removeClosedTab(dropped.id);
+        }
+    }
+    if (m_closed.count() != before) {
+        emit countChanged();
+    }
+}
+
+int ClosedTabModel::countSince(double since) const
+{
+    return int(std::count_if(m_closed.cbegin(), m_closed.cend(), [since](const ClosedTab &closed) {
+        return double(closed.closedAt) >= since;
+    }));
+}
+
 }

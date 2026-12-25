@@ -93,6 +93,7 @@ private slots:
     void ambienceLook();
     void refusesWhatIsNoArticle();
     void setsTheArticle();
+    void longWordsBreak();
     void keepsWhatThePageSaysOutOfTheMarkup();
     void sourceUrlRoundTrip();
     void sourceUrlOfOtherAddresses();
@@ -359,6 +360,21 @@ void tst_reader::setsTheArticle()
     QVERIFY(!untitled.contains(QLatin1String("rel=\"icon\"")));
     QVERIFY(untitled.contains(QLatin1String("<body class=\"dark sans-serif\"")));
     QVERIFY(untitled.contains(QLatin1String("<meta name=\"theme-color\" content=\"#1c1b22\">")));
+}
+
+void tst_reader::longWordsBreak()
+{
+    const QString html = m_reader->page(article({}), QStringLiteral("https://example.com/story"),
+                                        QString(), QString(), darkAmbience());
+    const auto rule = [&html](const QString &selector) {
+        const int start = html.indexOf(QLatin1Char('\n') + selector + QStringLiteral(" {"));
+        return start < 0 ? QString()
+                         : html.mid(start, html.indexOf(QLatin1Char('}'), start) - start);
+    };
+    QVERIFY(rule(QStringLiteral(".container"))
+                .contains(QLatin1String("\n  overflow-wrap: break-word;")));
+    QVERIFY(rule(QStringLiteral("body.ambience .header > *"))
+                .contains(QLatin1String("\n  max-width: 100%;")));
 }
 
 void tst_reader::keepsWhatThePageSaysOutOfTheMarkup()

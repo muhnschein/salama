@@ -9,6 +9,8 @@ QtObject {
     property Item view
     property var entries: []
 
+    signal answered()
+
     function ask() {
         entries = []
         view.sendAsyncMessage(TabHistory.askMessage, {})
@@ -24,6 +26,7 @@ QtObject {
         onRecvAsyncMessage: {
             if (message === TabHistory.resultMessage) {
                 link.entries = TabHistory.entries(data)
+                link.answered()
             }
         }
     }

@@ -30,7 +30,7 @@ if(SALAMA_BUILD_TESTS)
 endif()
 
 install(DIRECTORY qml DESTINATION share/${PROJECT_NAME})
-install(DIRECTORY art DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY art DESTINATION share/${PROJECT_NAME} PATTERN store EXCLUDE)
 install(FILES ${PROJECT_NAME}.desktop DESTINATION share/applications)
 install(FILES third_party/readability/LICENSE.md third_party/readability/NOTICE
         DESTINATION share/${PROJECT_NAME}/licenses/readability)

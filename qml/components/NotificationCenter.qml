@@ -122,6 +122,7 @@ QtObject {
 
     property Connections engine: Connections {
         target: WebEngine
+        onInitialized: NotificationPermissions.refresh()
         onRecvObserve: {
             NotificationPermissions.observe(message, data)
             SitePermissions.observe(message, data)

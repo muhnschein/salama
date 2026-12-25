@@ -21,6 +21,7 @@ using Salama::CoverSettings;
 using Salama::DownloadModel;
 using Salama::DownloadSearch;
 using Salama::EngineMessages;
+using Salama::EngineNotices;
 using Salama::GroupTabModel;
 using Salama::HistoryModel;
 using Salama::NotificationPermissions;
@@ -232,6 +233,7 @@ void tst_qmlstatic::singletonMembersExist()
         {QStringLiteral("StartPageSettings"), metaMembers(&StartPageSettings::staticMetaObject)},
         {QStringLiteral("Omnibar"), metaMembers(&OmnibarModel::staticMetaObject)},
         {QStringLiteral("EngineMessages"), metaMembers(&EngineMessages::staticMetaObject)},
+        {QStringLiteral("EngineNotices"), metaMembers(&EngineNotices::staticMetaObject)},
         {QStringLiteral("PageActivity"), metaMembers(&PageActivity::staticMetaObject)},
         {QStringLiteral("PageMedia"), metaMembers(&PageMedia::staticMetaObject)},
         {QStringLiteral("Reader"), metaMembers(&Reader::staticMetaObject)},
@@ -246,7 +248,7 @@ void tst_qmlstatic::singletonMembersExist()
     const QRegularExpression reference(QStringLiteral(
         "\\b(TabModel|GroupTabs|TabGroups|TabSearch|ClosedTabs|HistoryModel|"
         "BookmarkModel|DownloadModel|Settings|SearchEngines|SearchSettings|ReaderSettings|"
-        "CoverSettings|PrivacySettings|StartPageSettings|Omnibar|EngineMessages|"
+        "CoverSettings|PrivacySettings|StartPageSettings|Omnibar|EngineMessages|EngineNotices|"
         "PageActivity|PageMedia|Reader|StartPage|NotificationPermissions|"
         "WebNotifications|SitePermissions|SitePermissionSettings)\\."
         "([A-Za-z_][A-Za-z0-9_]*)"));
