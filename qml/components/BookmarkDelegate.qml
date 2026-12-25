@@ -10,6 +10,10 @@ ListItem {
     signal editRequested()
     signal removeRequested()
 
+    function askRemoval() {
+        remorseAction(qsTr("Removing bookmark"), function () { delegate.removeRequested() })
+    }
+
     objectName: "bookmarkDelegate"
     contentHeight: Theme.itemSizeMedium
     menu: Component {
@@ -27,9 +31,7 @@ ListItem {
             MenuItem {
                 objectName: "removeBookmarkMenu"
                 text: qsTr("Remove")
-                onClicked: delegate.remorseAction(qsTr("Removing bookmark"), function () {
-                    delegate.removeRequested()
-                })
+                onClicked: delegate.askRemoval()
             }
         }
     }

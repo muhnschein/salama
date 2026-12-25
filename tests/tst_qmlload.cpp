@@ -225,6 +225,7 @@ private slots:
     void historyPage();
     void searchFieldsKeepTheKeyboard();
     void bookmarksPage();
+    void bookmarkIsRemovedAfterItsMenuIsGone();
     void editingKeepsToItsBookmark();
     void editedBookmarkAddress_data();
     void editedBookmarkAddress();
@@ -5746,6 +5747,22 @@ void tst_qmlload::searchFieldsKeepTheKeyboard()
                       {QStringLiteral("on"), 1},
                       {QStringLiteral("onx"), 0},
                       {QStringLiteral("tw"), 1}});
+}
+
+void tst_qmlload::bookmarkIsRemovedAfterItsMenuIsGone()
+{
+    BookmarkModel *bookmarks = m_core->bookmarks();
+    bookmarks->add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    QObject *row = findAll(QStringLiteral("bookmarkDelegate")).first();
+    row->setProperty("holdsRemorse", true);
+    click(rowMenuItem(row, QStringLiteral("removeBookmarkMenu")));
+    QCOMPARE(row->property("remorseCount").toInt(), 1);
+    evaluate(row, QStringLiteral("dropMenu()"));
+    QTRY_VERIFY(!row->property("_menuItem").value<QObject *>());
+    QCOMPARE(bookmarks->count(), 1);
+    QMetaObject::invokeMethod(row, "finishRemorse");
+    QCOMPARE(bookmarks->count(), 0);
 }
 
 void tst_qmlload::bookmarksPage()
