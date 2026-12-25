@@ -442,7 +442,7 @@
     </message>
     <message>
         <source>Domain Name System (DNS) over HTTPS sends your request for a domain name through an encrypted connection, providing a secure DNS and making it harder for others to see which website you’re about to access.</source>
-        <translation>Domēnu vārdu sistēma (DNS) ar HTTPS nosūta domēna vārda pieprasījumu šifrētā savienojumā, nodrošinot drošu DNS un neļaujot citiem redzēt, kurai tīmekļvietnei grasies piekļūt.</translation>
+        <translation>Domēnu vārdu sistēma (DNS) ar HTTPS nosūta domēna vārda pieprasījumu šifrētā savienojumā, nodrošinot drošu DNS un apgrūtinot citiem redzēt, kurai tīmekļvietnei grasies piekļūt.</translation>
     </message>
     <message>
         <source>Choose provider</source>
@@ -1657,7 +1657,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Izvēlieties šeit, kad aizsardzība pret izsekošanu ir izslēgta</translation>
+        <translation>Izvēlies šeit, kad aizsardzība pret izsekošanu ir izslēgta</translation>
     </message>
     <message>
         <source>JavaScript</source>

@@ -1621,7 +1621,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>İzlenme koruması kapalıyken buradan seçin</translation>
+        <translation>İzlenme koruması kapalıyken buradan seç</translation>
     </message>
     <message>
         <source>JavaScript</source>
