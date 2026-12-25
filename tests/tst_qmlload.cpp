@@ -35,6 +35,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QUrl>
 #include <QtTest>
 #include <algorithm>
@@ -228,6 +229,7 @@ private slots:
     void menuBookmarkSigns();
     void menuNamesThePage();
     void menuShowsDownloadsComing();
+    void downloadsOfUnknownSizeShowNoPercentage();
     void menuSheetUnderAFinger();
     void menuSheetDoesNotScroll();
     void findInPage();
@@ -235,6 +237,7 @@ private slots:
     void leavingReaderViewAfterAFootnote();
     void downloadsPage();
     void downloadAgain();
+    void filesMadeByPages();
     void downloadsSearch();
     void listsByDate();
     void downloadNotice();
@@ -285,6 +288,7 @@ private slots:
     void cover();
     void coverWithNothingToSay();
     void coverShowsDownloads();
+    void coverPercentFollowsTheLanguage();
     void coverShowsWhatPlays();
     void quickActions();
     void quickActionFromAnotherPage();
@@ -1255,6 +1259,10 @@ void tst_qmlload::omnibarFollowsItsSources()
                                     {QStringLiteral("percent"), 60}});
     QTRY_COMPARE(textIn(omnibarRows(root).last(), QStringLiteral("omnibarResultDetail")),
                  QStringLiteral("files.example · Downloading, 60%"));
+    observeDownload(m_core.data(), {{QStringLiteral("msg"), QStringLiteral("dl-cancel")},
+                                    {QStringLiteral("id"), 1}});
+    QTRY_COMPARE(textIn(omnibarRows(root).last(), QStringLiteral("omnibarResultDetail")),
+                 QStringLiteral("files.example · Paused, 60%"));
     QVERIFY(!map.isNull());
     QCOMPARE(omnibarRows(root).last(), map.data());
 
@@ -1329,10 +1337,13 @@ void tst_qmlload::omnibarChoices()
     QVERIFY(!bar->property("editing").toBool());
     QCOMPARE(currentPage()->objectName(), QStringLiteral("downloadsPage"));
     popPage();
-    observeDownload(m_core.data(),
-                    {{QStringLiteral("msg"), QStringLiteral("dl-done")},
-                     {QStringLiteral("id"), 1},
-                     {QStringLiteral("targetPath"), QStringLiteral("/tmp/forest-map.pdf")}});
+    const QString map = m_dir->filePath(QStringLiteral("forest-map.pdf"));
+    QFile file(map);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.close();
+    observeDownload(m_core.data(), {{QStringLiteral("msg"), QStringLiteral("dl-done")},
+                                    {QStringLiteral("id"), 1},
+                                    {QStringLiteral("targetPath"), map}});
     const UrlCatcher files(QStringLiteral("file"));
     typeIntoBar(root, QStringLiteral("forest map"));
     QObject *arrived = omnibarRows(root).first();
@@ -1340,7 +1351,7 @@ void tst_qmlload::omnibarChoices()
              QStringLiteral("files.example"));
     QVERIFY(!shownIn(arrived, QStringLiteral("omnibarResultProgress")));
     click(arrived);
-    QCOMPARE(files.opened, QList<QUrl>{QUrl::fromLocalFile(QStringLiteral("/tmp/forest-map.pdf"))});
+    QCOMPARE(files.opened, QList<QUrl>{QUrl::fromLocalFile(map)});
     QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
 
     QObject *goAction = find(QStringLiteral("omnibarGoAction"));
@@ -4414,6 +4425,7 @@ void tst_qmlload::menuShowsDownloadsComing()
     send(QStringLiteral(
         "{msg: 'dl-start', id: 2, displayName: 'b.iso', sourceUrl: 'https://files.example/b.iso',"
         " targetPath: '/tmp/b.iso', mimeType: '', size: 0}"));
+    QCOMPARE(percent->property("text").toString(), QStringLiteral("60%"));
     send(QStringLiteral("{msg: 'dl-progress', id: 2, percent: 20}"));
     QCOMPARE(ring->property("value").toReal(), 0.4);
     send(QStringLiteral("{msg: 'dl-done', id: 1, targetPath: '/tmp/a.pdf'}"));
@@ -4987,6 +4999,14 @@ void tst_qmlload::downloadsPage()
     engineSays(QStringLiteral("{msg: 'dl-start', id: 2, displayName: 'big.iso',"
                               " sourceUrl: 'https://x.example/', targetPath: '/tmp/big.iso',"
                               " mimeType: '', size: 0}"));
+    QCOMPARE(text(byRow(findAll(QStringLiteral("downloadDelegate"))).first(), "downloadStatus"),
+             QStringLiteral("Downloading"));
+    engineSays(QStringLiteral("{msg: 'dl-cancel', id: 2}"));
+    QCOMPARE(text(byRow(findAll(QStringLiteral("downloadDelegate"))).first(), "downloadStatus"),
+             QStringLiteral("Paused"));
+    engineSays(QStringLiteral("{msg: 'dl-start', id: 2, displayName: 'big.iso',"
+                              " sourceUrl: 'https://x.example/', targetPath: '/tmp/big.iso',"
+                              " mimeType: '', size: 0}"));
     engineSays(QStringLiteral("{msg: 'dl-progress', id: 2, percent: 15}"));
     QCOMPARE(text(byRow(findAll(QStringLiteral("downloadDelegate"))).first(), "downloadStatus"),
              QStringLiteral("Downloading, 15%"));
@@ -5315,6 +5335,76 @@ void tst_qmlload::downloadAgain()
                           {QStringLiteral("from"), QStringLiteral("https://files.example/a.zip")},
                           {QStringLiteral("to"), QStringLiteral("/tmp/a.zip")}}));
     QCOMPARE(m_core->downloads()->count(), 1);
+}
+
+void tst_qmlload::filesMadeByPages()
+{
+    cleanup();
+    m_dir.reset(new QTemporaryDir);
+    const QString folder = m_dir->path() + QStringLiteral("/Downloads/Salama");
+    const QString statement = folder + QStringLiteral("/statement.pdf");
+    const auto start = [&folder](int id, const QString &name, const QString &url) {
+        return QVariantMap{{QStringLiteral("msg"), QStringLiteral("dl-start")},
+                           {QStringLiteral("id"), id},
+                           {QStringLiteral("displayName"), name},
+                           {QStringLiteral("sourceUrl"), url},
+                           {QStringLiteral("targetPath"), folder + QLatin1Char('/') + name},
+                           {QStringLiteral("size"), 2048}};
+    };
+    const auto end = [](int id, const QString &msg) {
+        return QVariantMap{{QStringLiteral("msg"), msg}, {QStringLiteral("id"), id}};
+    };
+    {
+        Core core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"), folder);
+        QFile file(statement);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        QVERIFY(QFile::copy(statement, folder + QStringLiteral("/ticket.pdf")));
+        observeDownload(&core, start(1, QStringLiteral("statement.pdf"),
+                                     QStringLiteral("blob:https://bank.example/3f2a9c1e-77d0")));
+        observeDownload(&core, end(1, QStringLiteral("dl-done")));
+        observeDownload(&core, start(2, QStringLiteral("ticket.pdf"),
+                                     QStringLiteral("data:application/pdf;base64,JVBERi0x")));
+        observeDownload(&core, end(2, QStringLiteral("dl-done")));
+        observeDownload(&core, start(3, QStringLiteral("stopped.pdf"),
+                                     QStringLiteral("blob:https://bank.example/9c1e3f2a-77d0")));
+        observeDownload(&core, end(3, QStringLiteral("dl-fail")));
+        observeDownload(&core, start(4, QStringLiteral("drawing.png"),
+                                     QStringLiteral("data:image/png;base64,iVBORw0K")));
+        observeDownload(&core, end(4, QStringLiteral("dl-cancel")));
+    }
+    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"), folder));
+    m_core->tabs()->newTab(QLatin1String(FirstPage));
+    m_core->settings()->setTutorialShown(true);
+    QVERIFY(loadWindow());
+    forgetStartupMessages();
+
+    openMenuItem(QStringLiteral("downloadsMenuButton"));
+    QHash<QString, QObject *> rows;
+    for (QObject *row : findAll(QStringLiteral("downloadDelegate"))) {
+        rows.insert(textIn(row, QStringLiteral("downloadName")), row);
+    }
+    QCOMPARE(rows.count(), 4);
+    const QString status = QStringLiteral("downloadStatus");
+    QCOMPARE(textIn(rows.value(QStringLiteral("statement.pdf")), status),
+             QStringLiteral("2.0 kB · bank.example"));
+    QCOMPARE(textIn(rows.value(QStringLiteral("ticket.pdf")), status), QStringLiteral("2.0 kB"));
+    QObject *failed = rows.value(QStringLiteral("stopped.pdf"));
+    QCOMPARE(textIn(failed, status), QStringLiteral("Failed"));
+    for (const char *offer : {"downloadAction", "downloadProgress", "resumeDownloadMenu"}) {
+        QVERIFY2(!findObjects(failed, QLatin1String(offer)).first()->property("visible").toBool(),
+                 offer);
+    }
+    QVERIFY(findObjects(failed, QStringLiteral("downloadFileIcon"))
+                .first()
+                ->property("visible")
+                .toBool());
+    popPage();
+
+    typeIntoBar(m_window.data(), QStringLiteral("drawing"));
+    QCOMPARE(omnibarRows(m_window.data()).count(), 1);
+    QCOMPARE(textIn(omnibarRows(m_window.data()).first(), QStringLiteral("omnibarResultDetail")),
+             QStringLiteral("Stopped"));
 }
 
 void tst_qmlload::downloadNotice()
@@ -8002,6 +8092,47 @@ void tst_qmlload::coverWithNothingToSay()
     QCOMPARE(halftoneStrength(coverItem), 1.0);
 }
 
+namespace {
+
+class SignFirst : public QTranslator
+{
+public:
+    QString translate(const char *context, const char *source, const char *disambiguation,
+                      int n) const override
+    {
+        Q_UNUSED(disambiguation)
+        Q_UNUSED(n)
+        const bool percent = qstrcmp(context, "CoverDownloads") == 0 && qstrcmp(source, "%1%") == 0;
+        return percent ? QStringLiteral("%%1") : QString();
+    }
+
+    bool isEmpty() const override
+    {
+        return false;
+    }
+};
+
+}
+
+void tst_qmlload::coverPercentFollowsTheLanguage()
+{
+    const auto units = [this]() {
+        auto *coverItem = m_window->property("coverItem").value<QObject *>();
+        return QStringList{coverPart(coverItem, QStringLiteral("coverDownloadsUnitBefore"))
+                               ->property("text")
+                               .toString(),
+                           coverPart(coverItem, QStringLiteral("coverDownloadsUnitAfter"))
+                               ->property("text")
+                               .toString()};
+    };
+    QCOMPARE(units(), QStringList({QString(), QStringLiteral("%")}));
+
+    SignFirst language;
+    QVERIFY(QCoreApplication::installTranslator(&language));
+    QVERIFY(loadWindow());
+    QCOMPARE(units(), QStringList({QStringLiteral("%"), QString()}));
+}
+
 void tst_qmlload::coverShowsDownloads()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
@@ -8062,6 +8193,63 @@ void tst_qmlload::coverShowsDownloads()
     QCOMPARE(coverView(coverItem), QStringLiteral("coverMedia"));
     m_core->tabs()->setMediaState(m_core->tabs()->activeTabId(), TabModel::NoMedia);
     QCOMPARE(coverView(coverItem), QStringLiteral("coverPlace"));
+}
+
+void tst_qmlload::downloadsOfUnknownSizeShowNoPercentage()
+{
+    Core *core = m_core.data();
+    QObject *root = m_window.data();
+    auto *coverItem = m_window->property("coverItem").value<QObject *>();
+    QVERIFY(coverItem != nullptr);
+    const auto tell = [core](const char *what) {
+        observeDownload(core, {{QStringLiteral("msg"), QLatin1String(what)},
+                               {QStringLiteral("id"), 1},
+                               {QStringLiteral("displayName"), QStringLiteral("nightly.bin")},
+                               {QStringLiteral("sourceUrl"),
+                                QStringLiteral("https://files.example/nightly.bin")},
+                               {QStringLiteral("targetPath"), QStringLiteral("/tmp/nightly.bin")},
+                               {QStringLiteral("size"), 0}});
+    };
+    const auto advance = [core](int percent) {
+        observeDownload(core, {{QStringLiteral("msg"), QStringLiteral("dl-progress")},
+                               {QStringLiteral("id"), 1},
+                               {QStringLiteral("percent"), percent}});
+    };
+    const auto number = [coverItem]() {
+        return qobject_cast<QQuickItem *>(
+            findObjects(coverItem, QStringLiteral("coverDownloadsNumber")).first());
+    };
+    tapBar(QStringLiteral("menu"));
+    QObject *entry = find(QStringLiteral("downloadsMenuButton"));
+    auto *ring = qobject_cast<QQuickItem *>(
+        findObjects(entry, QStringLiteral("menuButtonProgress")).first());
+    auto *percent =
+        qobject_cast<QQuickItem *>(findObjects(entry, QStringLiteral("menuButtonPercent")).first());
+
+    tell("dl-start");
+    QVERIFY(ring->isVisible());
+    QVERIFY(!percent->isVisible());
+    QCOMPARE(coverView(coverItem), QStringLiteral("coverDownloads"));
+    QVERIFY(!number()->property("visible").toBool());
+
+    advance(30);
+    QVERIFY(percent->isVisible());
+    QVERIFY(number()->property("visible").toBool());
+    advance(0);
+    QVERIFY(!percent->isVisible());
+
+    typeIntoBar(root, QStringLiteral("nightly"));
+    const auto detail = [root]() {
+        return textIn(omnibarRows(root).first(), QStringLiteral("omnibarResultDetail"));
+    };
+    QCOMPARE(omnibarRows(root).count(), 1);
+    QCOMPARE(detail(), QStringLiteral("files.example · Downloading"));
+    advance(30);
+    QTRY_COMPARE(detail(), QStringLiteral("files.example · Downloading, 30%"));
+    advance(0);
+    QTRY_COMPARE(detail(), QStringLiteral("files.example · Downloading"));
+    tell("dl-cancel");
+    QTRY_COMPARE(detail(), QStringLiteral("files.example · Paused"));
 }
 
 void tst_qmlload::coverShowsWhatPlays()
