@@ -1360,7 +1360,7 @@ void tst_qmlload::navigationBarDrivesWebView()
     const qreal centred = bar->property("centredWidth").toReal();
     QVERIFY(centred > 0);
     QVERIFY(centred <= barWidth - 2 * (barWidth - reloadX));
-    QVERIFY(addressLabel->property("width").toReal() <= centred);
+    QVERIFY(find(QStringLiteral("addressWindow"))->property("width").toReal() <= centred);
 
     QObject *progress = find(QStringLiteral("loadProgress"));
     QVERIFY(!progress->property("visible").toBool());
@@ -9642,40 +9642,55 @@ void tst_qmlload::startPageTakesTouchesAboveTheBar()
 void tst_qmlload::longHostKeepsItsEnd()
 {
     TabModel *tabs = m_core->tabs();
-    QObject *label = find(QStringLiteral("addressLabel"));
+    auto *label = qobject_cast<QQuickItem *>(find(QStringLiteral("addressLabel")));
+    auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
+    QObject *fade = find(QStringLiteral("addressFade"));
     QObject *row = find(QStringLiteral("addressRow"));
     const qreal room = row->property("maximumWidth").toReal();
-    const auto show = [&](const QString &url, qreal width) {
-        tabs->updateUrl(tabs->activeTabId(), url);
-        row->setProperty("maximumWidth", width);
-        return label->property("implicitWidth").toReal();
+    const auto whole = [&]() {
+        return label->x() == 0 && window->width() == label->width() && !window->clip() &&
+               !fade->property("enabled").toBool();
     };
-    const auto elide = [label]() { return label->property("elide").toInt(); };
-    const QString longHost = QStringLiteral("https://www.mybank.com.account-check.example/login");
-    const qreal natural = show(longHost, room);
-    show(longHost, natural / 2);
+    const auto cutTo = [&](qreal width) {
+        return window->width() == width && label->width() > width && window->clip() &&
+               fade->property("enabled").toBool();
+    };
+    const auto fades = [&](const char *way) {
+        return evaluate(fade,
+                        QStringLiteral("direction === OpacityRamp.%1").arg(QLatin1String(way)))
+            .toBool();
+    };
+
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("https://www.mybank.com.account-check.example/login"));
     QCOMPARE(label->property("text").toString(),
              QStringLiteral("mybank.com.account-check.example"));
-    QVERIFY(label->property("truncated").toBool());
-    QCOMPARE(elide(), int(Qt::ElideLeft));
+    row->setProperty("maximumWidth", label->width());
+    QVERIFY(whole());
+    const qreal half = qRound(label->width() / 2);
+    row->setProperty("maximumWidth", half);
+    QVERIFY(cutTo(half));
+    QVERIFY(fades("RightToLeft"));
+    QVERIFY(qAbs(label->x() + label->width() - half) <= 0.5);
 
-    QVERIFY(show(QStringLiteral("data:text/plain,anything/https://mybank.com"), natural / 2) >
-            natural / 2);
-    QVERIFY(label->property("truncated").toBool());
-    QCOMPARE(elide(), int(Qt::ElideRight));
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("data:text/plain,anything/https://mybank.com"));
+    QVERIFY(cutTo(half));
+    QVERIFY(fades("LeftToRight"));
+    QCOMPARE(label->x(), 0.0);
 
-    show(QStringLiteral("https://example.org/"), room);
+    row->setProperty("maximumWidth", room);
+    tabs->updateUrl(tabs->activeTabId(), QStringLiteral("https://example.org/"));
     QCOMPARE(label->property("text").toString(), QStringLiteral("example.org"));
-    QVERIFY(!label->property("truncated").toBool());
-    QCOMPARE(elide(), int(Qt::ElideNone));
-    show(longHost, natural);
-    QCOMPARE(elide(), int(Qt::ElideNone));
+    QVERIFY(whole());
 
     tabs->newTab(QString());
     QCOMPARE(label->property("text").toString(), QStringLiteral("Search or enter address"));
-    QCOMPARE(elide(), int(Qt::ElideNone));
-    row->setProperty("maximumWidth", label->property("implicitWidth").toReal() / 2);
-    QCOMPARE(elide(), int(Qt::ElideRight));
+    QVERIFY(whole());
+    row->setProperty("maximumWidth", half);
+    QVERIFY(cutTo(half));
+    QVERIFY(fades("LeftToRight"));
+    QCOMPARE(label->x(), 0.0);
 }
 
 void tst_qmlload::hiddenTabListsMakeNoRows()
