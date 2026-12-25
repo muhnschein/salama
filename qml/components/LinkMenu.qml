@@ -17,6 +17,7 @@ DockedPanel {
                               "contentType": "",
                               "address": ""
                           })
+    property string picture
     property Item view: null
     property Component previewView
     property real topInset: 0
@@ -51,6 +52,14 @@ DockedPanel {
         bringsFile = false
         target = pressed
         view = page
+        picture = ""
+        if (pressed.image.length > 0) {
+            page.fetch.picture(pressed.image, Screen.width * Screen.height, function (fetched) {
+                if (menu.target.image === pressed.image) {
+                    menu.picture = fetched
+                }
+            })
+        }
         show()
     }
 
@@ -180,7 +189,7 @@ DockedPanel {
         roomBottom: parent.height - menu.height
         still: menu.pageStill
         stillShown: menu.previewShown
-        picture: menu.target.image
+        picture: menu.picture
     }
 
     ShareAction {
@@ -238,6 +247,7 @@ DockedPanel {
             LinkMenuHeader {
                 width: parent.width
                 target: menu.target
+                picture: menu.picture
                 appIcon: menu.forApp ? menu.appIcon(menu.target.scheme) : ""
                 onCopyRequested: menu.copyPressed()
             }

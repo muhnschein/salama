@@ -1691,9 +1691,9 @@ void tst_tabmodel::mediaMetadataGoesWithWhatPlays()
     TabModel model(nullptr);
     const int behind = model.newTab(QStringLiteral("https://a.example/"));
     const int front = model.newTab(QStringLiteral("https://b.example/"));
-    const TabModel::MediaMetadata symphony{QStringLiteral("Symphony No. 5"),
-                                           QStringLiteral("Beethoven"),
-                                           QStringLiteral("https://b.example/5.png")};
+    const TabModel::MediaMetadata symphony{
+        QStringLiteral("Symphony No. 5"), QStringLiteral("Beethoven"),
+        QStringLiteral("https://b.example/5.png"), QStringLiteral("data:image/png;base64,AA")};
     QSignalSpy activeSpy(&model, &TabModel::activeMediaChanged);
 
     model.setMediaMetadata(front, symphony);
@@ -1706,13 +1706,18 @@ void tst_tabmodel::mediaMetadataGoesWithWhatPlays()
     QCOMPARE(activeSpy.count(), 1);
     QCOMPARE(model.activeMediaTitle(), symphony.title);
     QCOMPARE(model.activeMediaArtist(), symphony.artist);
-    QCOMPARE(model.activeMediaArtwork(), symphony.artwork);
+    QCOMPARE(model.activeMediaPicture(), symphony.picture);
     model.setMediaMetadata(front, symphony);
     QCOMPARE(activeSpy.count(), 1);
+    TabModel::MediaMetadata undrawn = symphony;
+    undrawn.picture.clear();
+    model.setMediaMetadata(front, undrawn);
+    QCOMPARE(activeSpy.count(), 2);
+    QCOMPARE(model.activeMediaPicture(), QString());
 
     model.setMediaState(behind, TabModel::MediaPlaying);
     activeSpy.clear();
-    model.setMediaMetadata(behind, {QStringLiteral("Other"), QString(), QString()});
+    model.setMediaMetadata(behind, {QStringLiteral("Other"), QString(), QString(), QString()});
     QCOMPARE(activeSpy.count(), 0);
     QCOMPARE(model.mediaMetadata(behind).title, QStringLiteral("Other"));
     model.activateTabById(behind);

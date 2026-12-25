@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 salama contributors
+#include "FakeFrame.h"
+#include "engine/EngineFetch.h"
+
+#include <QScopedPointer>
+#include <QSize>
+#include <QtTest>
+
+using Salama::EngineFetch;
+
+namespace {
+
+const QString File = QStringLiteral("https://cdn.example/ridge.jpg");
+const QString Page = QStringLiteral("https://a.example/");
+const int Area = 1000 * 2000;
+
+}
+
+class tst_enginefetch : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init();
+    void picturesAreFetchedAsThePage();
+    void textIsFetchedAsNobody();
+    void textArrivesUnchanged();
+    void everyFetchIsAnswered_data();
+    void everyFetchIsAnswered();
+    void blockedFetchIsAnswered();
+    void largeFilesAreStopped();
+    void picturesAreDrawnToTheAskedArea_data();
+    void picturesAreDrawnToTheAskedArea();
+    void vectorPicturesFillTheArea();
+    void brokenVectorPictureIsAnswered();
+    void onlySeeThroughPicturesStayLossless();
+    void answersCarryTheirNumber();
+
+private:
+    void ask(int id, int area);
+    QVariant run(const QString &code);
+
+    QScopedPointer<FakeFrame> m_frame;
+};
+
+void tst_enginefetch::init()
+{
+    m_frame.reset(new FakeFrame);
+    QVERIFY(m_frame->load(EngineFetch().scriptUrl()));
+    run(QStringLiteral("visit('%1', '')").arg(Page));
+}
+
+QVariant tst_enginefetch::run(const QString &code)
+{
+    return m_frame->run(code);
+}
+
+void tst_enginefetch::ask(int id, int area)
+{
+    run(QStringLiteral("listeners['%1']({ data: { id: %2, address: '%3', area: %4 } })")
+            .arg(EngineFetch().fetchMessage())
+            .arg(id)
+            .arg(File)
+            .arg(area));
+}
+
+void tst_enginefetch::picturesAreFetchedAsThePage()
+{
+    ask(1, Area);
+    const QString principal = QStringLiteral("principal of ") + Page;
+    QCOMPARE(run(QStringLiteral("opened.length")).toInt(), 1);
+    QCOMPARE(run(QStringLiteral("opened[0].address")).toString(), File);
+    QVERIFY(run(QStringLiteral("opened[0].node === page")).toBool());
+    QCOMPARE(run(QStringLiteral("opened[0].loading")).toString(), principal);
+    QCOMPARE(run(QStringLiteral("opened[0].triggering")).toString(), principal);
+    QCOMPARE(run(QStringLiteral("opened[0].loadGroup")).toString(),
+             QStringLiteral("loads of ") + Page);
+    QCOMPARE(run(QStringLiteral("opened[0].policy")).toInt(), 32);
+    QCOMPARE(run(QStringLiteral("opened[0].security")).toInt(), 80);
+    QCOMPARE(run(QStringLiteral("opened[0].loadFlags")).toInt(), 3);
+    QVERIFY(run(QStringLiteral("opened[0].promptsBlocked")).toBool());
+}
+
+void tst_enginefetch::textIsFetchedAsNobody()
+{
+    ask(1, 0);
+    QCOMPARE(run(QStringLiteral("opened.length")).toInt(), 1);
+    QCOMPARE(run(QStringLiteral("opened[0].address")).toString(), File);
+    QVERIFY(run(QStringLiteral("opened[0].node === null")).toBool());
+    QVERIFY(run(QStringLiteral("opened[0].loadGroup === undefined")).toBool());
+    QCOMPARE(run(QStringLiteral("opened[0].loading")).toString(), QStringLiteral("nobody"));
+    QCOMPARE(run(QStringLiteral("opened[0].triggering")).toString(), QStringLiteral("nobody"));
+    QCOMPARE(run(QStringLiteral("opened[0].policy")).toInt(), 1);
+    QCOMPARE(run(QStringLiteral("opened[0].security")).toInt(), 80);
+    QCOMPARE(run(QStringLiteral("opened[0].loadFlags")).toInt(), 3);
+    QVERIFY(run(QStringLiteral("opened[0].promptsBlocked")).toBool());
+}
+
+void tst_enginefetch::textArrivesUnchanged()
+{
+    ask(1, 0);
+    run(QStringLiteral("finish(0, 200, 'text/xml', ['<a>\\xc3', '\\xa4</a>'])"));
+    QCOMPARE(run(QStringLiteral("sent.length")).toInt(), 1);
+    QCOMPARE(QByteArray::fromBase64(run(QStringLiteral("sent[0].data.data")).toByteArray()),
+             QByteArray("<a>\xc3\xa4</a>"));
+    QCOMPARE(run(QStringLiteral("drawn.length")).toInt(), 0);
+}
+
+void tst_enginefetch::everyFetchIsAnswered_data()
+{
+    QTest::addColumn<int>("area");
+    QTest::addColumn<QString>("end");
+    QTest::addColumn<QString>("data");
+    const QString end = QStringLiteral("finish(%1, %2, 'image/png', ['x']); settle()");
+    const QString broken = QStringLiteral("natural = { width: -1, height: -1 }; ");
+    QTest::newRow("picture") << Area << end.arg(0).arg(200)
+                             << QStringLiteral("data:image/jpeg;base64,DRAWN");
+    QTest::newRow("text") << 0 << end.arg(0).arg(200) << QStringLiteral("eA==");
+    for (const int area : {0, Area}) {
+        const QString kind = area ? QStringLiteral("picture, ") : QStringLiteral("text, ");
+        QTest::newRow(qPrintable(kind + QStringLiteral("not found")))
+            << area << end.arg(0).arg(404) << QString();
+        QTest::newRow(qPrintable(kind + QStringLiteral("no connection")))
+            << area << end.arg(1).arg(200) << QString();
+    }
+    QTest::newRow("not a picture") << Area << broken + end.arg(0).arg(200) << QString();
+    QTest::newRow("empty picture")
+        << Area << QStringLiteral("natural = { width: 0, height: 0 }; ") + end.arg(0).arg(200)
+        << QString();
+}
+
+void tst_enginefetch::everyFetchIsAnswered()
+{
+    QFETCH(int, area);
+    QFETCH(QString, end);
+    QFETCH(QString, data);
+    const QString ask =
+        QStringLiteral("listeners['%1']({ data: { id: 7, address: '%2', area: %3 } })")
+            .arg(EngineFetch().fetchMessage(), File)
+            .arg(area);
+    const int split = end.indexOf(QStringLiteral("finish"));
+    run(end.left(split) + ask);
+    run(end.mid(split));
+    QCOMPARE(run(QStringLiteral("sent.length")).toInt(), 1);
+    QCOMPARE(run(QStringLiteral("sent[0].name")).toString(), EngineFetch().answerMessage());
+    QCOMPARE(run(QStringLiteral("sent[0].data")).toMap(),
+             (QVariantMap{{QStringLiteral("id"), 7}, {QStringLiteral("data"), data}}));
+}
+
+void tst_enginefetch::blockedFetchIsAnswered()
+{
+    run(QStringLiteral("blocked = true"));
+    ask(1, 0);
+    ask(2, Area);
+    QCOMPARE(run(QStringLiteral("opened.length")).toInt(), 0);
+    QCOMPARE(
+        run(QStringLiteral("sent.map(function (s) { return s.data.data; }).join('|')")).toString(),
+        QStringLiteral("|"));
+}
+
+void tst_enginefetch::largeFilesAreStopped()
+{
+    run(QStringLiteral("var full = 'x'; while (full.length < %1) { full += full; }")
+            .arg(EngineFetch::DownloadLimit));
+    ask(1, 0);
+    run(QStringLiteral("finish(0, 200, 'text/xml', [full])"));
+    QCOMPARE(run(QStringLiteral("opened[0].canceled")).toInt(), 0);
+    QVERIFY(run(QStringLiteral("sent[0].data.data.length > %1").arg(EngineFetch::DownloadLimit))
+                .toBool());
+
+    run(QStringLiteral("opened = []; sent = []"));
+    ask(2, 0);
+    run(QStringLiteral("finish(0, 200, 'text/xml', [full, 'x', 'x'])"));
+    QCOMPARE(run(QStringLiteral("opened[0].canceled")).toInt(), 7);
+    QCOMPARE(run(QStringLiteral("sent[0].data.data")).toString(), QString());
+}
+
+void tst_enginefetch::picturesAreDrawnToTheAskedArea_data()
+{
+    QTest::addColumn<QSize>("natural");
+    QTest::addColumn<QSize>("drawn");
+    QTest::newRow("small") << QSize(300, 200) << QSize(300, 200);
+    QTest::newRow("exact") << QSize(1000, 2000) << QSize(1000, 2000);
+    QTest::newRow("photo") << QSize(4000, 2000) << QSize(2000, 1000);
+    QTest::newRow("comic") << QSize(1000, 32000) << QSize(250, 8000);
+    QTest::newRow("sliver") << QSize(20000000, 1) << QSize(6324555, 1);
+}
+
+void tst_enginefetch::picturesAreDrawnToTheAskedArea()
+{
+    QFETCH(QSize, natural);
+    QFETCH(QSize, drawn);
+    run(QStringLiteral("natural = { width: %1, height: %2 }")
+            .arg(natural.width())
+            .arg(natural.height()));
+    ask(1, Area);
+    run(QStringLiteral("finish(0, 200, 'image/png', ['x']); settle()"));
+    QCOMPARE(run(QStringLiteral("drawn[0].canvas")).toList(),
+             (QVariantList{drawn.width(), drawn.height()}));
+    QCOMPARE(run(QStringLiteral("drawn[0].source")).toString(),
+             QStringLiteral("data:image/png;base64,eA=="));
+    QCOMPARE(run(QStringLiteral("drawn[0].principals")).toList(),
+             QVariantList{QStringLiteral("principal of ") + Page});
+}
+
+void tst_enginefetch::vectorPicturesFillTheArea()
+{
+    run(QStringLiteral("viewBox = '0 0 20 10'"));
+    ask(1, Area);
+    run(QStringLiteral("finish(0, 200, 'image/svg+xml', ['x']); settle()"));
+    QCOMPARE(run(QStringLiteral("drawn[0].source")).toString(),
+             QStringLiteral("data:image/svg+xml,x%202000%201000"));
+}
+
+void tst_enginefetch::brokenVectorPictureIsAnswered()
+{
+    ask(1, Area);
+    run(QStringLiteral("finish(0, 200, 'image/svg+xml', ['\\xff'])"));
+    QCOMPARE(run(QStringLiteral("sent.length")).toInt(), 1);
+    QCOMPARE(run(QStringLiteral("sent[0].data.data")).toString(), QString());
+}
+
+void tst_enginefetch::onlySeeThroughPicturesStayLossless()
+{
+    run(QStringLiteral("alpha = 254"));
+    ask(1, Area);
+    run(QStringLiteral("finish(0, 200, 'image/webp', ['x']); settle()"));
+    QCOMPARE(run(QStringLiteral("sent[0].data.data")).toString(),
+             QStringLiteral("data:image/png;base64,DRAWN"));
+}
+
+void tst_enginefetch::answersCarryTheirNumber()
+{
+    ask(4, 0);
+    ask(5, 0);
+    run(QStringLiteral("opened.shift(); finish(0, 200, 'text/xml', ['b'])"));
+    QCOMPARE(run(QStringLiteral("sent[0].data.id")).toInt(), 5);
+}
+
+QTEST_GUILESS_MAIN(tst_enginefetch)
+#include "moc_FakeFrame.cpp"
+#include "tst_enginefetch.moc"

@@ -132,10 +132,12 @@ void SearchEngines::readStored()
     }
     for (const auto &entry : recordsIn(value(FoundEnginesKey))) {
         const QJsonObject record = entry.toObject();
-        const Found offer{textOf(record, "title"), textOf(record, "href"), textOf(record, "host")};
+        const Found offer{textOf(record, "title"), textOf(record, "href"), textOf(record, "host"),
+                          textOf(record, "name"), textOf(record, "template")};
         const bool kept = std::any_of(m_found.cbegin(), m_found.cend(),
                                       [&](const Found &known) { return known.href == offer.href; });
-        if (!offer.title.isEmpty() && isWebUrl(QUrl(offer.href)) && !kept) {
+        if (!offer.title.isEmpty() && !offer.name.isEmpty() && isWebUrl(QUrl(offer.href)) &&
+            OpenSearch::isTemplate(offer.urlTemplate) && !kept) {
             m_found.append(offer);
         }
     }
@@ -162,7 +164,9 @@ void SearchEngines::store()
     for (const Found &offer : m_found) {
         offers.append(QJsonObject{{QStringLiteral("title"), offer.title},
                                   {QStringLiteral("href"), offer.href},
-                                  {QStringLiteral("host"), offer.host}});
+                                  {QStringLiteral("host"), offer.host},
+                                  {QStringLiteral("name"), offer.name},
+                                  {QStringLiteral("template"), offer.urlTemplate}});
     }
     if (offers.isEmpty()) {
         remove(FoundEnginesKey);
@@ -270,12 +274,12 @@ QVariantList SearchEngines::foundEngines() const
     return offers;
 }
 
-bool SearchEngines::offerEngine(const QString &title, const QString &href, const QString &host)
+bool SearchEngines::wantsEngine(const QString &title, const QString &href) const
 {
     const QString name = title.trimmed();
     const QString address = href.trimmed();
-    const QUrl url(address, QUrl::TolerantMode);
-    if (name.isEmpty() || !isWebUrl(url) || hasEngineNamed(name)) {
+    if (name.isEmpty() || !isWebUrl(QUrl(address, QUrl::TolerantMode)) || hasEngineNamed(name) ||
+        m_useless.contains(address)) {
         return false;
     }
     const bool known = std::any_of(m_found.cbegin(), m_found.cend(), [&](const Found &offer) {
@@ -283,17 +287,31 @@ bool SearchEngines::offerEngine(const QString &title, const QString &href, const
     });
     const bool added = std::any_of(m_added.cbegin(), m_added.cend(),
                                    [&](const Engine &engine) { return engine.href == address; });
-    if (known || added) {
+    return !known && !added;
+}
+
+bool SearchEngines::offerEngine(const QString &title, const QString &href, const QString &host,
+                                const QString &description)
+{
+    if (!wantsEngine(title, href)) {
+        return false;
+    }
+    const QString name = title.trimmed();
+    const QString address = href.trimmed();
+    const OpenSearchEngine read = OpenSearch::parse(QByteArray::fromBase64(description.toLatin1()));
+    if (!read.isValid()) {
+        m_useless.insert(address);
         return false;
     }
     const QString site = host.trimmed();
-    m_found.append(Found{name, address, site.isEmpty() ? withoutWww(url.host()) : site});
+    m_found.append(Found{name, address, site.isEmpty() ? withoutWww(QUrl(address).host()) : site,
+                         read.name.isEmpty() ? name : read.name, read.urlTemplate});
     store();
     emit foundChanged();
     return true;
 }
 
-bool SearchEngines::addFoundEngine(const QString &href, const QString &description)
+bool SearchEngines::addFoundEngine(const QString &href)
 {
     const auto *const offer =
         std::find_if(m_found.cbegin(), m_found.cend(),
@@ -301,11 +319,7 @@ bool SearchEngines::addFoundEngine(const QString &href, const QString &descripti
     if (offer == m_found.cend()) {
         return false;
     }
-    const OpenSearchEngine read = OpenSearch::parse(description);
-    const QString name = read.name.isEmpty() ? offer->title : read.name;
-    if (!read.isValid()) {
-        return false;
-    }
+    const QString name = offer->name;
     auto *const same = std::find_if(m_added.begin(), m_added.end(), [&](const Engine &engine) {
         return engine.host == offer->host && engine.name.compare(name, Qt::CaseInsensitive) == 0;
     });
@@ -316,7 +330,7 @@ bool SearchEngines::addFoundEngine(const QString &href, const QString &descripti
     QString key;
     if (isNew) {
         key = uniqueKey(name);
-        m_added.append(Engine{key, name, read.urlTemplate, offer->host, offer->href});
+        m_added.append(Engine{key, name, offer->urlTemplate, offer->host, offer->href});
     } else {
         key = same->key;
         same->href = offer->href;

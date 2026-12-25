@@ -18,6 +18,11 @@ QString description(const QString &body, const QString &name = QStringLiteral("F
         .arg(name, body);
 }
 
+OpenSearchEngine parse(const QString &xml)
+{
+    return OpenSearch::parse(xml.toUtf8());
+}
+
 QString url(const QString &attributes)
 {
     return QStringLiteral("<Url %1/>").arg(attributes);
@@ -39,6 +44,7 @@ private slots:
     void takesTheFirstResultsPage();
     void onlyTheFirstShortNameIsTheName();
     void namelessIsStillAnEngine();
+    void readsTheEncodingTheDocumentNames();
     void refusesALargeDocument();
     void fill();
     void isTemplate();
@@ -46,7 +52,7 @@ private slots:
 
 void tst_opensearch::parsesTheResultsPage()
 {
-    const OpenSearchEngine engine = OpenSearch::parse(description(
+    const OpenSearchEngine engine = parse(description(
         url(QStringLiteral("type=\"text/html\" method=\"GET\" "
                            "template=\"https://find.example/search?q={searchTerms}\""))));
     QVERIFY(engine.isValid());
@@ -101,7 +107,7 @@ void tst_opensearch::refusesWhatIsNotUsable_data()
 void tst_opensearch::refusesWhatIsNotUsable()
 {
     QFETCH(QString, xml);
-    const OpenSearchEngine engine = OpenSearch::parse(xml);
+    const OpenSearchEngine engine = parse(xml);
     QVERIFY(!engine.isValid());
     QVERIFY(engine.urlTemplate.isEmpty());
     QVERIFY(engine.name.isEmpty());
@@ -142,7 +148,7 @@ void tst_opensearch::readsTheOtherParameters()
 {
     QFETCH(QString, given);
     QFETCH(QString, expected);
-    const OpenSearchEngine engine = OpenSearch::parse(description(
+    const OpenSearchEngine engine = parse(description(
         url(QStringLiteral("type=\"text/html\" template=\"%1\"").arg(given.toHtmlEscaped()))));
     QVERIFY(engine.isValid());
     QCOMPARE(engine.urlTemplate, expected);
@@ -150,7 +156,7 @@ void tst_opensearch::readsTheOtherParameters()
 
 void tst_opensearch::addsParams()
 {
-    OpenSearchEngine engine = OpenSearch::parse(description(QStringLiteral(
+    OpenSearchEngine engine = parse(description(QStringLiteral(
         "<Url type=\"text/html\" template=\"https://find.example/s\">"
         "<Param name=\"q\" value=\"{searchTerms}\"/><Param name=\"client\" value=\"salama app\"/>"
         "<Param name=\"\" value=\"nameless\"/>"
@@ -159,7 +165,7 @@ void tst_opensearch::addsParams()
     QCOMPARE(engine.urlTemplate,
              QStringLiteral("https://find.example/s?q={searchTerms}&client=salama%20app"));
 
-    engine = OpenSearch::parse(description(
+    engine = parse(description(
         QStringLiteral("<Url type=\"text/html\" template=\"https://find.example/s?hl=fi\">"
                        "<Param name=\"q\" value=\"{searchTerms}\"/></Url>")));
     QCOMPARE(engine.urlTemplate, QStringLiteral("https://find.example/s?hl=fi&q={searchTerms}"));
@@ -167,7 +173,7 @@ void tst_opensearch::addsParams()
 
 void tst_opensearch::takesTheFirstResultsPage()
 {
-    const OpenSearchEngine engine = OpenSearch::parse(description(
+    const OpenSearchEngine engine = parse(description(
         url(QStringLiteral("type=\"application/x-suggestions+json\" "
                            "template=\"https://find.example/suggest?q={searchTerms}\"")) +
         url(QStringLiteral("type=\"text/html\" method=\"post\" "
@@ -181,7 +187,7 @@ void tst_opensearch::takesTheFirstResultsPage()
 
 void tst_opensearch::onlyTheFirstShortNameIsTheName()
 {
-    const OpenSearchEngine engine = OpenSearch::parse(
+    const OpenSearchEngine engine = parse(
         description(QStringLiteral("<ShortName>Other</ShortName>") +
                         url(QStringLiteral("type=\"text/html\" template=\"https://find.example/?q="
                                            "{searchTerms}\"")),
@@ -191,11 +197,22 @@ void tst_opensearch::onlyTheFirstShortNameIsTheName()
 
 void tst_opensearch::namelessIsStillAnEngine()
 {
-    const OpenSearchEngine engine = OpenSearch::parse(QStringLiteral(
+    const OpenSearchEngine engine = parse(QStringLiteral(
         "<OpenSearchDescription><Url type=\"text/html\" "
         "template=\"https://find.example/?q={searchTerms}\"/></OpenSearchDescription>"));
     QVERIFY(engine.isValid());
     QVERIFY(engine.name.isEmpty());
+}
+
+void tst_opensearch::readsTheEncodingTheDocumentNames()
+{
+    const QString body = QStringLiteral(
+        "<?xml version=\"1.0\" encoding=\"%1\"?><OpenSearchDescription>"
+        "<ShortName>L\u00e4ti</ShortName><Url type=\"text/html\" "
+        "template=\"https://find.example/?q={searchTerms}\"/></OpenSearchDescription>");
+    const QString name = QStringLiteral("L\u00e4ti");
+    QCOMPARE(OpenSearch::parse(body.arg(QStringLiteral("ISO-8859-1")).toLatin1()).name, name);
+    QCOMPARE(OpenSearch::parse(body.arg(QStringLiteral("UTF-8")).toUtf8()).name, name);
 }
 
 void tst_opensearch::refusesALargeDocument()
@@ -203,8 +220,8 @@ void tst_opensearch::refusesALargeDocument()
     const QString padding(70 * 1024, QLatin1Char(' '));
     const QString good = description(url(
         QStringLiteral("type=\"text/html\" template=\"https://find.example/?q={searchTerms}\"")));
-    QVERIFY(OpenSearch::parse(good).isValid());
-    QVERIFY(!OpenSearch::parse(good + padding).isValid());
+    QVERIFY(parse(good).isValid());
+    QVERIFY(!parse(good + padding).isValid());
 }
 
 void tst_opensearch::fill()
