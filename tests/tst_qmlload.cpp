@@ -209,6 +209,7 @@ private slots:
     void placesInsideAPageKeepItsNameAndIcon();
     void addressReportedAfterAFailedLoad_data();
     void addressReportedAfterAFailedLoad();
+    void certificateFlagsStayWithTheEngine();
     void errorPageKeepsNameAndIcon_data();
     void errorPageKeepsNameAndIcon();
     void browserMenu();
@@ -292,6 +293,7 @@ private slots:
 private:
     bool loadWindow();
     bool restart();
+    void loadDocument(const QString &address);
     void serveFile(const QString &url);
     void startDownload(int id, const QString &url);
     QString newestVisit(HistoryModel::Role role) const;
@@ -385,6 +387,13 @@ bool tst_qmlload::restart()
     return loadWindow();
 }
 
+void tst_qmlload::loadDocument(const QString &address)
+{
+    QMetaObject::invokeMethod(currentWebView(), "recvAsyncMessage",
+                              Q_ARG(QString, m_core->pageDocument()->message()),
+                              Q_ARG(QVariant, QVariantMap({{QStringLiteral("address"), address}})));
+}
+
 void tst_qmlload::serveFile(const QString &url)
 {
     evaluate(find(QStringLiteral("viewArea")), QStringLiteral("WebEngine.files = ['%1']").arg(url));
@@ -414,6 +423,7 @@ void tst_qmlload::visitPage(const QString &url, const QString &title, const QStr
     QObject *view = currentWebView();
     view->setProperty("scriptResult", icon);
     view->setProperty("loading", true);
+    loadDocument(url);
     view->setProperty("url", url);
     QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), url);
     view->setProperty("title", title);
@@ -1700,6 +1710,7 @@ void tst_qmlload::faviconResolvedAfterLoad()
     QObject *webView = currentWebView();
     webView->setProperty("scriptResult", QStringLiteral("/icon.png"));
     webView->setProperty("loading", true);
+    loadDocument(m_core->tabs()->activeUrl());
     webView->setProperty("loading", false);
     QVERIFY(webView->property("scripts").toStringList().contains(
         m_core->engineMessages()->faviconScript()));
@@ -1707,6 +1718,7 @@ void tst_qmlload::faviconResolvedAfterLoad()
 
     webView->setProperty("scriptResult", QStringLiteral("#123456"));
     webView->setProperty("loading", true);
+    loadDocument(m_core->tabs()->activeUrl());
     webView->setProperty("loading", false);
     QVERIFY(webView->property("scripts").toStringList().contains(
         m_core->engineMessages()->themeColorScript()));
@@ -1721,6 +1733,7 @@ void tst_qmlload::faviconResolvedAfterLoad()
     QVERIFY(!viewport->property("coversCutout").toBool());
     webView->setProperty("scriptResult", QStringLiteral("width=device-width, viewport-fit=cover"));
     webView->setProperty("loading", true);
+    loadDocument(m_core->tabs()->activeUrl());
     webView->setProperty("loading", false);
     QVERIFY(viewport->property("coversCutout").toBool());
     QCOMPARE(find(QStringLiteral("browserPage"))->property("pageCutoutInset").toReal(), qreal(0));
@@ -1730,6 +1743,7 @@ void tst_qmlload::faviconResolvedAfterLoad()
 
     webView->setProperty("scriptFails", true);
     webView->setProperty("loading", true);
+    loadDocument(m_core->tabs()->activeUrl());
     webView->setProperty("loading", false);
     QCOMPARE(m_core->tabs()->activeFavicon(), QStringLiteral("https://www.qwant.com/favicon.ico"));
     QVERIFY(webView->property("pageThemeColor").toString().isEmpty());
@@ -1751,8 +1765,9 @@ void tst_qmlload::historyRowsGetPageIcons()
         }
         return shown;
     };
-    const auto load = [](QObject *view) {
+    const auto load = [this](QObject *view) {
         view->setProperty("loading", true);
+        loadDocument(m_core->tabs()->activeUrl());
         view->setProperty("loading", false);
     };
     const QString icon = QStringLiteral(" https://example.org/icon.png");
@@ -3701,62 +3716,59 @@ void tst_qmlload::addressReportedAfterAFailedLoad()
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), QString());
 }
 
+void tst_qmlload::certificateFlagsStayWithTheEngine()
+{
+    const QStringList heard = currentWebView()->property("messageListeners").toStringList();
+    QVERIFY(!heard.isEmpty());
+    QVERIFY2(!heard.contains(QStringLiteral("chrome:contentloaded")),
+             "listening makes the engine drop the certificate flags of an error page");
+}
+
 void tst_qmlload::errorPageKeepsNameAndIcon_data()
 {
-    QTest::addColumn<bool>("titleFirst");
-    QTest::newRow("title before the document") << true;
-    QTest::newRow("title after the document") << false;
+    QTest::addColumn<bool>("loadEndsFirst");
+    QTest::newRow("load ends, then the error page comes") << true;
+    QTest::newRow("error page comes, then the load ends") << false;
 }
 
 void tst_qmlload::errorPageKeepsNameAndIcon()
 {
-    QFETCH(bool, titleFirst);
+    QFETCH(bool, loadEndsFirst);
     const QString url = QStringLiteral("https://two.example/");
     const QString icon = QStringLiteral("https://two.example/icon.png");
+    const QString failure = QStringLiteral("about:neterror?e=dnsNotFound");
     const QString problem = QStringLiteral("Problem loading page");
     QObject *view = currentWebView();
-    const auto documentLoaded = [view](const QString &document) {
-        QMetaObject::invokeMethod(
-            view, "recvAsyncMessage", Q_ARG(QString, QStringLiteral("chrome:contentloaded")),
-            Q_ARG(QVariant, QVariantMap({{QStringLiteral("docuri"), document}})));
-    };
     QVERIFY(view->property("messageListeners")
                 .toStringList()
-                .contains(QStringLiteral("chrome:contentloaded")));
+                .contains(m_core->pageDocument()->message()));
+    QVERIFY(view->property("frameScripts")
+                .toStringList()
+                .contains(m_core->pageDocument()->scriptUrl()));
     visitPage(url, QStringLiteral("Two"), icon);
     QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two"));
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
 
-    view->setProperty("scriptFails", true);
+    view->setProperty("scriptResult", QStringLiteral("https://two.example/wrong.png"));
     view->setProperty("loading", true);
-    if (titleFirst) {
-        view->setProperty("title", problem);
+    if (loadEndsFirst) {
+        view->setProperty("loading", false);
     }
-    documentLoaded(QStringLiteral("about:neterror?e=dnsNotFound"));
-    if (!titleFirst) {
-        view->setProperty("title", problem);
-    }
+    loadDocument(failure);
+    view->setProperty("title", problem);
     view->setProperty("loading", false);
     QCOMPARE(m_core->tabs()->activeTitle(), problem);
     QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two"));
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
 
     view->setProperty("loading", true);
-    documentLoaded(url);
+    loadDocument(url);
     view->setProperty("title", QStringLiteral("Two again"));
     QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two again"));
     view->setProperty("loading", false);
     QCOMPARE(m_core->tabs()->activeTitle(), QStringLiteral("Two again"));
-
-    view->setProperty("loading", true);
-    documentLoaded(QStringLiteral("about:neterror?e=dnsNotFound"));
-    view->setProperty("loading", false);
-    view->setProperty("loading", true);
-    view->setProperty("title", QStringLiteral("Two restored"));
-    view->setProperty("loading", false);
-    QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two restored"));
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon),
-             QStringLiteral("https://two.example/favicon.ico"));
+             QStringLiteral("https://two.example/wrong.png"));
 }
 
 void tst_qmlload::browserMenu()
@@ -4522,8 +4534,9 @@ void tst_qmlload::readerView()
     const QString articleLiteral =
         QString::fromUtf8(QJsonDocument(QJsonArray{article}).toJson(QJsonDocument::Compact)) +
         QStringLiteral("[0]");
-    const auto load = [webView]() {
+    const auto load = [this, webView]() {
         webView->setProperty("loading", true);
+        loadDocument(webView->property("url").toUrl().toString());
         webView->setProperty("loading", false);
     };
     const auto runs = [webView](const QString &script) {
@@ -5868,10 +5881,7 @@ void tst_qmlload::downloadsCloseNoPage()
     tabs->newTab(failing);
     view = currentWebView();
     view->setProperty("loading", true);
-    QMetaObject::invokeMethod(
-        view, "recvAsyncMessage", Q_ARG(QString, QStringLiteral("chrome:contentloaded")),
-        Q_ARG(QVariant, QVariantMap({{QStringLiteral("docuri"),
-                                      QStringLiteral("about:neterror?e=dnsNotFound")}})));
+    loadDocument(QStringLiteral("about:neterror?e=dnsNotFound"));
     view->setProperty("loading", false);
     startDownload(3, file);
     QCOMPARE(tabs->activeUrl(), failing);

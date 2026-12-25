@@ -180,6 +180,11 @@ PageMedia *Core::pageMedia()
     return &m_pageMedia;
 }
 
+PageDocument *Core::pageDocument()
+{
+    return &m_pageDocument;
+}
+
 TabHistory *Core::tabHistory()
 {
     return &m_tabHistory;

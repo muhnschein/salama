@@ -84,7 +84,6 @@ private slots:
     void themeColor();
     void findRequest();
     void searchOffered();
-    void errorPages();
     void linkTarget_data();
     void linkTarget();
     void linkTargetOfNothing();
@@ -168,22 +167,6 @@ void tst_enginemessages::refreshScript()
     QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({data: {hold: true}})")), QString());
     QCOMPARE(run(QStringLiteral("listeners['salama:refresh']({data: {hold: false}})")), QString());
     QCOMPARE(calls(), QStringLiteral("suspend,resume"));
-}
-
-void tst_enginemessages::errorPages()
-{
-    const EngineMessages messages;
-    QCOMPARE(messages.contentLoadedMessage(), QStringLiteral("chrome:contentloaded"));
-    const auto isError = [](const char *document) {
-        return EngineMessages::isErrorPage(
-            QVariantMap{{QStringLiteral("docuri"), QLatin1String(document)}});
-    };
-    QVERIFY(isError("about:neterror?e=dnsNotFound&u=https%3A//a.example/"));
-    QVERIFY(isError("about:certerror?e=nssBadCert"));
-    QVERIFY(!isError("about:blank"));
-    QVERIFY(!isError("https://a.example/about:neterror"));
-    QVERIFY(!isError("data:text/html,about:neterror"));
-    QVERIFY(!EngineMessages::isErrorPage(QVariant()));
 }
 
 void tst_enginemessages::searchOffered()

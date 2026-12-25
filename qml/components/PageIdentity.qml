@@ -9,18 +9,7 @@ QtObject {
     property Item view
     property int pageTabId: 0
     property bool failed: false
-    property bool documentKnown: true
-    property bool titleWaits: false
-
-    function rememberTitle() {
-        if (!documentKnown) {
-            return
-        }
-        if (titleWaits && !failed) {
-            TabModel.updateTitle(pageTabId, view.title)
-        }
-        titleWaits = false
-    }
+    property bool arrived: false
 
     function fetchFavicon() {
         var pageUrl = view.reader.active ? view.reader.source : view.url
@@ -40,29 +29,29 @@ QtObject {
     property Connections page: Connections {
         target: identity.view
         onTitleChanged: {
-            TabModel.showTitle(identity.pageTabId, identity.view.title)
-            identity.titleWaits = true
-            identity.rememberTitle()
+            if (identity.failed) {
+                TabModel.showTitle(identity.pageTabId, identity.view.title)
+            } else {
+                TabModel.updateTitle(identity.pageTabId, identity.view.title)
+            }
         }
         onRecvAsyncMessage: {
-            if (message === EngineMessages.contentLoadedMessage) {
-                identity.failed = EngineMessages.isErrorPage(data)
-                identity.documentKnown = true
-                identity.rememberTitle()
+            if (message === PageDocument.message) {
+                identity.failed = PageDocument.isError(data)
+                identity.arrived = true
             }
         }
         onLoadingChanged: {
             if (identity.view.loading) {
-                identity.failed = false
-                identity.documentKnown = false
-                identity.titleWaits = false
-            } else {
-                identity.documentKnown = true
-                identity.rememberTitle()
+                identity.arrived = false
+            } else if (identity.arrived) {
                 identity.fetchFavicon()
             }
         }
     }
 
-    Component.onCompleted: view.addMessageListener(EngineMessages.contentLoadedMessage)
+    Component.onCompleted: {
+        view.addMessageListener(PageDocument.message)
+        view.loadFrameScript(PageDocument.scriptUrl)
+    }
 }
