@@ -147,6 +147,7 @@ private slots:
     void pageSetsItsColours();
     void pageScriptsAnswerInAnyOrder();
     void linksForANewTabOpenOne();
+    void aNewSongIsAskedFor();
     void fullscreenVideoFillsTheScreen();
     void fullscreenEndsWithThePage();
     void displayStaysOnDuringAVideo();
@@ -1793,6 +1794,27 @@ void tst_qmlload::pageScriptsAnswerInAnyOrder()
                                      "pageScript.run('d', null, function () { said.push('d') })"));
     QCOMPARE(said(), QStringLiteral("d"));
     QVERIFY(!webView->property("scripts").toStringList().contains(QStringLiteral("d")));
+}
+
+void tst_qmlload::aNewSongIsAskedFor()
+{
+    QObject *view = currentWebView();
+    const PageScripts scripts;
+    QCOMPARE(view->property("frameScripts").toStringList().count(scripts.songScriptUrl()), 1);
+    QVERIFY(view->property("messageListeners").toStringList().contains(scripts.songMessage()));
+    Salama::PageMedia *media = m_core->pageMedia();
+    media->answer(m_core->tabs()->activeTabId(), Salama::PageMedia::Command::Query,
+                  QStringLiteral("playing"));
+    QSignalSpy asked(media, &Salama::PageMedia::requested);
+    const auto say = [view](const QString &message) {
+        QMetaObject::invokeMethod(view, "recvAsyncMessage", Q_ARG(QString, message),
+                                  Q_ARG(QVariant, QVariant(QVariantMap())));
+    };
+    say(QStringLiteral("salama:other"));
+    QVERIFY2(!asked.wait(media->queryDelay() * 2), "asked although the song is the same");
+    say(scripts.songMessage());
+    QVERIFY(asked.wait());
+    QCOMPARE(asked.count(), 1);
 }
 
 void tst_qmlload::linksForANewTabOpenOne()

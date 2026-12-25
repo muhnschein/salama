@@ -33,6 +33,20 @@ QtObject {
         }
     }
 
+    property Connections page: Connections {
+        target: link.view
+        onRecvAsyncMessage: {
+            if (message === PageScripts.songMessage) {
+                PageMedia.songChanged(link.pageTabId)
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        view.addMessageListener(PageScripts.songMessage)
+        view.loadFrameScript(PageScripts.songScriptUrl)
+    }
+
     onLoadingChanged: {
         if (loading) {
             PageMedia.forget(pageTabId)

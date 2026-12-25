@@ -27,6 +27,8 @@ private slots:
     void newTabLinks();
     void windowsOpenedByThePage_data();
     void windowsOpenedByThePage();
+    void songsNamedByThePage_data();
+    void songsNamedByThePage();
 };
 
 void tst_pagescripts::pageScriptRunsOutsideThePolicyOfThePage()
@@ -247,6 +249,110 @@ void tst_pagescripts::windowsOpenedByThePage()
     QCOMPARE(engine.evaluate(QStringLiteral("native.join('; ')")).toString(), engineCalls);
     QCOMPARE(result.toString(),
              engineCalls.isEmpty() ? QStringLiteral("null") : QStringLiteral("native"));
+}
+
+void tst_pagescripts::songsNamedByThePage_data()
+{
+    QTest::addColumn<QString>("code");
+    QTest::addColumn<int>("told");
+    QTest::addColumn<QString>("song");
+
+    QTest::newRow("new song") << QStringLiteral("session.metadata = song('b')") << 1
+                              << QStringLiteral("b by ? ");
+    QTest::newRow("title in place")
+        << QStringLiteral("session.metadata.title = 'c'") << 1 << QStringLiteral("c by ? ");
+    QTest::newRow("artist in place")
+        << QStringLiteral("session.metadata.artist = 'd'") << 1 << QStringLiteral("a by d ");
+    QTest::newRow("artwork in place")
+        << QStringLiteral("session.metadata.artwork = 'e'") << 1 << QStringLiteral("a by ? e");
+    QTest::newRow("refused by the engine")
+        << QStringLiteral("try { session.metadata = 5; } catch (e) { refused = e.message; }") << 0
+        << QStringLiteral("a by ? not a song");
+    QTest::newRow("only read") << QStringLiteral("session.metadata.title") << 0
+                               << QStringLiteral("a by ? ");
+}
+
+void tst_pagescripts::songsNamedByThePage()
+{
+    QFETCH(QString, code);
+    QFETCH(int, told);
+    QFETCH(QString, song);
+
+    const PageScripts scripts;
+    QCOMPARE(scripts.songMessage(), QStringLiteral("salama:song"));
+    QJSEngine engine;
+    QVERIFY(!engine
+                 .evaluate(QStringLiteral(
+                     "var created = null, sent = [], songChanged = null, refused = '';"
+                     "function property(type, name, check) {"
+                     "  Object.defineProperty(type.prototype, name, {"
+                     "    configurable: true, enumerable: true,"
+                     "    get: function () { return this['own ' + name]; },"
+                     "    set: function (value) { check(value); this['own ' + name] = value; }"
+                     "  });"
+                     "}"
+                     "function MediaSession() {}"
+                     "function MediaMetadata() {}"
+                     "property(MediaSession, 'metadata', function (value) {"
+                     "  if (value === 5) { throw new TypeError('not a song'); }"
+                     "});"
+                     "['title', 'artist', 'artwork'].forEach(function (name) {"
+                     "  property(MediaMetadata, name, function () {});"
+                     "});"
+                     "function song(title) {"
+                     "  var made = new MediaMetadata;"
+                     "  made['own title'] = title;"
+                     "  made['own artist'] = '?';"
+                     "  made['own artwork'] = '';"
+                     "  return made;"
+                     "}"
+                     "var session = new MediaSession, content = {};"
+                     "session['own metadata'] = song('a');"
+                     "var window = { MediaSession: MediaSession, MediaMetadata: MediaMetadata };"
+                     "var Components = { utils: {"
+                     "  Sandbox: function (principal) { return { of: principal }; },"
+                     "  exportFunction: function (exported, sandbox, how) {"
+                     "    if (sandbox.of === content && how.defineAs === 'songChanged') {"
+                     "      songChanged = exported;"
+                     "    }"
+                     "  },"
+                     "  evalInSandbox: function (code, sandbox) { return (0, eval)(code); }"
+                     "} };"
+                     "function addEventListener(name, listener) {"
+                     "  if (name === 'DOMWindowCreated') { created = listener; }"
+                     "}"
+                     "function sendAsyncMessage(name) { sent.push(name); }"))
+                 .isError());
+    const QJSValue loaded = engine.evaluate(scriptOf(scripts.songScriptUrl()));
+    QVERIFY2(!loaded.isError(), qPrintable(loaded.toString()));
+    QVERIFY(!engine
+                 .evaluate(QStringLiteral("created({ target: { defaultView: {} } });"
+                                          "session.metadata = song('a');"))
+                 .isError());
+    QCOMPARE(engine.evaluate(QStringLiteral("sent.length")).toInt(), 0);
+    const QJSValue taken =
+        engine.evaluate(QStringLiteral("created({ target: { defaultView: content } });"));
+    QVERIFY2(!taken.isError(), qPrintable(taken.toString()));
+
+    const QJSValue result = engine.evaluate(code);
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+    QCOMPARE(engine.evaluate(QStringLiteral("sent.length")).toInt(), told);
+    QCOMPARE(engine
+                 .evaluate(QStringLiteral("sent.every(function (name) {"
+                                          "  return name === 'salama:song'; })"))
+                 .toBool(),
+             true);
+    QCOMPARE(engine
+                 .evaluate(QStringLiteral("var now = session.metadata;"
+                                          "now.title + ' by ' + now.artist + ' ' + now.artwork"
+                                          " + refused"))
+                 .toString(),
+             song);
+
+    QVERIFY(!engine
+                 .evaluate(QStringLiteral("window = {};"
+                                          "created({ target: { defaultView: content } });"))
+                 .isError());
 }
 
 QTEST_GUILESS_MAIN(tst_pagescripts)

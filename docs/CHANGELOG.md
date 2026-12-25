@@ -57,6 +57,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
 - Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)
 - Taps and scrolls just above the address bar work on the start page (#105)
+- The cover follows the song when a web radio names the next one without a pause in the sound (#165)
 - The cover's Downloads, History and Bookmarks buttons open their page also when Salama was left on another page, such as Settings (#144)
 - The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
 - The last pages under "Recently visited" no longer show through the tab grid, where they looked like search results (#161)
