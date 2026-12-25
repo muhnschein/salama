@@ -143,5 +143,6 @@ QtObject {
         WebEngine.addObserver(NotificationPermissions.topic)
         NotificationPermissions.refresh()
         applyRequests()
+        WebEngineSettings.setPreference("dom.webnotifications.serviceworker.enabled", false)
     }
 }

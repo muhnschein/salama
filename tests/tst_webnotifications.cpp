@@ -172,8 +172,6 @@ var document = { baseURI: 'https://chat.example/room/', createElement: function 
 function NativeNotification() { throw new TypeError('native'); }
 Object.defineProperty(NativeNotification, 'permission', { get: function () { return permission; } });
 function ServiceWorkerRegistration(scope) { this.scope = scope; }
-ServiceWorkerRegistration.prototype.showNotification = function () { return 'native'; };
-ServiceWorkerRegistration.prototype.getNotifications = function () { return 'native'; };
 var window = new EventTarget();
 window.Notification = NativeNotification;
 window.ServiceWorkerRegistration = ServiceWorkerRegistration;

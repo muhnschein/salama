@@ -642,6 +642,9 @@ void tst_qmlload::rootWindowLoads()
         return true;
     };
     QVERIFY(takeGiven(NotificationPermissions::defaultPreference(false)));
+    QVERIFY(takeGiven(
+        {{QStringLiteral("name"), QStringLiteral("dom.webnotifications.serviceworker.enabled")},
+         {QStringLiteral("value"), false}}));
     QVERIFY(
         takeGiven(EngineMessages::websiteColorPreferences(Settings::WebsiteColorsAutomatic, true)
                       .first()

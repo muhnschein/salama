@@ -239,7 +239,7 @@ const char *const PageTemplate = R"( var EVENT = '%1', REPLY = '%2', MARK = '%3'
  Object.defineProperty(window, 'Notification',
                        { value: Notification, writable: true, configurable: true });
  var Registration = window.ServiceWorkerRegistration;
- if (typeof Registration === 'function' && Registration.prototype.showNotification) {
+ if (typeof Registration === 'function') {
    Object.defineProperty(Registration.prototype, 'showNotification', {
      configurable: true, writable: true,
      value: function showNotification(title, options) {
