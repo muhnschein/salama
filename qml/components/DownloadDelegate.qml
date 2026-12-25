@@ -12,7 +12,6 @@ ListItem {
     readonly property bool failed: model.status === DownloadModel.Failed
     readonly property bool actionable: running || model.repeatable
     readonly property bool openable: done && model.fileExists
-    property bool searching
 
     signal actionRequested()
     signal removeRequested()
@@ -127,8 +126,8 @@ ListItem {
         Label {
             objectName: "downloadName"
             width: parent.width
-            text: row.searching ? marks.marked(model.markedName) : model.name
-            textFormat: row.searching ? Text.StyledText : Text.PlainText
+            text: marks.marked(model.markedName)
+            textFormat: Text.StyledText
             truncationMode: TruncationMode.Fade
             color: row.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
@@ -136,9 +135,8 @@ ListItem {
         Label {
             objectName: "downloadStatus"
             width: parent.width
-            text: row.searching ? says.markedStatus(model, marks.marked(model.markedHost))
-                                : says.status(model)
-            textFormat: row.searching ? Text.StyledText : Text.PlainText
+            text: says.markedStatus(model, marks.marked(model.markedHost))
+            textFormat: Text.StyledText
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: row.failed ? Theme.errorColor

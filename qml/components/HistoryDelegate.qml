@@ -7,8 +7,6 @@ import harbour.salama 1.0
 ListItem {
     id: delegate
 
-    readonly property bool searching: HistoryModel.searchTerm.length > 0
-
     signal openInNewTabRequested()
     signal removeRequested()
 
@@ -59,8 +57,8 @@ ListItem {
         Label {
             objectName: "historyTitle"
             width: parent.width
-            text: delegate.searching ? marks.marked(model.markedTitle) : model.title
-            textFormat: delegate.searching ? Text.StyledText : Text.PlainText
+            text: marks.marked(model.markedTitle)
+            textFormat: Text.StyledText
             truncationMode: TruncationMode.Fade
             color: delegate.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
@@ -68,8 +66,8 @@ ListItem {
         Label {
             objectName: "historyUrl"
             width: parent.width
-            text: delegate.searching ? marks.marked(model.markedUrl) : model.url
-            textFormat: delegate.searching ? Text.StyledText : Text.PlainText
+            text: marks.marked(model.markedUrl)
+            textFormat: Text.StyledText
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: delegate.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor

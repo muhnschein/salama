@@ -9,6 +9,7 @@ Item {
     property alias pageStack: stack
     property Item coverItem: null
     property int activateCount: 0
+    property int _defaultLabelFormat: Text.AutoText
 
     width: 1080
     height: 2520

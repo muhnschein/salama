@@ -98,7 +98,6 @@ Page {
             delegate: DownloadDelegate {
                 id: delegate
 
-                searching: search.searchTerm.length > 0
                 onClicked: downloadsPage.open(model.downloadId, delegate.openable)
                 onActionRequested: downloadsPage.act(model.downloadId, model.status)
                 onRemoveRequested: DownloadModel.remove(DownloadModel.rowOf(model.downloadId))
