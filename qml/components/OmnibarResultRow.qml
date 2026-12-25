@@ -9,7 +9,7 @@ ListItem {
 
     readonly property bool isFile: model.kind === "download"
     readonly property bool switches: model.kind === "tab"
-    readonly property bool showsFavicon: !isFile && model.favicon.length > 0
+    readonly property bool showsFavicon: !isFile && String(siteIcon.source).length > 0
                                          && siteIcon.status !== Image.Error
     readonly property string initial: (model.host.length > 0 ? model.host : model.title)
                                       .charAt(0).toUpperCase()
@@ -78,16 +78,15 @@ ListItem {
         width: Theme.iconSizeMedium
         height: width
 
-        Image {
+        SiteIcon {
             id: siteIcon
 
             objectName: "omnibarResultFavicon"
             anchors.centerIn: parent
             width: Theme.iconSizeSmall
             height: width
-            fillMode: Image.PreserveAspectFit
             visible: row.showsFavicon
-            source: row.isFile ? "" : model.favicon
+            address: row.isFile ? "" : model.favicon
         }
 
         Rectangle {

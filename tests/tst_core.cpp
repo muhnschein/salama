@@ -4,7 +4,6 @@
 #include "notifications/NotificationPermissions.h"
 #include "tabs/ClosedTabModel.h"
 
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSignalSpy>
@@ -262,11 +261,20 @@ void tst_core::clearsOnClose()
     QTemporaryDir dir;
     const QString config = dir.path() + QStringLiteral("/salama.conf");
     const QString cache = dir.path() + QStringLiteral("/cache");
-    const QString keptIcon = cache + QStringLiteral("/icons/kept.d");
-    QVERIFY(QDir().mkpath(cache + QStringLiteral("/icons")));
+    const QString icon = QStringLiteral("https://closed.example/i.png");
+    const QString unused = QStringLiteral("https://unused.example/i.png");
+    const QString later = QStringLiteral("https://later.example/i.png");
+    const auto keepIcon = [](Core &core, const QString &address) {
+        QFile picture(QStringLiteral(SALAMA_SOURCE_DIR "/icons/86x86/harbour-salama.png"));
+        picture.open(QIODevice::ReadOnly);
+        core.siteIcons()->receive(QVariantMap{
+            {QStringLiteral("address"), address},
+            {QStringLiteral("image"), QString::fromLatin1(picture.readAll().toBase64())}});
+    };
+    const auto keepsIcon = [](Core &core, const QString &address) {
+        return !core.siteIcons()->source(address, 0).isEmpty();
+    };
     {
-        QFile icon(keptIcon);
-        QVERIFY(icon.open(QIODevice::WriteOnly));
         Core core(dir.path(), config, dir.path(), cache);
         const auto load = [&core](const QString &url) {
             const int id = core.tabs()->newTab(url);
@@ -275,6 +283,8 @@ void tst_core::clearsOnClose()
         };
         const int closed = load(QStringLiteral("https://closed.example/"));
         load(QStringLiteral("https://open.example/"));
+        keepIcon(core, icon);
+        core.tabs()->updateFavicon(closed, icon);
         core.tabs()->closeTabById(closed);
         core.bookmarks()->add(QStringLiteral("https://mark.example/"), QStringLiteral("Mark"));
         core.downloads()->observe(
@@ -296,10 +306,14 @@ void tst_core::clearsOnClose()
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
 
-        QVERIFY(QFileInfo(keptIcon).isFile());
+        QVERIFY(keepsIcon(core, icon));
+        keepIcon(core, unused);
+        core.clearOnClose();
+        QVERIFY(keepsIcon(core, icon));
+        QVERIFY(!keepsIcon(core, unused));
         core.privacySettings()->setClearHistoryOnClose(true);
         core.clearOnClose();
-        QVERIFY(!QFileInfo(keptIcon).exists());
+        QVERIFY(!keepsIcon(core, icon));
         QCOMPARE(core.history()->count(), 0);
         QCOMPARE(core.downloads()->count(), 0);
         QCOMPARE(core.tabs()->closedTabs()->count(), 0);
@@ -309,10 +323,19 @@ void tst_core::clearsOnClose()
 
         load(QStringLiteral("https://later.example/"));
         QCOMPARE(core.history()->count(), 1);
+        keepIcon(core, later);
+        QVERIFY(keepsIcon(core, later));
     }
     Core again(dir.path(), config, dir.path(), cache);
+    QVERIFY(!keepsIcon(again, later));
     QCOMPARE(again.history()->count(), 0);
     QCOMPARE(again.bookmarks()->count(), 1);
+
+    again.privacySettings()->setClearHistoryOnClose(false);
+    keepIcon(again, unused);
+    QVERIFY(keepsIcon(again, unused));
+    Core third(dir.path(), config, dir.path(), cache);
+    QVERIFY(!keepsIcon(third, unused));
 }
 
 void tst_core::wiresHistoryAndBookmarksToTheStartPage()

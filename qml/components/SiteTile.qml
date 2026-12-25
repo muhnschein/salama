@@ -30,17 +30,15 @@ BackgroundItem {
         radius: Theme.paddingMedium
         color: Theme.rgba(Theme.highlightBackgroundColor, Theme.highlightBackgroundOpacity)
 
-        Image {
+        SiteIcon {
             id: siteIcon
 
             objectName: "siteTileIcon"
             anchors.centerIn: parent
             width: Theme.iconSizeSmallPlus
             height: width
-            fillMode: Image.PreserveAspectFit
             smooth: true
-            asynchronous: true
-            source: tile.favicon
+            address: tile.favicon
             visible: status === Image.Ready
         }
 

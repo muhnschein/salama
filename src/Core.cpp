@@ -27,7 +27,7 @@ Core::Core(const QString &dataDirectory, const QString &configFilePath,
     , m_startPage(m_storage, *m_settings.searchEngines())
     , m_webNotifications(&m_notificationPermissions,
                          cacheDirectory + QStringLiteral("/notifications"))
-    , m_iconCache(cacheDirectory + QStringLiteral("/icons"))
+    , m_siteIcons(m_storage, cacheDirectory + QStringLiteral("/icons"))
 {
     connect(&m_tabs, &TabModel::visited, &m_history, [this](const QString &url) {
         if (m_settings.privacy()->rememberHistory()) {
@@ -78,14 +78,13 @@ Core::Core(const QString &dataDirectory, const QString &configFilePath,
 
 void Core::clearOnClose()
 {
-    if (!m_settings.privacy()->clearHistoryOnClose()) {
-        return;
+    if (m_settings.privacy()->clearHistoryOnClose()) {
+        m_history.clear();
+        m_downloads.clear();
+        m_tabs.closedTabs()->clear();
+        m_settings.searchEngines()->forgetFoundEngines();
     }
-    m_history.clear();
-    m_downloads.clear();
-    m_tabs.closedTabs()->clear();
-    m_iconCache.clear();
-    m_settings.searchEngines()->forgetFoundEngines();
+    m_siteIcons.dropUnused();
 }
 
 Storage &Core::storage()
@@ -223,9 +222,9 @@ SitePermissions *Core::sitePermissions()
     return &m_sitePermissions;
 }
 
-IconCache *Core::iconCache()
+SiteIcons *Core::siteIcons()
 {
-    return &m_iconCache;
+    return &m_siteIcons;
 }
 
 WebNotifications *Core::webNotifications()

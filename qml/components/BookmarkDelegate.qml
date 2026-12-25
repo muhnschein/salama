@@ -36,7 +36,7 @@ ListItem {
         }
     }
 
-    Image {
+    SiteIcon {
         id: favicon
 
         objectName: "bookmarkFavicon"
@@ -47,8 +47,7 @@ ListItem {
         }
         width: Theme.iconSizeSmall
         height: width
-        fillMode: Image.PreserveAspectFit
-        source: model.favicon
+        address: model.favicon
     }
 
     Column {

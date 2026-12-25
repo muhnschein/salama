@@ -25,7 +25,7 @@ Item {
         radius: Theme.paddingSmall
         color: Theme.rgba(Theme.primaryColor, Theme.opacityFaint)
 
-        Image {
+        SiteIcon {
             id: siteIcon
 
             objectName: "coverPlaceIcon"
@@ -33,10 +33,8 @@ Item {
                 fill: parent
                 margins: Theme.paddingSmall / 2
             }
-            fillMode: Image.PreserveAspectFit
             smooth: true
-            asynchronous: true
-            source: place.favicon
+            address: place.favicon
             visible: status === Image.Ready
         }
 

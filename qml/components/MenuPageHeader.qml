@@ -62,15 +62,14 @@ Item {
         radius: Theme.paddingSmall
         color: Theme.rgba(Theme.primaryColor, Theme.opacityFaint)
 
-        Image {
+        SiteIcon {
             id: siteIcon
 
             objectName: "menuPageFavicon"
             anchors.centerIn: parent
             width: Theme.iconSizeSmall
             height: width
-            fillMode: Image.PreserveAspectFit
-            source: header.hasPage ? header.fetched : ""
+            address: header.hasPage ? header.fetched : ""
             visible: status === Image.Ready
         }
 

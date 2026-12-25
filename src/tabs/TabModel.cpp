@@ -637,6 +637,11 @@ void TabModel::updateTitle(int tabId, const QString &title)
     emit titleUpdated(m_tabs.at(index).url, title);
 }
 
+bool TabModel::awaitsVisit(int tabId) const
+{
+    return m_awaitingVisit.contains(tabId);
+}
+
 void TabModel::updateFavicon(int tabId, const QString &favicon)
 {
     const int index = indexOf(tabId);

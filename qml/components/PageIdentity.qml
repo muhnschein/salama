@@ -19,16 +19,11 @@ QtObject {
     }
 
     function fetchFavicon() {
-        var pageUrl = view.reader.active ? view.reader.source : view.url
-        view.pageScript.run(EngineMessages.faviconScript, function (href) {
-            identity.rememberFavicon(EngineMessages.resolveFavicon(pageUrl, href))
-        }, function () {
-            identity.rememberFavicon(EngineMessages.defaultFavicon(pageUrl))
-        })
+        view.sendAsyncMessage(SiteIcons.askMessage, {})
     }
 
     function rememberFavicon(favicon) {
-        if (!failed) {
+        if (!failed && !TabModel.awaitsVisit(pageTabId)) {
             TabModel.updateFavicon(pageTabId, favicon)
         }
     }
@@ -48,6 +43,13 @@ QtObject {
                 identity.failed = PageDocument.isError(data)
                 identity.arrived = true
                 identity.titled = false
+            } else if (message === SiteIcons.answerMessage) {
+                SiteIcons.receive(data)
+                identity.rememberFavicon(data.address)
+                if (SiteIcons.wants(data)) {
+                    identity.view.sendAsyncMessage(SiteIcons.fetchMessage,
+                                                   { "address": data.address })
+                }
             }
         }
         onLoadingChanged: {
@@ -62,5 +64,7 @@ QtObject {
     Component.onCompleted: {
         view.addMessageListener(PageDocument.message)
         view.loadFrameScript(PageDocument.scriptUrl)
+        view.addMessageListener(SiteIcons.answerMessage)
+        view.loadFrameScript(SiteIcons.scriptUrl)
     }
 }

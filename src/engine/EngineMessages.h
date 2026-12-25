@@ -13,7 +13,6 @@ namespace Salama {
 class EngineMessages : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QString faviconScript READ faviconScript CONSTANT)
     Q_PROPERTY(QString themeColorScript READ themeColorScript CONSTANT)
     Q_PROPERTY(QString viewportScript READ viewportScript CONSTANT)
     Q_PROPERTY(QString fullscreenMessage READ fullscreenMessage CONSTANT)
@@ -27,11 +26,6 @@ class EngineMessages : public QObject
 
 public:
     explicit EngineMessages(QObject *parent = nullptr);
-
-    QString faviconScript() const;
-
-    Q_INVOKABLE QString resolveFavicon(const QString &pageUrl, const QString &href) const;
-    Q_INVOKABLE QString defaultFavicon(const QString &pageUrl) const;
 
     QString themeColorScript() const;
 

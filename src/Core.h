@@ -19,7 +19,7 @@
 #include "settings/SettingsSections.h"
 #include "share/ShareReceiver.h"
 #include "startpage/StartPage.h"
-#include "storage/IconCache.h"
+#include "storage/SiteIcons.h"
 #include "storage/Storage.h"
 #include "tabs/TabModel.h"
 #include "tabs/TabPersistence.h"
@@ -67,7 +67,7 @@ public:
     SitePermissions *sitePermissions();
     WebNotifications *webNotifications();
     ShareReceiver *shareReceiver();
-    IconCache *iconCache();
+    SiteIcons *siteIcons();
 
     void clearOnClose();
 
@@ -93,7 +93,7 @@ private:
     SitePermissions m_sitePermissions;
     WebNotifications m_webNotifications;
     ShareReceiver m_shareReceiver;
-    IconCache m_iconCache;
+    SiteIcons m_siteIcons;
 };
 
 }

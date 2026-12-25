@@ -9,10 +9,10 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
 
 ### Changed
+- Site icons are fetched while you visit the site, about once a week, and kept on the phone. Opening the start page, History or bookmarks no longer contacts those sites, and icons show without a connection too. Icons of sites you visited before this update come back on your next visit (#96)
 - Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
 - Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
 - The cover writes the download percentage the way your language does (#33)
-- Site icons in the start page, History, bookmarks and tab lists are kept on the phone for 30 days instead of being fetched again after every start. Clear browsing data removes them (#96)
 - The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
 - The History list goes on past the newest 500 pages, to the oldest one kept (#112)
 
@@ -23,6 +23,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Downloads whose size the site doesn't tell no longer sit at "0%" until they finish. They say "Downloading", without a percentage (#147)
 - Removing a download that hasn't finished deletes the part that already arrived, instead of leaving it in the Downloads folder under an odd name (#148)
 - Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
+- DNS over HTTPS and HTTPS-Only Mode cover site icons too. Before, the phone's DNS server learned the names of your top sites and bookmarks from them (#96)
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
 - Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
