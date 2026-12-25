@@ -50,10 +50,12 @@ DockedPanel {
     function openFor(pressed, page) {
         pageStill = null
         bringsFile = false
+        if (pressed.image !== target.image) {
+            picture = ""
+        }
         target = pressed
         view = page
-        picture = ""
-        if (pressed.image.length > 0) {
+        if (pressed.image.length > 0 && picture.length === 0) {
             page.fetch.seenPicture(pressed.image, Screen.width * Screen.height, function (fetched) {
                 if (menu.target.image === pressed.image) {
                     menu.picture = fetched

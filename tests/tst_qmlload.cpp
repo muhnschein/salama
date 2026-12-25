@@ -6178,6 +6178,9 @@ void tst_qmlload::linkMenuForPictures()
     QTRY_COMPARE(picture->property("scale").toReal(), 2.5);
     evaluate(pictureTap, QStringLiteral("doubleClicked(null)"));
     QTRY_COMPARE(picture->property("scale").toReal(), 1.0);
+    holdOn(view, heldOn(mapLink, QString(), photo));
+    QCOMPARE(thumbnail->property("source").toString(), drawn);
+    QCOMPARE(fetchesOf(view).count(), 1);
     picture->setProperty("scale", 2.5);
     holdOn(view, heldOn(QString(), QString(), QStringLiteral("https://cdn.example/b.jpg")));
     QCOMPARE(picture->property("scale").toReal(), 1.0);
