@@ -191,14 +191,16 @@ QObject *pageClipboardProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
-    return new PageClipboard;
+    static PageClipboard names;
+    return keepOwnership(&names);
 }
 
 QObject *pageScriptsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
-    return new PageScripts;
+    static PageScripts names;
+    return keepOwnership(&names);
 }
 
 QObject *tabHistoryProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
