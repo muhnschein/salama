@@ -15,6 +15,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariant>
+#include <functional>
 
 namespace Salama {
 
@@ -156,8 +157,11 @@ public:
     QStringList groupThumbnails(int groupId, int limit) const;
 
     static const int LiveTabLimit = 5;
+    static const int KeptTabLimit = 3;
     int liveTabLimit() const;
     void setLiveTabLimit(int limit);
+    void keepLoaded(std::function<bool(const QString &url)> wanted);
+    void refreshLive();
 
     GroupTabModel *groupTabs() const;
     TabGroupModel *groupModel() const;
@@ -185,7 +189,6 @@ private:
     int insertTab(const QString &url, const QString &title);
     void ensureGroups();
     QSet<int> liveSet() const;
-    void refreshLive();
     void setActiveTab(int tabId);
     void applyActiveTab(int tabId);
     void applyCurrentGroup(int groupId);
@@ -213,6 +216,7 @@ private:
     QSet<int> m_muted;
     QSet<int> m_desktop;
     QHash<int, MediaMetadata> m_metadata;
+    std::function<bool(const QString &url)> m_keepsLoaded;
     int m_liveLimit = 0;
     int m_activeTabId = 0;
     int m_currentGroupId = 0;

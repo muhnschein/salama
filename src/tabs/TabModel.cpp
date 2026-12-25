@@ -1053,6 +1053,12 @@ void TabModel::setLiveTabLimit(int limit)
     refreshLive();
 }
 
+void TabModel::keepLoaded(std::function<bool(const QString &url)> wanted)
+{
+    m_keepsLoaded = std::move(wanted);
+    refreshLive();
+}
+
 QSet<int> TabModel::liveSet() const
 {
     QList<const Tab *> ordered;
@@ -1065,6 +1071,7 @@ QSet<int> TabModel::liveSet() const
     });
     QSet<int> live;
     int pages = 0;
+    int kept = 0;
     for (const Tab *tab : ordered) {
         if (tab->url.isEmpty()) {
             live.insert(tab->id);
@@ -1072,6 +1079,9 @@ QSet<int> TabModel::liveSet() const
         }
         if (m_liveLimit == 0 || pages < m_liveLimit || tab->id == m_activeTabId) {
             live.insert(tab->id);
+        } else if (kept < KeptTabLimit && m_keepsLoaded && m_keepsLoaded(tab->url)) {
+            live.insert(tab->id);
+            ++kept;
         }
         ++pages;
     }

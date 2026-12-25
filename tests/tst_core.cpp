@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
 #include "Core.h"
+#include "notifications/NotificationPermissions.h"
 #include "tabs/ClosedTabModel.h"
 
 #include <QFileInfo>
@@ -12,6 +13,7 @@ using Salama::BookmarkModel;
 using Salama::Core;
 using Salama::DownloadModel;
 using Salama::HistoryModel;
+using Salama::TabModel;
 
 class tst_core : public QObject
 {
@@ -29,6 +31,7 @@ private slots:
     void clearsOnClose();
     void wiresHistoryAndBookmarksToTheStartPage();
     void startPageWaitsUntilShown();
+    void allowedSitesStayLoadedBehindOthers();
     void wiresAddedEnginesToTheStartPage();
 };
 
@@ -323,6 +326,43 @@ void tst_core::wiresHistoryAndBookmarksToTheStartPage()
     core.history()->removeUrl(QStringLiteral("https://a.example/"));
     QCOMPARE(start->topSites()->count(), 0);
     QCOMPARE(start->recentPages()->count(), 0);
+}
+
+void tst_core::allowedSitesStayLoadedBehindOthers()
+{
+    QTemporaryDir dir;
+    Core core(dir.path(), dir.path() + QStringLiteral("/salama.conf"), dir.path());
+    TabModel *tabs = core.tabs();
+    const auto isLive = [tabs](int tabId) {
+        return tabs->data(tabs->index(tabs->indexOf(tabId), 0), roleId(TabModel::Role::Live))
+            .toBool();
+    };
+    const QString chat = QStringLiteral("https://chat.example");
+    core.notificationPermissions()->setAllowed(chat, true);
+    core.notificationPermissions()->setAllowed(QStringLiteral("https://blocked.example"), false);
+    QList<int> chats;
+    for (int i = 0; i <= TabModel::KeptTabLimit; ++i) {
+        chats.append(tabs->newTab(chat + QStringLiteral("/room%1").arg(i)));
+    }
+    const int blocked = tabs->newTab(QStringLiteral("https://blocked.example/"));
+    QList<int> others;
+    for (int i = 0; i < TabModel::LiveTabLimit; ++i) {
+        others.append(tabs->newTab(QStringLiteral("https://other%1.example/").arg(i)));
+    }
+
+    QVERIFY(!isLive(blocked));
+    QVERIFY(!isLive(chats.takeFirst()));
+    for (const int tabId : chats + others) {
+        QVERIFY(isLive(tabId));
+    }
+
+    core.notificationPermissions()->remove(chat);
+    for (const int tabId : chats) {
+        QVERIFY(!isLive(tabId));
+    }
+    for (const int tabId : others) {
+        QVERIFY(isLive(tabId));
+    }
 }
 
 void tst_core::startPageWaitsUntilShown()

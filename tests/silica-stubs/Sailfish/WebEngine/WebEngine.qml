@@ -5,6 +5,7 @@ QtObject {
     property var notifications: []
     property var observers: []
 
+    signal initialized()
     signal recvObserve(string message, var data)
 
     function addObserver(topic) {

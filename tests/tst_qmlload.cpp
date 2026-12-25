@@ -267,6 +267,7 @@ private slots:
     void siteExceptionsAskEachTime();
     void menuHeadOpensSiteDetails();
     void siteDetailsConnection();
+    void sitePermissionsReadOnceTheEngineIsUp();
     void siteDetailsTrackingProtection();
     void siteDetailsPermissions();
     void tutorialOnFirstStart();
@@ -9241,6 +9242,24 @@ void tst_qmlload::menuHeadOpensSiteDetails()
                  .first()
                  ->property("enabled")
                  .toBool());
+}
+
+void tst_qmlload::sitePermissionsReadOnceTheEngineIsUp()
+{
+    QObject *scope = find(QStringLiteral("viewArea"));
+    evaluate(scope, QStringLiteral("WebEngine.notifications = []"));
+    evaluate(scope, QStringLiteral("WebEngine.initialized()"));
+    const QVariantList sent = evaluate(scope, QStringLiteral("WebEngine.notifications")).toList();
+    QCOMPARE(sent.count(), 1);
+    QCOMPARE(sent.first().toMap().value(QStringLiteral("topic")).toString(),
+             QStringLiteral("embedui:perms"));
+    QCOMPARE(sent.first()
+                 .toMap()
+                 .value(QStringLiteral("value"))
+                 .toMap()
+                 .value(QStringLiteral("msg"))
+                 .toString(),
+             QStringLiteral("get-all"));
 }
 
 void tst_qmlload::siteDetailsConnection()

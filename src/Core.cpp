@@ -63,6 +63,10 @@ Core::Core(const QString &dataDirectory, const QString &configFilePath,
             });
 
     m_tabs.setLiveTabLimit(TabModel::LiveTabLimit);
+    m_tabs.keepLoaded(
+        [this](const QString &url) { return m_notificationPermissions.isAllowed(url); });
+    connect(&m_notificationPermissions, &NotificationPermissions::sitesChanged, &m_tabs,
+            &TabModel::refreshLive);
 
     connect(&m_pageActivity, &PageActivity::playStateChanged, &m_pageMedia, &PageMedia::refresh);
     connect(&m_pageActivity, &PageActivity::backgroundChanged, &m_pageMedia,
