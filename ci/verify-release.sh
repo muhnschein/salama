@@ -7,7 +7,34 @@ github=muhnschein/salama
 repo=${SALAMA_REPO:-https://github.com/$github.git}
 
 usage() {
-    sed -n '4,16p' "$0" | sed 's/^# \{0,1\}//' >&2
+    cat <<'EOF'
+usage: ci/verify-release.sh [options] [<version>]
+
+Rebuilds a release from source and checks it against the published RPM.
+
+  <version>        release to check, e.g. 0.9.0; default: latest
+  --rpm <file>     check this file too, e.g. one copied off a phone
+  --no-download    don't check GitHub's copy, only --rpm's
+  --ref <ref>      build this tag, branch or commit, not v<version>
+  --save <file>    keep the rebuilt RPM here
+  --rebuilt <file> compare with this rebuild instead of building
+  --podman, --docker
+                   engine to use; default: Docker if running, else Podman
+  -h, --help       show this help
+
+Exit status, worst of the copies checked:
+  0  same file, byte for byte
+  1  same files inside, different packaging
+  2  files differ
+  3  couldn't check
+
+Environment: SALAMA_REPO, SALAMA_WORKDIR, SALAMA_KEEP=1 (docs/VERIFYING.md)
+EOF
+    return 0
+}
+
+bad_usage() {
+    usage >&2
     exit 3
 }
 
@@ -20,14 +47,14 @@ rebuilt=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --podman | --docker) SALAMA_ENGINE=${1#--}; export SALAMA_ENGINE ;;
-        --rpm) [ $# -ge 2 ] || usage; rpm=$2; shift ;;
+        --rpm) [ $# -ge 2 ] || bad_usage; rpm=$2; shift ;;
         --no-download) download=0 ;;
-        --ref) [ $# -ge 2 ] || usage; ref=$2; shift ;;
-        --save) [ $# -ge 2 ] || usage; save=$2; shift ;;
-        --rebuilt) [ $# -ge 2 ] || usage; rebuilt=$2; shift ;;
-        -h | --help) usage ;;
-        -*) echo "$prog: unknown option $1" >&2; usage ;;
-        *) [ -z "$version" ] || usage; version=$1 ;;
+        --ref) [ $# -ge 2 ] || bad_usage; ref=$2; shift ;;
+        --save) [ $# -ge 2 ] || bad_usage; save=$2; shift ;;
+        --rebuilt) [ $# -ge 2 ] || bad_usage; rebuilt=$2; shift ;;
+        -h | --help) usage; exit 0 ;;
+        -*) echo "$prog: unknown option $1" >&2; bad_usage ;;
+        *) [ -z "$version" ] || bad_usage; version=$1 ;;
     esac
     shift
 done

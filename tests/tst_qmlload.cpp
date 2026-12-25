@@ -221,6 +221,7 @@ private slots:
     void menuSheetDoesNotScroll();
     void findInPage();
     void readerView();
+    void leavingReaderViewAfterAFootnote();
     void downloadsPage();
     void downloadAgain();
     void downloadsSearch();
@@ -314,6 +315,9 @@ private:
     QObject *currentPage() const;
     QObject *currentWebView() const;
     QVariant evaluate(QObject *scope, const QString &expression) const;
+    void answerTabHistory(QObject *view, const QList<QPair<int, QString>> &pages) const;
+    QVariantMap goTo(int index, const QString &address) const;
+    static QVariantMap lastMessage(const QObject *view);
     QString splitProblem(QObject *ground, const QString &gapName) const;
     static void click(QObject *object);
     static void enterKey(QObject *field);
@@ -579,6 +583,33 @@ QObject *tst_qmlload::currentPage() const
 QObject *tst_qmlload::currentWebView() const
 {
     return find(QStringLiteral("browserPage"))->property("currentView").value<QObject *>();
+}
+
+void tst_qmlload::answerTabHistory(QObject *view, const QList<QPair<int, QString>> &pages) const
+{
+    QVariantList entries;
+    for (const QPair<int, QString> &page : pages) {
+        entries.append(QVariantMap{{QStringLiteral("index"), page.first},
+                                   {QStringLiteral("address"), page.second},
+                                   {QStringLiteral("title"), QString()}});
+    }
+    const QVariant data = QVariantMap{{QStringLiteral("entries"), entries}};
+    QMetaObject::invokeMethod(view, "recvAsyncMessage",
+                              Q_ARG(QString, m_core->tabHistory()->resultMessage()),
+                              Q_ARG(QVariant, data));
+}
+
+QVariantMap tst_qmlload::goTo(int index, const QString &address) const
+{
+    return {{QStringLiteral("name"), m_core->tabHistory()->goMessage()},
+            {QStringLiteral("data"),
+             QVariantMap{{QStringLiteral("index"), index}, {QStringLiteral("address"), address}}}};
+}
+
+QVariantMap tst_qmlload::lastMessage(const QObject *view)
+{
+    const QVariantList messages = view->property("messages").toList();
+    return messages.isEmpty() ? QVariantMap() : messages.last().toMap();
 }
 
 QVariant tst_qmlload::evaluate(QObject *scope, const QString &expression) const
@@ -4624,7 +4655,8 @@ void tst_qmlload::readerView()
     webView->setProperty("canGoBack", true);
     tapBar(QStringLiteral("menu"));
     click(button);
-    QCOMPARE(calls(QStringLiteral("goBack")), 1);
+    answerTabHistory(webView, {{0, story}});
+    QCOMPARE(lastMessage(webView), goTo(0, story));
     webView->setProperty("url", QUrl(story));
     QVERIFY(!reader->property("active").toBool());
     QVERIFY(!button->property("checked").toBool());
@@ -4670,6 +4702,49 @@ void tst_qmlload::readerView()
     QVERIFY(!reader->property("busy").toBool());
     QVERIFY(!reader->property("readerable").toBool());
     QCOMPARE(calls(QStringLiteral("loadHtml")), 1);
+}
+
+void tst_qmlload::leavingReaderViewAfterAFootnote()
+{
+    QObject *view = currentWebView();
+    auto *reader = view->property("reader").value<QObject *>();
+    const QString story = QStringLiteral("https://example.com/story");
+    const QString html = m_core->reader()->page(
+        QStringLiteral("{\"content\":\"<p>Words<a href='#n'>1</a></p><p id='n'>Note</p>\"}"), story,
+        QStringLiteral("A story"), QString(), QVariantMap());
+    const QString page = QStringLiteral("data:text/html;charset=utf-8,") +
+                         QString::fromLatin1(QUrl::toPercentEncoding(html));
+    const QString footnote = page + QStringLiteral("#n");
+    const QString ask = m_core->tabHistory()->askMessage();
+    const auto name = [](const QVariantMap &message) {
+        return message.value(QStringLiteral("name")).toString();
+    };
+    view->setProperty("canGoBack", true);
+    view->setProperty("url", QUrl(footnote));
+    QVERIFY(reader->property("active").toBool());
+
+    answerTabHistory(view,
+                     {{3, page}, {2, page}, {1, story}, {0, QStringLiteral("https://a.example/")}});
+    QVERIFY(name(lastMessage(view)) != m_core->tabHistory()->goMessage());
+
+    evaluate(reader, QStringLiteral("toggle()"));
+    QCOMPARE(name(lastMessage(view)), ask);
+    answerTabHistory(view,
+                     {{3, page}, {2, page}, {1, story}, {0, QStringLiteral("https://a.example/")}});
+    QCOMPARE(lastMessage(view), goTo(1, story));
+    QVERIFY(!view->property("calls").toStringList().contains(QStringLiteral("goBack")));
+
+    evaluate(reader, QStringLiteral("toggle()"));
+    view->setProperty("url", QUrl(page));
+    answerTabHistory(view, {{1, story}});
+    QCOMPARE(name(lastMessage(view)), ask);
+    QVERIFY(reader->property("active").toBool());
+
+    evaluate(reader, QStringLiteral("toggle()"));
+    answerTabHistory(view, {{0, page}});
+    QCOMPARE(name(lastMessage(view)), ask);
+    QCOMPARE(view->property("url").toUrl(), QUrl(story));
+    QVERIFY(!reader->property("active").toBool());
 }
 
 void tst_qmlload::downloadsPage()

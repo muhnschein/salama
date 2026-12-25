@@ -8,6 +8,9 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 ### Added
 - "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
 
+### Changed
+- The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
+
 ### Fixed
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
@@ -28,6 +31,10 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - A page that fails to load, such as without a connection, keeps its name and icon in the history and bookmarks (#138)
 - Places inside a page, such as a chapter or a post in a forum topic, are in the history with the page's name and icon (#140)
 - A link to a file opened in a new tab or from another app leaves no empty tab, and the file isn't downloaded again at the next start. Holding a link to a file no longer downloads it for the preview (#152)
+- Long words and web addresses wrap in reader view instead of running off the side of the screen (#103)
+- One tap on the reader button leaves reader view again, also after you tapped a footnote (#117)
+- Links from other apps open even if their address holds a space or another unusual character. They were dropped without a word (#149)
+- Czech and Latvian no longer promise that DNS over HTTPS hides which site you open, Finnish certificate details say "Valid until" again, and stray formal wording is gone from nine languages (#124)
 
 ## [0.10.0] - 2026-12-10
 

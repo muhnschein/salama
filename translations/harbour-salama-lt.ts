@@ -1667,7 +1667,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Choose here when tracking protection is off</source>
         <extracomment>Under the cookies row of Site permissions while tracking protection is on</extracomment>
-        <translation>Pasirinkite čia, kai apsauga nuo stebėjimo išjungta</translation>
+        <translation>Pasirink čia, kai apsauga nuo stebėjimo išjungta</translation>
     </message>
     <message>
         <source>JavaScript</source>

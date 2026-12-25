@@ -125,7 +125,7 @@
     </message>
     <message>
         <source>Add bookmarks as you browse so you can find your favorite sites later</source>
-        <translation>瀏覽時加入書籤，日後便可輕鬆找回您喜愛的網站</translation>
+        <translation>瀏覽時加入書籤，日後便可輕鬆找回你喜愛的網站</translation>
     </message>
 </context>
 <context>
