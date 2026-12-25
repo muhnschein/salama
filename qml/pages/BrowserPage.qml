@@ -258,6 +258,7 @@ WebViewPage {
         onTabsOpenChanged: {
             if (tabsOpen) {
                 navigationBar.endEditing()
+                deck.forceActiveFocus()
             }
         }
 
@@ -383,7 +384,7 @@ WebViewPage {
             cutoutHeight: browserPage.cutoutInset
             visible: deck.tabsOffset > 0 || deck.primed
             onPullStarted: deck.beginDrag()
-            onPulled: deck.dragTo(browserPage.height - distance)
+            onPulled: deck.dragTo(deck.fullHeight - distance)
             onPullFinished: deck.settle(distance <= deck.pullThreshold)
             onTabActivated: deck.settle(false)
         }

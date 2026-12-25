@@ -9,6 +9,11 @@ pick_engine() {
             docker --version 2>/dev/null | grep -qi podman && engine=podman
         elif command -v podman >/dev/null 2>&1; then
             engine=podman
+        elif command -v docker >/dev/null 2>&1; then
+            echo "$prog: Docker is installed but can't be reached; is it running," \
+                 "and is $(id -un) in the docker group? It says:" >&2
+            docker info 2>&1 >/dev/null | tail -n 1 | sed 's/^/    /' >&2
+            exit 1
         else
             echo "$prog: needs Podman or Docker; with the Sailfish SDK, use sfdk build" >&2
             exit 1

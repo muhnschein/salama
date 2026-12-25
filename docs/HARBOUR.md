@@ -71,6 +71,8 @@ for `org.freedesktop.Notifications`. Shown via `Nemo.Notifications 1.0` (validat
 list); package requires `nemo-qml-plugin-notifications-qt5` (validator dependency list).
 Tab pictures written as JPEG (PNG encode 8x slower, on core Gecko paints with): package
 requires `qt5-plugin-imageformat-jpeg` (validator dependency list).
+Site icons of lists kept in `CacheLocation` 30 days via `QtNetwork` (validator library
+list), else Qt fetches them from sites again after every start.
 Upload picker is Sailfish.Pickers' `ContentPickerPage`: each list needs its folder
 permission plus `MediaIndexing`; verified in device smoke test.
 

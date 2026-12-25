@@ -44,12 +44,8 @@ Item {
     signal pageTouchMoved(point position)
     signal pageTouchEnded(point position)
 
-    readonly property real addressLeft: compact ? Theme.horizontalPageMargin
-                                                : backIcon.x + backIcon.width + Theme.paddingMedium
-    readonly property real addressRight: compact ? width - Theme.horizontalPageMargin
-                                                 : reloadIcon.x - Theme.paddingMedium
-    readonly property real centredWidth: 2 * Math.min(width / 2 - addressLeft,
-                                                      addressRight - width / 2)
+    readonly property real addressLeft: backIcon.x + backIcon.width + Theme.paddingMedium
+    readonly property real addressRight: reloadIcon.x - Theme.paddingMedium
 
     readonly property real fieldLeft: 0
     readonly property real fieldRight: menuIcon.x - Theme.paddingLarge
@@ -278,10 +274,7 @@ Item {
         id: addressRow
 
         objectName: "addressRow"
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            verticalCenter: parent.verticalCenter
-        }
+        anchors.verticalCenter: parent.verticalCenter
         visible: !navigationBar.editing
         z: 1
         url: navigationBar.url
@@ -290,7 +283,12 @@ Item {
         mediaState: navigationBar.mediaState
         muted: navigationBar.muted
         mutePressed: gestureArea.pressedRegion === "mute"
-        maximumWidth: navigationBar.centredWidth
+        leftEdge: Theme.horizontalPageMargin
+                  + (navigationBar.addressLeft - Theme.horizontalPageMargin)
+                  * navigationBar.expansion
+        rightEdge: parent.width - Theme.horizontalPageMargin
+                   - (parent.width - Theme.horizontalPageMargin - navigationBar.addressRight)
+                   * navigationBar.expansion
         fontSize: Theme.fontSizeSmall
                   + (Theme.fontSizeMedium - Theme.fontSizeSmall) * navigationBar.expansion
         iconSize: Theme.iconSizeSmall
@@ -320,7 +318,7 @@ Item {
 
         objectName: "navigationBarGesture"
         bar: navigationBar
-        reaching: !navigationBar.paneUp
+        reaching: !navigationBar.paneUp && navigationBar.view !== null
         anchors {
             left: parent.left
             right: parent.right

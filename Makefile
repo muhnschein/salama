@@ -11,6 +11,8 @@ TS_FILES := $(sort $(wildcard translations/harbour-salama*.ts))
         harbour-check harbour-selftest sonar-selftest ci-selftest comment-lint sonar-reports lint check \
         translations clean
 
+.DELETE_ON_ERROR:
+
 all: build
 
 configure: $(BUILD)/CMakeCache.txt
@@ -68,6 +70,8 @@ ci-selftest:
 	ci/apt-install-selftest.sh
 	ci/changes-selftest.sh
 	ci/core-backtraces-selftest.sh
+	ci/configure-selftest.sh
+	ci/verify-release-selftest.sh
 
 sonar-reports: coverage
 	@test -f $(BUILD)/compile_commands.json || { \
