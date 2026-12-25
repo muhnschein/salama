@@ -97,7 +97,7 @@ Capabilities=text/x-url
 SupportsMultipleFiles=no
 
 [X-Sailjail]
-Permissions=Internet;WebView;Audio;Downloads;Pictures;Videos;Music;Documents;RemovableMedia;MediaIndexing;Location;Camera;Microphone
+Permissions=Internet;WebView;Audio;Downloads;Pictures;Videos;Music;Documents;MediaIndexing;Location;Camera;Microphone
 OrganizationName=io.github.muhnschein
 ApplicationName=salama
 ExecDBus=harbour-salama
