@@ -17,6 +17,17 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Turning tracking protection off for a site without https works (#119)
 - The menu and site details no longer call a connection secure when nothing is known about it, as after a cancelled load or in reader view (#101)
 - The page warning about a bad certificate no longer calls every certificate expired in its site details (#146)
+- Deleting a tab group that holds all open tabs no longer leaves new tabs in a group that is gone, where nothing leads to them (#91)
+- "Desktop version" stays on for a tab when you come back to it after using many others (#106)
+- A link opened from another app no longer loads another page of the first tab group next to it (#108)
+- Closing a tab no longer loads an older tab again in the background (#109)
+- Pages opened as "Background tab" and first read after a restart of Salama are in the history (#110)
+- Tabs of an ungrouped tab group get their lasting place in the grid right away, and don't jump later (#111)
+- Sites allowed to send notifications keep running in the background after a restart of Salama too, once their page is open (#136)
+- Sites allowed to send notifications stay loaded after you use five other tabs, for the three most recent of their tabs (#137)
+- A page that fails to load, such as without a connection, keeps its name and icon in the history and bookmarks (#138)
+- Places inside a page, such as a chapter or a post in a forum topic, are in the history with the page's name and icon (#140)
+- A link to a file opened in a new tab or from another app leaves no empty tab, and the file isn't downloaded again at the next start. Holding a link to a file no longer downloads it for the preview (#152)
 
 ## [0.10.0] - 2026-12-10
 

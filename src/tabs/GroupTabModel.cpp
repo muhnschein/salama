@@ -66,11 +66,10 @@ void GroupTabModel::reset(const QList<int> &tabIds)
     emit countChanged();
 }
 
-void GroupTabModel::append(int tabId)
+void GroupTabModel::insert(int row, int tabId)
 {
-    const int row = m_tabIds.count();
     beginInsertRows(QModelIndex(), row, row);
-    m_tabIds.append(tabId);
+    m_tabIds.insert(row, tabId);
     endInsertRows();
     emit countChanged();
 }
