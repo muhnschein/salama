@@ -27,6 +27,7 @@
 #include <QQmlExpression>
 #include <QQmlIncubationController>
 #include <QQuickItem>
+#include <QQuickItemGrabResult>
 #include <QQuickWindow>
 #include <QRegularExpression>
 #include <QSGRendererInterface>
@@ -280,6 +281,7 @@ private slots:
     void pageBottomClearsBarAndKeyboard();
     void barRisesForItsOwnKeyboardOnly();
     void startPageClearsTheCutout();
+    void startPageStaysOutOfTheTabView();
     void sitesAskBeforeTheyReadTheClipboard();
     void sitesOutOfSightNeverReadTheClipboard();
     void engineGetsTheCopiedText();
@@ -6568,6 +6570,53 @@ void tst_qmlload::startPageClearsTheCutout()
     QCOMPARE(start->y(), inset);
     QCOMPARE(start->y() + start->height(), area->height());
     QCOMPARE(start->width(), area->width());
+}
+
+void tst_qmlload::startPageStaysOutOfTheTabView()
+{
+    FingerWindow host(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    const int visits = 5;
+    for (int i = 0; i < visits; ++i) {
+        const QString url = QStringLiteral("https://site%1.example/").arg(i);
+        m_core->history()->visit(url, url);
+    }
+    m_core->tabs()->newTab(QString());
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *startPage = find(QStringLiteral("startPage"));
+    const auto contentHeight = [&]() { return startPage->property("contentHeight").toReal(); };
+    const QList<QObject *> rows = findAll(QStringLiteral("recentPageRow"));
+    QCOMPARE(rows.count(), visits);
+    QObject *last = rows.last();
+    QTRY_VERIFY(contentHeight() > visits * last->property("height").toReal());
+
+    const QColor paint(Qt::magenta);
+    evaluate(last, QStringLiteral("Qt.createQmlObject('import QtQuick 2.6; Rectangle {"
+                                  " anchors.fill: parent; color: \"%1\" }', this)")
+                       .arg(paint.name()));
+    auto *root = qobject_cast<QQuickItem *>(m_window.data());
+    const auto painted = [&]() {
+        const QSharedPointer<QQuickItemGrabResult> grab = root->grabToImage();
+        if (!grab || !QSignalSpy(grab.data(), &QQuickItemGrabResult::ready).wait()) {
+            return -1;
+        }
+        const QImage shot = grab->image();
+        int lines = 0;
+        for (int y = 0; y < shot.height(); ++y) {
+            lines += shot.pixelColor(shot.width() / 2, y) == paint ? 1 : 0;
+        }
+        return lines;
+    };
+
+    page->setProperty("fullHeight", contentHeight() * 2 / 3);
+    QCOMPARE(page->property("tabsOffset").toReal(), 0.0);
+    startPage->setProperty("contentY", contentHeight() - startPage->property("height").toReal());
+    QCOMPARE(painted(), last->property("height").toInt());
+
+    startPage->setProperty("contentY", 0);
+    pullUpToTabs();
+    QTRY_COMPARE(page->property("tabsOffset").toReal(), page->property("fullHeight").toReal());
+    QCOMPARE(painted(), 0);
 }
 
 void tst_qmlload::sitesAskBeforeTheyReadTheClipboard()

@@ -56,6 +56,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Taps and scrolls just above the address bar work on the start page (#105)
 - The cover's Downloads, History and Bookmarks buttons open their page also when Salama was left on another page, such as Settings (#144)
 - The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
+- The last pages under "Recently visited" no longer show through the tab grid, where they looked like search results (#161)
 - With every section switched off, the start page stays empty instead of saying "Nothing here yet" (#122)
 - Removing a bookmark from the Bookmarks page works again. The bookmark used to come back (#154)
 - Editing a bookmark right after removing another one no longer overwrites the wrong bookmark (#89)
