@@ -7,6 +7,7 @@ $ git clone https://github.com/muhnschein/salama.git
 $ cd salama
 $ ci/verify-release.sh          # latest release
 $ ci/verify-release.sh 0.9.0    # or given one
+$ ci/verify-release.sh --help   # every option
 ```
 
 Needs Linux on x86_64, git, curl, Podman (rootless fine) or Docker. Both installed: Docker
@@ -22,6 +23,7 @@ disk.
 | `VERIFIED` | 0 | Same file as published. |
 | `SAME FILES` | 1 | Every file inside matches; packaging (build time, file dates, host) differs. Expected for 0.8.0 and earlier, which predate reproducible builds. |
 | `DIFFERENT` | 2 | Files differ. Please open issue with output. |
+| none | 3 | Couldn't check; message says why. |
 
 Rootless Podman, 0.8.0 and earlier or upstream image (below): its build user is uid
 100000, beyond the 65536 subordinate ids a user gets by default. Once:

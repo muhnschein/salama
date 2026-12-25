@@ -5,6 +5,14 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Changed
+- The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
+
+### Fixed
+- Long words and web addresses wrap in reader view instead of running off the side of the screen (#103)
+- One tap on the reader button leaves reader view again, also after you tapped a footnote (#117)
+- Czech and Latvian no longer promise that DNS over HTTPS hides which site you open, Finnish certificate details say "Valid until" again, and stray formal wording is gone from nine languages (#124)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
