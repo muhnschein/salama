@@ -65,6 +65,7 @@ Item {
                 width: parent.width
                 url: "https://sailfishos.org"
                 title: menu.pageTitle
+                tlsKnown: true
             }
 
             Grid {

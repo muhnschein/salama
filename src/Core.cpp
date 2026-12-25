@@ -79,6 +79,7 @@ void Core::clearOnClose()
     m_history.clear();
     m_downloads.clear();
     m_tabs.closedTabs()->clear();
+    m_settings.searchEngines()->forgetFoundEngines();
 }
 
 Storage &Core::storage()
@@ -164,6 +165,11 @@ OmnibarModel *Core::omnibar()
 EngineMessages *Core::engineMessages()
 {
     return &m_engineMessages;
+}
+
+EngineNotices *Core::engineNotices()
+{
+    return &m_engineNotices;
 }
 
 PageActivity *Core::pageActivity()

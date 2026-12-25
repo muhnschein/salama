@@ -19,6 +19,16 @@ bool isDecision(int kind, int decision)
            (decision == SitePermissions::Ask && SitePermissions::canAsk(kind));
 }
 
+QString siteOf(int kind, const QString &url)
+{
+    QString origin = EnginePermissions::originOf(url);
+    const QString http = QStringLiteral("http://");
+    if (kind != SitePermissions::TrackingProtection || !origin.startsWith(http)) {
+        return origin;
+    }
+    return EnginePermissions::originOf(QStringLiteral("https://") + origin.mid(http.size()));
+}
+
 }
 
 QStringList permissionTypesOf(int kind)
@@ -128,6 +138,7 @@ void SitePermissions::observe(const QString &topic, const QVariant &data)
         return;
     }
     QVector<Exception> exceptions;
+    QStringList misplaced;
     for (const EnginePermissions::Entry &permission : EnginePermissions::parse(data)) {
         const int kind = permissionKindOf(permission.type);
         const int decision = permission.capability;
@@ -135,22 +146,30 @@ void SitePermissions::observe(const QString &topic, const QVariant &data)
             (decision == Ask && !canAsk(kind))) {
             continue;
         }
-        const auto same = [kind, &permission](const Exception &exception) {
-            return exception.kind == kind && exception.origin == permission.origin;
+        const QString site = siteOf(kind, permission.origin);
+        if (site != permission.origin) {
+            misplaced.append(permission.origin);
+        }
+        const auto same = [kind, &site](const Exception &exception) {
+            return exception.kind == kind && exception.origin == site;
         };
         if (std::none_of(exceptions.cbegin(), exceptions.cend(), same)) {
-            exceptions.append({kind, permission.origin, decision});
+            exceptions.append({kind, site, decision});
         }
     }
     beginResetModel();
     m_exceptions = exceptions;
     endResetModel();
     touch();
+    for (const QString &origin : misplaced) {
+        send(QStringLiteral("add"), TrackingProtection, siteOf(TrackingProtection, origin), Allow);
+        send(QStringLiteral("remove"), TrackingProtection, origin, 0);
+    }
 }
 
 int SitePermissions::decision(int kind, const QString &origin) const
 {
-    const int row = rowOf(kind, originOf(origin));
+    const int row = rowOf(kind, siteOf(kind, origin));
     if (row < 0) {
         return Default;
     }
@@ -166,13 +185,13 @@ int SitePermissions::count(int kind) const
 
 int SitePermissions::originCount(const QString &origin) const
 {
-    const QString site = originOf(origin);
-    if (site.isEmpty()) {
+    if (originOf(origin).isEmpty()) {
         return 0;
     }
-    return int(
-        std::count_if(m_exceptions.cbegin(), m_exceptions.cend(),
-                      [&site](const Exception &exception) { return exception.origin == site; }));
+    return int(std::count_if(m_exceptions.cbegin(), m_exceptions.cend(),
+                             [&origin](const Exception &exception) {
+                                 return exception.origin == siteOf(exception.kind, origin);
+                             }));
 }
 
 void SitePermissions::set(int kind, const QString &origin, int decision)
@@ -181,7 +200,7 @@ void SitePermissions::set(int kind, const QString &origin, int decision)
         remove(kind, origin);
         return;
     }
-    const QString site = originOf(origin);
+    const QString site = siteOf(kind, origin);
     if (site.isEmpty() || permissionTypesOf(kind).isEmpty()) {
         return;
     }
@@ -194,7 +213,7 @@ void SitePermissions::set(int kind, const QString &origin, int decision)
 
 void SitePermissions::remove(int kind, const QString &origin)
 {
-    const QString site = originOf(origin);
+    const QString site = siteOf(kind, origin);
     if (site.isEmpty() || permissionTypesOf(kind).isEmpty()) {
         return;
     }
@@ -220,15 +239,14 @@ void SitePermissions::removeAll(int kind)
 
 void SitePermissions::removeAllForOrigin(const QString &origin)
 {
-    const QString site = originOf(origin);
     QVector<int> kinds;
     for (const Exception &exception : m_exceptions) {
-        if (exception.origin == site) {
+        if (exception.origin == siteOf(exception.kind, origin)) {
             kinds.append(exception.kind);
         }
     }
     for (int kind : kinds) {
-        remove(kind, site);
+        remove(kind, origin);
     }
 }
 
@@ -244,7 +262,7 @@ QString SitePermissions::originOf(const QString &url)
 
 void SitePermissions::adopt(int kind, const QString &origin, int decision)
 {
-    const QString site = originOf(origin);
+    const QString site = siteOf(kind, origin);
     if (site.isEmpty() || permissionTypesOf(kind).isEmpty()) {
         return;
     }

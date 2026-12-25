@@ -32,10 +32,18 @@ Item {
     property color themeColor: "black"
     property QtObject security: QtObject {
         property bool validState: true
-        property bool allGood: true
+        readonly property bool allGood: isSecure && !isBroken && !domainMismatch
+                                        && !notValidAtThisTime && !untrusted && !usesWeakCrypto
+                                        && !loadedMixedActiveContent && !loadedMixedDisplayContent
+                                        && subjectDisplayName.length > 0
+        property bool isSecure: true
+        property bool isBroken: false
         property bool domainMismatch: false
         property bool notValidAtThisTime: false
         property bool untrusted: false
+        property bool usesWeakCrypto: false
+        property bool loadedMixedActiveContent: false
+        property bool loadedMixedDisplayContent: false
         property bool blockedTrackingContent: false
         property string subjectDisplayName: ""
         property string issuerDisplayName: ""
