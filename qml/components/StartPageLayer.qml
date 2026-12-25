@@ -9,6 +9,7 @@ Loader {
     signal openRequested(string url)
 
     objectName: "startPageLayer"
+    clip: true
     active: TabModel.activeTabId > 0 && TabModel.activeUrl.length === 0
     sourceComponent: Component {
         StartPageView {
