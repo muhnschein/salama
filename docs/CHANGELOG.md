@@ -5,6 +5,14 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Fixed
+- Deleting a tab group that holds all open tabs no longer leaves new tabs in a group that is gone, where nothing leads to them (#91)
+- "Desktop version" stays on for a tab when you come back to it after using many others (#106)
+- A link opened from another app no longer loads another page of the first tab group next to it (#108)
+- Closing a tab no longer loads an older tab again in the background (#109)
+- Pages opened as "Background tab" and first read after a restart of Salama are in the history (#110)
+- Tabs of an ungrouped tab group get their lasting place in the grid right away, and don't jump later (#111)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

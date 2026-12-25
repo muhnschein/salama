@@ -22,6 +22,7 @@ private slots:
     void historyRowsGetTitlesAndIcons();
     void wiresFaviconsAndActiveUrlToBookmarks();
     void restoresState();
+    void tabsReadAfterARestartReachTheHistory();
     void wiresPlaybackToPageMedia();
     void omnibarSearchesTheModels();
     void historyNotRemembered();
@@ -134,6 +135,41 @@ void tst_core::restoresState()
              static_cast<int>(DownloadModel::Failed));
     QCOMPARE(core.bookmarks()->activeUrl(), QStringLiteral("https://a.example/"));
     QCOMPARE(core.tabs()->liveTabLimit(), 5);
+}
+
+void tst_core::tabsReadAfterARestartReachTheHistory()
+{
+    const auto visits = [](const HistoryModel &history) {
+        int total = 0;
+        for (const HistoryModel::Entry &entry : history.allEntries()) {
+            total += entry.visitCount;
+        }
+        return total;
+    };
+    QTemporaryDir dir;
+    const QString config = dir.path() + QStringLiteral("/salama.conf");
+    const QString front = QStringLiteral("https://news.example/");
+    const QString article = QStringLiteral("https://news.example/article");
+    int frontId = 0;
+    int behind = 0;
+    {
+        Core core(dir.path(), config, dir.path());
+        frontId = core.tabs()->newTab(front);
+        core.tabs()->updateUrl(frontId, front);
+        behind = core.tabs()->newTabBehind(article, QStringLiteral("Article"));
+        QCOMPARE(core.history()->count(), 1);
+    }
+    {
+        Core core(dir.path(), config, dir.path());
+        core.tabs()->updateUrl(frontId, front);
+        QCOMPARE(visits(*core.history()), 1);
+        core.tabs()->activateTabById(behind);
+        core.tabs()->updateUrl(behind, article);
+        QCOMPARE(core.history()->count(), 2);
+    }
+    Core core(dir.path(), config, dir.path());
+    core.tabs()->updateUrl(behind, article);
+    QCOMPARE(visits(*core.history()), 2);
 }
 
 void tst_core::wiresPlaybackToPageMedia()

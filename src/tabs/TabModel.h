@@ -54,7 +54,8 @@ public:
         Group,
         Live,
         Media,
-        Muted
+        Muted,
+        DesktopVersion
     };
 
     enum MediaState // NOSONAR(cpp:S3642)
@@ -137,6 +138,7 @@ public:
     void setMediaMetadata(int tabId, const MediaMetadata &metadata);
     bool isMuted(int tabId) const;
     void setMuted(int tabId, bool muted);
+    Q_INVOKABLE void setDesktopVersion(int tabId, bool desktop);
 
     const QList<TabGroup> &groups() const;
     int groupIndexOf(int groupId) const;
@@ -189,6 +191,7 @@ private:
     void applyCurrentGroup(int groupId);
     int successorOf(int index) const;
     int mostRecentTabId(int groupId) const;
+    int mostRecentTabOutside(int groupId) const;
     int groupRowFor(int index) const;
     void stampActive();
     void notifyRow(int index, Role role);
@@ -208,6 +211,7 @@ private:
     QSet<int> m_liveIds;
     QHash<int, MediaState> m_media;
     QSet<int> m_muted;
+    QSet<int> m_desktop;
     QHash<int, MediaMetadata> m_metadata;
     int m_liveLimit = 0;
     int m_activeTabId = 0;

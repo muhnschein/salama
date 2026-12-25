@@ -434,6 +434,7 @@ WebViewPage {
                         || browserPage.status === PageStatus.Deactivating)
             visible: !browserPage.linkPreviewShown
             downloadsEnabled: true
+            desktopMode: desktopVersion
 
             property ViewChrome viewChrome: ViewChrome {
                 view: webView

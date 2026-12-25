@@ -56,6 +56,9 @@ void TabModel::load()
 
     for (const Tab &tab : m_tabs) {
         m_activationClock = std::max(m_activationClock, tab.lastActive);
+        if (tab.lastActive == 0 && !tab.url.isEmpty()) {
+            m_awaitingVisit.append(tab.id);
+        }
     }
 
     m_currentGroupId = m_persistence->loadCurrentGroupId();
@@ -158,6 +161,8 @@ QVariant TabModel::data(const QModelIndex &index, int role) const
         return shownMediaState(tab.id);
     case Role::Muted:
         return m_muted.contains(tab.id);
+    case Role::DesktopVersion:
+        return m_desktop.contains(tab.id);
     default:
         return {};
     }
@@ -176,6 +181,7 @@ QHash<int, QByteArray> TabModel::roleNames() const
         {roleId(Role::Live), QByteArrayLiteral("liveTab")},
         {roleId(Role::Media), QByteArrayLiteral("mediaState")},
         {roleId(Role::Muted), QByteArrayLiteral("muted")},
+        {roleId(Role::DesktopVersion), QByteArrayLiteral("desktopVersion")},
     };
 }
 
@@ -280,9 +286,7 @@ int TabModel::insertTab(const QString &url, const QString &title)
     m_tabs.append(tab);
     endInsertRows();
     m_awaitingVisit.append(tab.id);
-    if (tab.groupId == m_currentGroupId) {
-        m_groupTabs->append(tab.id);
-    }
+    m_groupTabs->insert(groupRowFor(index), tab.id);
     m_groupModel->changed(groupIndexOf(tab.groupId), TabGroupModel::Role::TabCount);
 
     if (m_persistence != nullptr) {
@@ -300,7 +304,9 @@ int TabModel::newTabInDefaultGroup(const QString &url)
     if (isExternalUrl(url)) {
         return 0;
     }
-    setCurrentGroupId(defaultGroupId());
+    if (m_currentGroupId != defaultGroupId()) {
+        applyCurrentGroup(defaultGroupId());
+    }
     return newTab(url);
 }
 
@@ -370,15 +376,7 @@ int TabModel::successorOf(int index) const
             return m_tabs.at(i).id;
         }
     }
-    int successor = 0;
-    qint64 latest = -1;
-    for (int i = 0; i < m_tabs.count(); ++i) {
-        if (i != index && m_tabs.at(i).lastActive > latest) {
-            latest = m_tabs.at(i).lastActive;
-            successor = m_tabs.at(i).id;
-        }
-    }
-    return successor;
+    return mostRecentTabOutside(closing.groupId);
 }
 
 int TabModel::mostRecentTabId(int groupId) const
@@ -387,6 +385,19 @@ int TabModel::mostRecentTabId(int groupId) const
     qint64 latest = -1;
     for (const Tab &tab : m_tabs) {
         if (tab.groupId == groupId && tab.lastActive > latest) {
+            latest = tab.lastActive;
+            recent = tab.id;
+        }
+    }
+    return recent;
+}
+
+int TabModel::mostRecentTabOutside(int groupId) const
+{
+    int recent = 0;
+    qint64 latest = -1;
+    for (const Tab &tab : m_tabs) {
+        if (tab.groupId != groupId && tab.lastActive > latest) {
             latest = tab.lastActive;
             recent = tab.id;
         }
@@ -410,6 +421,7 @@ void TabModel::closeTab(int index)
     m_awaitingVisit.removeAll(closing.id);
     m_media.remove(closing.id);
     m_muted.remove(closing.id);
+    m_desktop.remove(closing.id);
     m_metadata.remove(closing.id);
     m_groupTabs->remove(closing.id);
     m_groupModel->changed(groupIndexOf(closing.groupId), TabGroupModel::Role::TabCount);
@@ -465,6 +477,7 @@ void TabModel::closeAllTabs()
     m_liveIds.clear();
     m_media.clear();
     m_muted.clear();
+    m_desktop.clear();
     m_metadata.clear();
     m_groupTabs->reset(QList<int>());
     m_groupModel->changedAll(TabGroupModel::Role::TabCount);
@@ -761,6 +774,20 @@ void TabModel::setMuted(int tabId, bool muted)
     }
 }
 
+void TabModel::setDesktopVersion(int tabId, bool desktop)
+{
+    const int index = indexOf(tabId);
+    if (index < 0 || m_desktop.contains(tabId) == desktop) {
+        return;
+    }
+    if (desktop) {
+        m_desktop.insert(tabId);
+    } else {
+        m_desktop.remove(tabId);
+    }
+    notifyRow(index, Role::DesktopVersion);
+}
+
 void TabModel::discardThumbnail(const QString &path) const
 {
     if (path.isEmpty() || m_thumbnailDirectory.isEmpty()) {
@@ -885,6 +912,15 @@ bool TabModel::removeGroup(int groupId)
     if (groupId == m_currentGroupId) {
         setCurrentGroupId(m_groups.at(index - 1).id);
     }
+    const int activeIndex = activeTabIndex();
+    if (activeIndex >= 0 && m_tabs.at(activeIndex).groupId == groupId) {
+        const int staying = mostRecentTabOutside(groupId);
+        if (staying == 0) {
+            closeAllTabs();
+        } else {
+            setActiveTab(staying);
+        }
+    }
     for (int i = m_tabs.count() - 1; i >= 0; --i) {
         if (m_tabs.at(i).groupId == groupId) {
             closeTab(i);
@@ -917,7 +953,7 @@ bool TabModel::moveTabToGroup(int tabId, int groupId)
     if (oldGroup == m_currentGroupId) {
         m_groupTabs->remove(tab.id);
     } else if (groupId == m_currentGroupId) {
-        m_groupTabs->append(tab.id);
+        m_groupTabs->insert(groupRowFor(index), tab.id);
     }
     for (const int group : {oldGroup, groupId}) {
         m_groupModel->changed(groupIndexOf(group), TabGroupModel::Role::TabCount);
@@ -946,7 +982,7 @@ bool TabModel::ungroup(int groupId)
         notifyRow(i, Role::Group);
         persist(tab);
         if (home == m_currentGroupId) {
-            m_groupTabs->append(tab.id);
+            m_groupTabs->insert(groupRowFor(i), tab.id);
         }
     }
     m_groupModel->changed(groupIndexOf(home), TabGroupModel::Role::TabCount);

@@ -27,7 +27,7 @@ public:
     Q_INVOKABLE void moveTab(int from, int to);
 
     void reset(const QList<int> &tabIds);
-    void append(int tabId);
+    void insert(int row, int tabId);
     void remove(int tabId);
     void moveTabRow(int from, int to);
     void changed(int tabId, int role);

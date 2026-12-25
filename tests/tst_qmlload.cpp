@@ -199,6 +199,10 @@ private slots:
     void barStaysSlimWhileDragged();
     void recentlyClosedTabs();
     void pagesBeyondTheLimitUnload();
+    void closingATabReloadsNoOther();
+    void desktopVersionOutlivesUnloading();
+    void sharedLinkLoadsOnlyItself();
+    void deletingTheOnlyGroupWithTabs();
     void restoredTabsLoadLazily();
     void browserMenu();
     void menuSheetLayout();
@@ -273,6 +277,7 @@ private slots:
 
 private:
     bool loadWindow();
+    bool restart();
     void forgetStartupMessages();
     bool startWithoutTabs(bool tutorialShown = true);
     QObject *find(const QString &name) const;
@@ -351,6 +356,15 @@ bool tst_qmlload::loadWindow()
     }
     m_window.reset(component.create());
     return !m_window.isNull() && find(QStringLiteral("browserPage")) != nullptr;
+}
+
+bool tst_qmlload::restart()
+{
+    m_window.reset();
+    m_engine.reset();
+    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
+                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    return loadWindow();
 }
 
 bool tst_qmlload::startWithoutTabs(bool tutorialShown)
@@ -3441,6 +3455,81 @@ void tst_qmlload::pagesBeyondTheLimitUnload()
     QVERIFY(loaders.at(0)->property("active").toBool());
     QVERIFY(!loaders.at(1)->property("active").toBool());
     QCOMPARE(currentWebView()->property("url").toUrl().toString(), QLatin1String(FirstPage));
+}
+
+void tst_qmlload::closingATabReloadsNoOther()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->setLiveTabLimit(3);
+    const int first = tabs->activeTabId();
+    for (const char *url :
+         {"https://two.example/", "https://three.example/", "https://four.example/"}) {
+        tabs->newTab(QLatin1String(url));
+    }
+    QObject *oldest = findAll(QStringLiteral("webViewLoader")).first();
+    QCOMPARE(oldest->property("tabId").toInt(), first);
+    QVERIFY(!oldest->property("active").toBool());
+
+    tabs->closeActiveTab();
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://three.example/"));
+    QVERIFY(oldest->property("liveTab").toBool());
+    QVERIFY(!oldest->property("active").toBool());
+    QCOMPARE(findAll(QStringLiteral("webView")).count(), 2);
+
+    tabs->activateTabById(first);
+    QVERIFY(oldest->property("active").toBool());
+    QCOMPARE(currentWebView()->property("url").toUrl().toString(), QLatin1String(FirstPage));
+}
+
+void tst_qmlload::desktopVersionOutlivesUnloading()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->setLiveTabLimit(1);
+    const int first = tabs->activeTabId();
+    tapBar(QStringLiteral("menu"));
+    click(find(QStringLiteral("desktopMenuButton")));
+    QVERIFY(currentWebView()->property("desktopMode").toBool());
+
+    tabs->newTab(QStringLiteral("https://two.example/"));
+    QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
+    QVERIFY(!currentWebView()->property("desktopMode").toBool());
+    tabs->activateTabById(first);
+    QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
+    QCOMPARE(currentWebView()->property("url").toUrl().toString(), QLatin1String(FirstPage));
+    QVERIFY(currentWebView()->property("desktopMode").toBool());
+    QVERIFY(find(QStringLiteral("desktopMenuButton"))->property("checked").toBool());
+}
+
+void tst_qmlload::sharedLinkLoadsOnlyItself()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->groupModel()->addGroup(QStringLiteral("Work"));
+    tabs->newTab(QStringLiteral("https://work.example/"));
+    QVERIFY(restart());
+    QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
+
+    evaluate(m_window.data(), QStringLiteral("openSharedLink('https://shared.example/')"));
+    QCOMPARE(currentWebView()->property("url").toUrl(),
+             QUrl(QStringLiteral("https://shared.example/")));
+    QCOMPARE(findAll(QStringLiteral("webView")).count(), 2);
+}
+
+void tst_qmlload::deletingTheOnlyGroupWithTabs()
+{
+    TabModel *tabs = m_core->tabs();
+    const int first = tabs->activeTabId();
+    const int work = tabs->groupModel()->addGroup(QStringLiteral("Work"));
+    tabs->newTab(QStringLiteral("https://one.example/"));
+    tabs->newTab(QStringLiteral("https://two.example/"));
+    tabs->closeTabById(first);
+
+    QVERIFY(tabs->groupModel()->removeGroup(work));
+    QCOMPARE(tabs->groups().count(), 1);
+    QCOMPARE(tabs->count(), 1);
+    QCOMPARE(tabs->currentGroupIndex(), 0);
+    QVERIFY(find(QStringLiteral("startPageLayer"))->property("active").toBool());
+    QVERIFY(restart());
+    QCOMPARE(m_core->tabs()->groups().count(), 1);
 }
 
 void tst_qmlload::restoredTabsLoadLazily()
