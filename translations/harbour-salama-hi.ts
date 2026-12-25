@@ -268,6 +268,24 @@
     </message>
 </context>
 <context>
+    <name>ClipboardPermissionDialog</name>
+    <message>
+        <source>Allow</source>
+        <extracomment>Lets the site read what was copied, this once</extracomment>
+        <translation>अनुमति दें</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <extracomment>Refuses the site this time; it may ask again</extracomment>
+        <translation>अभी नहीं</translation>
+    </message>
+    <message>
+        <source>Allow %1 to read the clipboard?</source>
+        <extracomment>%1 is the site asking, its host alone. &quot;Read&quot; as in: get the text that was copied last</extracomment>
+        <translation>%1 को क्लिपबोर्ड पढ़ने की अनुमति दें?</translation>
+    </message>
+</context>
+<context>
     <name>CoverDownloads</name>
     <message>
         <source>Downloading</source>

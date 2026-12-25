@@ -47,6 +47,7 @@ using Salama::DohSettings;
 using Salama::EngineMessages;
 using Salama::HistoryModel;
 using Salama::NotificationPermissions;
+using Salama::PageClipboard;
 using Salama::PrivacySettings;
 using Salama::Reader;
 using Salama::ReaderSettings;
@@ -227,6 +228,12 @@ private slots:
     void linkSheetsDoNotScroll();
     void linkPreview();
     void bannersEndThePage();
+    void pageBottomClearsBarAndKeyboard();
+    void barRisesForItsOwnKeyboardOnly();
+    void startPageClearsTheCutout();
+    void sitesAskBeforeTheyReadTheClipboard();
+    void sitesOutOfSightNeverReadTheClipboard();
+    void engineGetsTheCopiedText();
     void historyPage();
     void searchFieldsKeepTheKeyboard();
     void bookmarksPage();
@@ -1252,7 +1259,7 @@ void tst_qmlload::omnibarForANewTab()
     QCOMPARE(titleOf(omnibarRows(root).first()), QStringLiteral("Forest wiki"));
     QVERIFY(!find(QStringLiteral("omnibarGoAction"))->property("visible").toBool());
     QVERIFY(!find(QStringLiteral("omnibarSearchAction"))->property("visible").toBool());
-    QCOMPARE(paneItem->y(), find(QStringLiteral("viewArea"))->property("y").toReal());
+    QCOMPARE(paneItem->y(), page->property("cutoutInset").toReal());
     QCOMPARE(paneItem->y() + paneItem->height(), bar->property("y").toReal());
     QCOMPARE(find(QStringLiteral("navigationBarGesture"))->property("reach").toReal(), qreal(0));
 
@@ -1509,8 +1516,10 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(inset > 0);
 
     QObject *viewArea = find(QStringLiteral("viewArea"));
-    QCOMPARE(viewArea->property("y").toReal(), inset);
-    QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar - inset);
+    QCOMPARE(viewArea->property("y").toReal(), qreal(0));
+    QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar);
+    QCOMPARE(webView->property("y").toReal(), inset);
+    QCOMPARE(webView->property("width").toReal(), page->property("width").toReal());
     QCOMPARE(webView->property("height").toReal(), pageHeight - fullBar - inset);
     QCOMPARE(find(QStringLiteral("cutoutBand"))->property("height").toReal(), inset);
     QCOMPARE(bar->property("y").toReal(), pageHeight - fullBar);
@@ -1527,7 +1536,7 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(bar->property("compact").toBool());
     QTRY_COMPARE(bar->property("height").toReal(), slimBar);
     QCOMPARE(bar->property("y").toReal(), pageHeight - slimBar);
-    QCOMPARE(viewArea->property("height").toReal(), pageHeight - slimBar - inset);
+    QCOMPARE(webView->property("height").toReal(), pageHeight - slimBar - inset);
     QObject *slimGesture = find(QStringLiteral("navigationBarGesture"));
     const qreal strip = slimGesture->property("strip").toReal();
     QCOMPARE(strip, slimBar);
@@ -1560,7 +1569,7 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(!bar->property("compact").toBool());
     webView->setProperty("loading", false);
     QTRY_COMPARE(bar->property("height").toReal(), fullBar);
-    QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar - inset);
+    QCOMPARE(webView->property("height").toReal(), pageHeight - fullBar - inset);
     QVERIFY(addressLabel->property("font").value<QFont>().pixelSize() > slimSize);
     QCOMPARE(background->property("color").value<QColor>().alpha(), 255);
     QVERIFY(find(QStringLiteral("menuButton"))->property("visible").toBool());
@@ -1703,7 +1712,6 @@ void tst_qmlload::fullscreenVideoFillsTheScreen()
 {
     QObject *view = currentWebView();
     QObject *page = find(QStringLiteral("browserPage"));
-    QObject *area = find(QStringLiteral("viewArea"));
     QObject *bar = find(QStringLiteral("navigationBar"));
     QObject *button = find(QStringLiteral("fullscreenCloseButton"));
     QObject *timer = find(QStringLiteral("fullscreenCloseTimer"));
@@ -1711,9 +1719,10 @@ void tst_qmlload::fullscreenVideoFillsTheScreen()
                 .toStringList()
                 .contains(m_core->engineMessages()->fullscreenMessage()));
     const qreal whole = page->property("height").toReal();
-    const qreal usual = area->property("height").toReal();
+    const qreal usual = view->property("height").toReal();
     const qreal inset = page->property("pageCutoutInset").toReal();
     QVERIFY(usual < whole);
+    QCOMPARE(view->property("y").toReal(), inset);
     QVERIFY(inset > 0);
     QVERIFY(!button->property("visible").toBool());
 
@@ -1721,8 +1730,8 @@ void tst_qmlload::fullscreenVideoFillsTheScreen()
     QVERIFY(bar->property("editing").toBool());
     sayFullscreen(view, true);
     QVERIFY(!bar->property("editing").toBool());
-    QCOMPARE(area->property("height").toReal(), whole);
-    QCOMPARE(area->property("y").toReal(), qreal(0));
+    QCOMPARE(view->property("height").toReal(), whole);
+    QCOMPARE(view->property("y").toReal(), qreal(0));
     QVERIFY(!bar->property("visible").toBool());
     QVERIFY(timer->property("running").toBool());
     QVERIFY(button->property("fullscreen").toBool());
@@ -1736,8 +1745,8 @@ void tst_qmlload::fullscreenVideoFillsTheScreen()
              QVariant(m_core->engineMessages()->exitFullscreenMessage()));
 
     sayFullscreen(view, false);
-    QCOMPARE(area->property("height").toReal(), usual);
-    QCOMPARE(area->property("y").toReal(), inset);
+    QCOMPARE(view->property("height").toReal(), usual);
+    QCOMPARE(view->property("y").toReal(), inset);
     QVERIFY(bar->property("visible").toBool());
     QTRY_VERIFY(!button->property("visible").toBool());
 }
@@ -5613,6 +5622,157 @@ void tst_qmlload::linkPreview()
     QCOMPARE(errors.all(), QString());
 }
 
+void tst_qmlload::pageBottomClearsBarAndKeyboard()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    auto *root = qobject_cast<QQuickItem *>(page);
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    auto *view = qobject_cast<QQuickItem *>(currentWebView());
+    const qreal full = page->property("fullHeight").toReal();
+    const qreal keyboard = full / 3;
+    const qreal usual = view->height();
+    QVERIFY(page->property("pageCutoutInset").toReal() > 0);
+    page->setProperty("height", full - keyboard);
+    QCOMPARE(page->property("fullHeight").toReal(), full);
+    QCOMPARE(view->height(), usual);
+
+    const qreal platformMargin = keyboard + view->y() + view->height() - full;
+    const qreal pageEnd = view->mapToItem(root, QPointF(0, view->height())).y() - platformMargin;
+    QCOMPARE(pageEnd, full - keyboard);
+    QVERIFY(bar->y() >= pageEnd);
+
+    page->setProperty("height", full);
+    QCOMPARE(bar->y(), full - bar->height());
+}
+
+void tst_qmlload::barRisesForItsOwnKeyboardOnly()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *findBar = find(QStringLiteral("findBar"));
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    const qreal full = page->property("fullHeight").toReal();
+    const qreal keyboard = full / 3;
+
+    evaluate(bar, QStringLiteral("beginEditing(false)"));
+    page->setProperty("height", full - keyboard);
+    QCOMPARE(bar->y() + bar->height(), full - keyboard);
+    evaluate(bar, QStringLiteral("endEditing()"));
+    QCOMPARE(bar->y() + bar->height(), full);
+
+    evaluate(findBar, QStringLiteral("open()"));
+    QCOMPARE(bar->y() + bar->height(), full - keyboard);
+    evaluate(findBar, QStringLiteral("close()"));
+    QCOMPARE(bar->y() + bar->height(), full);
+    page->setProperty("height", full);
+}
+
+void tst_qmlload::startPageClearsTheCutout()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    auto *area = qobject_cast<QQuickItem *>(find(QStringLiteral("viewArea")));
+    m_core->tabs()->newTab(QString());
+    auto *start = qobject_cast<QQuickItem *>(find(QStringLiteral("startPageLayer")));
+    const qreal inset = page->property("pageCutoutInset").toReal();
+    QVERIFY(inset > 0);
+    QCOMPARE(start->y(), inset);
+    QCOMPARE(start->y() + start->height(), area->height());
+    QCOMPARE(start->width(), area->width());
+}
+
+void tst_qmlload::sitesAskBeforeTheyReadTheClipboard()
+{
+    QObject *view = currentWebView();
+    const PageClipboard *clipboard = m_core->pageClipboard();
+    QVERIFY(view->property("messageListeners").toStringList().contains(clipboard->askMessage()));
+    const auto ask = [view, clipboard](int id, int delay) {
+        QMetaObject::invokeMethod(
+            view, "recvAsyncMessage", Q_ARG(QString, clipboard->askMessage()),
+            Q_ARG(QVariant, QVariant(QVariantMap{{QStringLiteral("id"), id},
+                                                 {QStringLiteral("delay"), delay},
+                                                 {QStringLiteral("origin"),
+                                                  QStringLiteral("https://notes.example")}})));
+    };
+    const auto answers = [view, clipboard]() {
+        QStringList said;
+        const QVariantList sent = view->property("messages").toList();
+        for (const QVariant &one : sent) {
+            const QVariantMap sentMessage = one.toMap();
+            if (sentMessage.value(QStringLiteral("name")).toString() ==
+                clipboard->answerMessage()) {
+                const QVariantMap data = sentMessage.value(QStringLiteral("data")).toMap();
+                said.append(
+                    QStringLiteral("%1:%2").arg(data.value(QStringLiteral("id")).toString(),
+                                                data.value(QStringLiteral("accepted")).toString()));
+            }
+        }
+        return said;
+    };
+
+    ask(1, 0);
+    QObject *dialog = currentPage();
+    QCOMPARE(dialog->objectName(), QStringLiteral("clipboardPermissionDialog"));
+    QCOMPARE(find(QStringLiteral("clipboardPermissionQuestion"))->property("text").toString(),
+             QStringLiteral("Allow notes.example to read the clipboard?"));
+    QCOMPARE(answers(), QStringList());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QCOMPARE(answers(), QStringList{QStringLiteral("1:true")});
+    popPage();
+
+    ask(2, 0);
+    QMetaObject::invokeMethod(currentPage(), "reject");
+    QCOMPARE(answers().last(), QStringLiteral("2:false"));
+    popPage();
+
+    ask(3, 60000);
+    dialog = currentPage();
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QCOMPARE(answers().count(), 2);
+    find(QStringLiteral("clipboardPermissionDelay"))->setProperty("running", false);
+    QVERIFY(dialog->property("canAccept").toBool());
+    popPage();
+}
+
+void tst_qmlload::sitesOutOfSightNeverReadTheClipboard()
+{
+    QObject *behind = currentWebView();
+    m_core->tabs()->newTab(QStringLiteral("https://front.example/"));
+    QVERIFY(currentWebView() != behind);
+    const PageClipboard *clipboard = m_core->pageClipboard();
+    QMetaObject::invokeMethod(
+        behind, "recvAsyncMessage", Q_ARG(QString, clipboard->askMessage()),
+        Q_ARG(QVariant, QVariant(QVariantMap{
+                            {QStringLiteral("id"), 7},
+                            {QStringLiteral("delay"), 0},
+                            {QStringLiteral("origin"), QStringLiteral("https://notes.example")}})));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
+    const QVariantMap last = behind->property("messages").toList().last().toMap();
+    QCOMPARE(last.value(QStringLiteral("name")).toString(), clipboard->answerMessage());
+    const QVariantMap answer = last.value(QStringLiteral("data")).toMap();
+    QCOMPARE(answer.value(QStringLiteral("id")).toInt(), 7);
+    QCOMPARE(answer.value(QStringLiteral("accepted")), QVariant(false));
+}
+
+void tst_qmlload::engineGetsTheCopiedText()
+{
+    QObject *scope = find(QStringLiteral("viewArea"));
+    const PageClipboard *clipboard = m_core->pageClipboard();
+    QVERIFY(evaluate(scope, QStringLiteral("WebEngine.observers"))
+                .toStringList()
+                .contains(clipboard->readTopic()));
+    evaluate(scope, QStringLiteral("Clipboard.text = 'copied words'"));
+    evaluate(scope, QStringLiteral("WebEngine.notifications = []"));
+    evaluate(scope, QStringLiteral("WebEngine.recvObserve('clipboard:setdata', '')"));
+    QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.notifications.length")).toInt(), 0);
+    evaluate(scope, QStringLiteral("WebEngine.recvObserve('%1', '')").arg(clipboard->readTopic()));
+    const QVariantList sent = evaluate(scope, QStringLiteral("WebEngine.notifications")).toList();
+    QCOMPARE(sent.count(), 1);
+    QCOMPARE(sent.first().toMap().value(QStringLiteral("topic")).toString(),
+             clipboard->textTopic());
+    QCOMPARE(sent.first().toMap().value(QStringLiteral("value")),
+             QVariant(QStringLiteral("copied words")));
+}
+
 void tst_qmlload::bannersEndThePage()
 {
     QObject *page = find(QStringLiteral("browserPage"));
@@ -8003,8 +8163,9 @@ void tst_qmlload::pagesSleepOutOfSight()
     QCOMPARE(behind->property("frameScripts").toStringList().count(script), 1);
 
     const QStringList topics =
-        activity->topics() +
-        QStringList{m_core->downloads()->topic(), m_core->notificationPermissions()->topic()};
+        activity->topics() + QStringList{m_core->downloads()->topic(),
+                                         m_core->pageClipboard()->readTopic(),
+                                         m_core->notificationPermissions()->topic()};
     QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.observers")).toStringList(), topics);
 
     QVERIFY(front->property("active").toBool());

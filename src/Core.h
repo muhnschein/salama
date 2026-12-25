@@ -6,6 +6,7 @@
 #include "downloads/DownloadModel.h"
 #include "engine/EngineMessages.h"
 #include "engine/PageActivity.h"
+#include "engine/PageClipboard.h"
 #include "engine/PageMedia.h"
 #include "engine/PageScripts.h"
 #include "engine/TabHistory.h"
@@ -54,6 +55,7 @@ public:
     EngineMessages *engineMessages();
     PageActivity *pageActivity();
     PageMedia *pageMedia();
+    PageClipboard *pageClipboard();
     PageScripts *pageScripts();
     TabHistory *tabHistory();
     Reader *reader();
@@ -78,6 +80,7 @@ private:
     EngineMessages m_engineMessages;
     PageActivity m_pageActivity;
     PageMedia m_pageMedia;
+    PageClipboard m_pageClipboard;
     PageScripts m_pageScripts;
     TabHistory m_tabHistory;
     Reader m_reader;

@@ -12,7 +12,6 @@ Loader {
     property bool startPageBehind: false
 
     objectName: "webViewLoader"
-    anchors.fill: parent
     active: shown && liveTab && initialUrl.length > 0
     visible: isCurrent
     onIsCurrentChanged: {

@@ -264,6 +264,24 @@
     </message>
 </context>
 <context>
+    <name>ClipboardPermissionDialog</name>
+    <message>
+        <source>Allow</source>
+        <extracomment>Lets the site read what was copied, this once</extracomment>
+        <translation>Рөхсәт итәргә</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <extracomment>Refuses the site this time; it may ask again</extracomment>
+        <translation>Хәзер түгел</translation>
+    </message>
+    <message>
+        <source>Allow %1 to read the clipboard?</source>
+        <extracomment>%1 is the site asking, its host alone. &quot;Read&quot; as in: get the text that was copied last</extracomment>
+        <translation>%1 алмашу буферын укый алсынмы?</translation>
+    </message>
+</context>
+<context>
     <name>CoverDownloads</name>
     <message>
         <source>Downloading</source>

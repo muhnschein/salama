@@ -10,6 +10,8 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Links that ask for a new tab open in one, and so do pages a site opens when you tap a button. Before, nothing happened (#135)
 - The display stays on while a video with sound plays, and during video calls (#142)
 - Full-screen video fills the screen: the address bar and the band beside the camera cutout go away. Tap for a button that leaves full screen (#143)
+- The address bar no longer covers a field at the bottom of a page, such as a chat box, while you type in it: the keyboard now covers the bar (#150)
+- "Paste" buttons on websites work. Salama asks first whether the site may read the clipboard (#151)
 - The band beside the camera cutout takes the page's dark colour when the page is dark (#120)
 
 ## [0.10.0] - 2026-12-10

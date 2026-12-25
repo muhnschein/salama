@@ -185,6 +185,13 @@ QObject *pageMediaProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     return keepOwnership(registeredCore()->pageMedia());
 }
 
+QObject *pageClipboardProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->pageClipboard());
+}
+
 QObject *pageScriptsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -276,6 +283,8 @@ void registerQmlTypes(Core *core)
                                              &engineMessagesProvider);
     qmlRegisterSingletonType<PageActivity>(ModuleUri, 1, 0, "PageActivity", &pageActivityProvider);
     qmlRegisterSingletonType<PageMedia>(ModuleUri, 1, 0, "PageMedia", &pageMediaProvider);
+    qmlRegisterSingletonType<PageClipboard>(ModuleUri, 1, 0, "PageClipboard",
+                                            &pageClipboardProvider);
     qmlRegisterSingletonType<PageScripts>(ModuleUri, 1, 0, "PageScripts", &pageScriptsProvider);
     qmlRegisterSingletonType<TabHistory>(ModuleUri, 1, 0, "TabHistory", &tabHistoryProvider);
     qmlRegisterSingletonType<Reader>(ModuleUri, 1, 0, "Reader", &readerProvider);

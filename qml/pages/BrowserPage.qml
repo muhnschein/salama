@@ -226,6 +226,9 @@ WebViewPage {
         onRecvObserve: {
             PageActivity.observe(message, data)
             DownloadModel.observe(message, data)
+            if (message === PageClipboard.readTopic) {
+                WebEngine.notifyObservers(PageClipboard.textTopic, Clipboard.text)
+            }
         }
     }
 
@@ -251,6 +254,7 @@ WebViewPage {
             WebEngine.addObserver(PageActivity.topics[i])
         }
         WebEngine.addObserver(DownloadModel.topic)
+        WebEngine.addObserver(PageClipboard.readTopic)
         ensureTab()
         updateCurrentView()
         browserMenu.make(deck.parent)
@@ -293,8 +297,7 @@ WebViewPage {
                 left: parent.left
                 right: parent.right
             }
-            y: browserPage.pageCutoutInset
-            height: browserPage.viewHeight - browserPage.pageCutoutInset
+            height: browserPage.viewHeight
 
             Repeater {
                 id: webViews
@@ -310,7 +313,10 @@ WebViewPage {
             StartPageLayer {
                 id: startPageLayer
 
-                anchors.fill: parent
+                anchors {
+                    fill: parent
+                    topMargin: browserPage.pageCutoutInset
+                }
                 onOpenRequested: browserPage.openUrl(url)
             }
         }
@@ -320,7 +326,7 @@ WebViewPage {
 
             objectName: "navigationBar"
             width: parent.width
-            y: browserPage.height - height
+            y: (editing || findBar.active ? browserPage.height : browserPage.fullHeight) - height
             visible: !browserPage.pageFullscreen
 
             view: browserPage.currentView
@@ -453,6 +459,9 @@ WebViewPage {
             id: webView
 
             objectName: "webView"
+            y: browserPage.pageCutoutInset
+            width: viewArea.width
+            height: viewArea.height - y
             active: isCurrent && !PageActivity.asleep && !browserPage.linkPreviewShown
                     && (browserPage.status === PageStatus.Active
                         || browserPage.status === PageStatus.Deactivating)
@@ -528,6 +537,7 @@ WebViewPage {
             property PageHistoryLink history: PageHistoryLink { view: webView }
             property PageRefreshes refreshes: PageRefreshes { view: webView }
             property PageFullscreen fullscreen: PageFullscreen { view: webView }
+            property PageClipboardLink clipboard: PageClipboardLink { view: webView; pageTabId: tabId; center: browserPage.notifications }
             property PageNewTabLink newTabs: PageNewTabLink { view: webView; onRequested: if (isCurrent) browserPage.openChosen(address, true) }
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
