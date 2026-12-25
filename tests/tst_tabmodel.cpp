@@ -80,6 +80,7 @@ private slots:
     void removingTheFrontTabsGroupFromAnEmptyOne();
     void tabsJoiningAGroupKeepTheirPlace();
     void desktopVersionStaysWithTheTab();
+    void leavingATabGoesBackToTheLastOne();
 };
 
 namespace {
@@ -1947,6 +1948,37 @@ void tst_tabmodel::desktopVersionStaysWithTheTab()
     QVERIFY(role(model, 0, desktopRole).toBool());
     model.setDesktopVersion(one, false);
     QVERIFY(!role(model, 0, desktopRole).toBool());
+}
+
+void tst_tabmodel::leavingATabGoesBackToTheLastOne()
+{
+    TabModel model(nullptr);
+    const int opener = model.newTab(QStringLiteral("https://opener.example/"));
+    const int neighbour = model.newTab(QStringLiteral("https://neighbour.example/"));
+    model.activateTabById(opener);
+    const int file = model.newTab(QStringLiteral("https://files.example/a.pdf"));
+    QSignalSpy activeSpy(&model, &TabModel::activeTabChanged);
+    model.leaveTab(file);
+    QCOMPARE(model.activeTabId(), opener);
+    QCOMPARE(activeSpy.count(), 1);
+    QCOMPARE(model.indexOf(file), -1);
+
+    model.leaveTab(neighbour);
+    QCOMPARE(model.activeTabId(), opener);
+    QCOMPARE(activeSpy.count(), 1);
+    QCOMPARE(model.count(), 1);
+
+    model.addGroup(QStringLiteral("Work"));
+    const int work = model.newTab(QStringLiteral("https://work.example/"));
+    const int workGroup = model.currentGroupId();
+    model.leaveTab(model.newTabInDefaultGroup(QStringLiteral("https://files.example/b.pdf")));
+    QCOMPARE(model.activeTabId(), work);
+    QCOMPARE(model.currentGroupId(), workGroup);
+
+    model.leaveTab(work);
+    model.leaveTab(opener);
+    QCOMPARE(model.count(), 0);
+    QCOMPARE(model.activeTabId(), 0);
 }
 
 QTEST_GUILESS_MAIN(tst_tabmodel)

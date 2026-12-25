@@ -16,6 +16,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Sites allowed to send notifications stay loaded after you use five other tabs, for the three most recent of their tabs (#137)
 - A page that fails to load, such as without a connection, keeps its name and icon in the history and bookmarks (#138)
 - Places inside a page, such as a chapter or a post in a forum topic, are in the history with the page's name and icon (#140)
+- A link to a file opened in a new tab or from another app leaves no empty tab, and the file isn't downloaded again at the next start. Holding a link to a file no longer downloads it for the preview (#152)
 
 ## [0.10.0] - 2026-12-10
 

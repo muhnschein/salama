@@ -113,6 +113,7 @@ public:
     Q_INVOKABLE void closeTabById(int tabId);
     Q_INVOKABLE void moveTab(int from, int to);
     Q_INVOKABLE void closeActiveTab();
+    Q_INVOKABLE void leaveTab(int tabId);
     Q_INVOKABLE void closeAllTabs();
     Q_INVOKABLE int indexOf(int tabId) const;
     Q_INVOKABLE int tabIdForUrl(const QString &url) const;
@@ -194,6 +195,7 @@ private:
     void applyActiveTab(int tabId);
     void applyCurrentGroup(int groupId);
     int successorOf(int index) const;
+    int mostRecentTab(const std::function<bool(const Tab &tab)> &wanted) const;
     int mostRecentTabId(int groupId) const;
     int mostRecentTabOutside(int groupId) const;
     int groupRowFor(int index) const;

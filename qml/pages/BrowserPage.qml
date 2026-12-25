@@ -100,6 +100,7 @@ WebViewPage {
             return
         }
         if (currentView.loading) {
+            currentView.file.settled = true
             currentView.stop()
         } else {
             currentView.reload()
@@ -489,6 +490,7 @@ WebViewPage {
 
             property ReaderMode reader: ReaderMode { view: webView }
             property PageIdentity identity: PageIdentity { view: webView; pageTabId: tabId }
+            property PageFile file: PageFile { view: webView; onBroughtOnlyFile: startPageBehind ? backToStartPage() : TabModel.leaveTab(tabId) }
             property PageMediaLink media: PageMediaLink { view: webView; pageTabId: tabId }
             property PageNotificationLink notices: PageNotificationLink { view: webView; pageTabId: tabId }
             property PageViewport viewport: PageViewport { view: webView }

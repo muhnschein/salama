@@ -228,6 +228,12 @@ private slots:
     void linkMenuForPictures();
     void linkSheetsDoNotScroll();
     void linkPreview();
+    void previewSavesNoFile();
+    void previewOfAPageStopsNoDownload();
+    void linkToAFileLeavesNoTab_data();
+    void linkToAFileLeavesNoTab();
+    void fileFromTheStartPageGoesBackToIt();
+    void downloadsCloseNoPage();
     void bannersEndThePage();
     void historyPage();
     void searchFieldsKeepTheKeyboard();
@@ -282,6 +288,8 @@ private slots:
 private:
     bool loadWindow();
     bool restart();
+    void serveFile(const QString &url);
+    void startDownload(int id, const QString &url);
     QString newestVisit(HistoryModel::Role role) const;
     void visitPage(const QString &url, const QString &title, const QString &icon);
     void forgetStartupMessages();
@@ -371,6 +379,24 @@ bool tst_qmlload::restart()
     m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
                           m_dir->path() + QStringLiteral("/Downloads/Salama")));
     return loadWindow();
+}
+
+void tst_qmlload::serveFile(const QString &url)
+{
+    evaluate(find(QStringLiteral("viewArea")), QStringLiteral("WebEngine.files = ['%1']").arg(url));
+}
+
+void tst_qmlload::startDownload(int id, const QString &url)
+{
+    const QString name = QUrl(url).fileName();
+    m_core->downloads()->observe(
+        m_core->downloads()->topic(),
+        QVariantMap{{QStringLiteral("msg"), QStringLiteral("dl-start")},
+                    {QStringLiteral("id"), id},
+                    {QStringLiteral("displayName"), name},
+                    {QStringLiteral("sourceUrl"), url},
+                    {QStringLiteral("targetPath"),
+                     m_core->downloads()->directory() + QLatin1Char('/') + name}});
 }
 
 QString tst_qmlload::newestVisit(HistoryModel::Role role) const
@@ -5644,6 +5670,157 @@ void tst_qmlload::linkPreview()
     evaluate(menu, QStringLiteral("hide()"));
     tabs->setMediaState(tabs->activeTabId(), TabModel::NoMedia);
     QCOMPARE(errors.all(), QString());
+}
+
+void tst_qmlload::previewSavesNoFile()
+{
+    ScriptErrors errors;
+    const QString file = QStringLiteral("https://files.example/report.pdf");
+    serveFile(file);
+    QObject *menu = find(QStringLiteral("linkMenu"));
+    QObject *view = currentWebView();
+    holdOn(view, heldOn(file, QStringLiteral("Report")));
+    QVERIFY(menu->property("previewShown").toBool());
+    QVERIFY(m_core->downloads()->refusing());
+
+    startDownload(1, file);
+    QCOMPARE(m_core->downloads()->count(), 0);
+    QVERIFY(menu->property("open").toBool());
+    QVERIFY(!menu->property("previewShown").toBool());
+    QVERIFY(!shownIn(find(QStringLiteral("linkPreview"))));
+    QVERIFY(view->property("active").toBool());
+    QVERIFY(!m_core->downloads()->refusing());
+
+    click(find(QStringLiteral("newTabLinkButton")));
+    QCOMPARE(m_core->tabs()->activeUrl(), file);
+    startDownload(2, file);
+    QCOMPARE(m_core->downloads()->count(), 1);
+
+    m_core->tabs()->activateTab(0);
+    holdOn(currentWebView(), heldOn(QStringLiteral("https://trails.example/")));
+    QVERIFY(menu->property("previewShown").toBool());
+    evaluate(menu, QStringLiteral("hide()"));
+    QVERIFY(!m_core->downloads()->refusing());
+    QCOMPARE(errors.all(), QString());
+}
+
+void tst_qmlload::previewOfAPageStopsNoDownload()
+{
+    QObject *menu = find(QStringLiteral("linkMenu"));
+    holdOn(currentWebView(), heldOn(QStringLiteral("https://trails.example/")));
+    QVERIFY(m_core->downloads()->refusing());
+    QTRY_VERIFY(!m_core->downloads()->refusing());
+    QVERIFY(menu->property("previewShown").toBool());
+    startDownload(1, QStringLiteral("https://files.example/report.pdf"));
+    QCOMPARE(m_core->downloads()->count(), 1);
+    QVERIFY(menu->property("previewShown").toBool());
+
+    evaluate(menu, QStringLiteral("hide()"));
+    holdOn(currentWebView(), heldOn(QStringLiteral("https://ridges.example/")));
+    QVERIFY(m_core->downloads()->refusing());
+}
+
+void tst_qmlload::linkToAFileLeavesNoTab_data()
+{
+    QTest::addColumn<bool>("loadEndsFirst");
+    QTest::newRow("load ends, then the download starts") << true;
+    QTest::newRow("download starts, then the load ends") << false;
+}
+
+void tst_qmlload::linkToAFileLeavesNoTab()
+{
+    QFETCH(bool, loadEndsFirst);
+    TabModel *tabs = m_core->tabs();
+    const QString file = QStringLiteral("https://files.example/report.pdf");
+    serveFile(file);
+    const int opener = tabs->activeTabId();
+    tabs->newTab(QStringLiteral("https://neighbour.example/"));
+    tabs->activateTabById(opener);
+    emit m_core->shareReceiver()->linkShared(file);
+    QCOMPARE(tabs->activeUrl(), file);
+    QObject *view = currentWebView();
+    view->setProperty("loading", true);
+    if (loadEndsFirst) {
+        view->setProperty("loading", false);
+        QCOMPARE(tabs->count(), 3);
+        startDownload(1, file);
+    } else {
+        startDownload(1, file);
+        QCOMPARE(tabs->count(), 3);
+        view->setProperty("loading", false);
+    }
+    QCOMPARE(tabs->count(), 2);
+    QCOMPARE(tabs->activeTabId(), opener);
+    QCOMPARE(m_core->downloads()->count(), 1);
+    QCOMPARE(m_core->downloads()->runningCount(), 1);
+}
+
+void tst_qmlload::fileFromTheStartPageGoesBackToIt()
+{
+    TabModel *tabs = m_core->tabs();
+    const QString file = QStringLiteral("https://files.example/report.pdf");
+    serveFile(file);
+    const int tab = tabs->newTab(QString());
+    evaluate(find(QStringLiteral("browserPage")), QStringLiteral("openUrl('%1')").arg(file));
+    QCOMPARE(tabs->activeUrl(), file);
+    QObject *view = currentWebView();
+    view->setProperty("loading", true);
+    startDownload(1, file);
+    view->setProperty("loading", false);
+    QCOMPARE(tabs->count(), 2);
+    QCOMPARE(tabs->activeTabId(), tab);
+    QCOMPARE(tabs->activeUrl(), QString());
+    QVERIFY(find(QStringLiteral("startPageLayer"))->property("active").toBool());
+}
+
+void tst_qmlload::downloadsCloseNoPage()
+{
+    TabModel *tabs = m_core->tabs();
+    const QString page = QStringLiteral("https://two.example/");
+    const QString file = QStringLiteral("https://files.example/report.pdf");
+    tabs->newTab(page);
+    QObject *view = currentWebView();
+    view->setProperty("loading", true);
+    startDownload(1, file);
+    QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), page);
+    view->setProperty("loading", false);
+    QCOMPARE(tabs->activeUrl(), page);
+    view->setProperty("loading", true);
+    view->setProperty("loading", false);
+    startDownload(2, file);
+    QCOMPARE(tabs->count(), 2);
+
+    const QString failing = QStringLiteral("https://failing.example/");
+    serveFile(failing);
+    tabs->newTab(failing);
+    view = currentWebView();
+    view->setProperty("loading", true);
+    QMetaObject::invokeMethod(
+        view, "recvAsyncMessage", Q_ARG(QString, QStringLiteral("chrome:contentloaded")),
+        Q_ARG(QVariant, QVariantMap({{QStringLiteral("docuri"),
+                                      QStringLiteral("about:neterror?e=dnsNotFound")}})));
+    view->setProperty("loading", false);
+    startDownload(3, file);
+    QCOMPARE(tabs->activeUrl(), failing);
+
+    const QString slow = QStringLiteral("https://slow.example/");
+    serveFile(slow);
+    tabs->newTab(slow);
+    view = currentWebView();
+    view->setProperty("loading", true);
+    evaluate(find(QStringLiteral("browserPage")), QStringLiteral("reloadOrStop()"));
+    view->setProperty("loading", false);
+    startDownload(4, file);
+    QCOMPARE(tabs->activeUrl(), slow);
+
+    const QString empty = QStringLiteral("https://empty.example/");
+    serveFile(empty);
+    tabs->newTab(empty);
+    view = currentWebView();
+    startDownload(5, file);
+    view->setProperty("loading", true);
+    view->setProperty("loading", false);
+    QCOMPARE(tabs->activeUrl(), empty);
 }
 
 void tst_qmlload::bannersEndThePage()

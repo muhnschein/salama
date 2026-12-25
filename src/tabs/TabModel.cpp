@@ -379,12 +379,12 @@ int TabModel::successorOf(int index) const
     return mostRecentTabOutside(closing.groupId);
 }
 
-int TabModel::mostRecentTabId(int groupId) const
+int TabModel::mostRecentTab(const std::function<bool(const Tab &tab)> &wanted) const
 {
     int recent = 0;
     qint64 latest = -1;
     for (const Tab &tab : m_tabs) {
-        if (tab.groupId == groupId && tab.lastActive > latest) {
+        if (tab.lastActive > latest && wanted(tab)) {
             latest = tab.lastActive;
             recent = tab.id;
         }
@@ -392,17 +392,14 @@ int TabModel::mostRecentTabId(int groupId) const
     return recent;
 }
 
+int TabModel::mostRecentTabId(int groupId) const
+{
+    return mostRecentTab([groupId](const Tab &tab) { return tab.groupId == groupId; });
+}
+
 int TabModel::mostRecentTabOutside(int groupId) const
 {
-    int recent = 0;
-    qint64 latest = -1;
-    for (const Tab &tab : m_tabs) {
-        if (tab.groupId != groupId && tab.lastActive > latest) {
-            latest = tab.lastActive;
-            recent = tab.id;
-        }
-    }
-    return recent;
+    return mostRecentTab([groupId](const Tab &tab) { return tab.groupId != groupId; });
 }
 
 void TabModel::closeTab(int index)
@@ -458,6 +455,12 @@ void TabModel::closeTabById(int tabId)
 void TabModel::closeActiveTab()
 {
     closeTab(activeTabIndex());
+}
+
+void TabModel::leaveTab(int tabId)
+{
+    setActiveTab(mostRecentTab([tabId](const Tab &tab) { return tab.id != tabId; }));
+    closeTabById(tabId);
 }
 
 void TabModel::closeAllTabs()
