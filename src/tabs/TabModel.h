@@ -15,6 +15,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariant>
+#include <functional>
 
 namespace Salama {
 
@@ -54,7 +55,8 @@ public:
         Group,
         Live,
         Media,
-        Muted
+        Muted,
+        DesktopVersion
     };
 
     enum MediaState // NOSONAR(cpp:S3642)
@@ -111,13 +113,15 @@ public:
     Q_INVOKABLE void closeTabById(int tabId);
     Q_INVOKABLE void moveTab(int from, int to);
     Q_INVOKABLE void closeActiveTab();
+    Q_INVOKABLE void leaveTab(int tabId);
     Q_INVOKABLE void closeAllTabs();
     Q_INVOKABLE int indexOf(int tabId) const;
     Q_INVOKABLE int tabIdForUrl(const QString &url) const;
     Q_INVOKABLE QString groupNameOf(int tabId) const;
 
-    Q_INVOKABLE void updateUrl(int tabId, const QString &url);
+    Q_INVOKABLE void updateUrl(int tabId, const QString &url, bool samePage = false);
     Q_INVOKABLE void request(int tabId, const QString &url);
+    Q_INVOKABLE void showTitle(int tabId, const QString &title);
     Q_INVOKABLE void updateTitle(int tabId, const QString &title);
     Q_INVOKABLE void updateFavicon(int tabId, const QString &favicon);
     Q_INVOKABLE void showStartPage(int tabId);
@@ -137,6 +141,7 @@ public:
     void setMediaMetadata(int tabId, const MediaMetadata &metadata);
     bool isMuted(int tabId) const;
     void setMuted(int tabId, bool muted);
+    Q_INVOKABLE void setDesktopVersion(int tabId, bool desktop);
 
     const QList<TabGroup> &groups() const;
     int groupIndexOf(int groupId) const;
@@ -154,8 +159,11 @@ public:
     QStringList groupThumbnails(int groupId, int limit) const;
 
     static const int LiveTabLimit = 5;
+    static const int KeptTabLimit = 3;
     int liveTabLimit() const;
     void setLiveTabLimit(int limit);
+    void keepLoaded(std::function<bool(const QString &url)> wanted);
+    void refreshLive();
 
     GroupTabModel *groupTabs() const;
     TabGroupModel *groupModel() const;
@@ -183,12 +191,13 @@ private:
     int insertTab(const QString &url, const QString &title);
     void ensureGroups();
     QSet<int> liveSet() const;
-    void refreshLive();
     void setActiveTab(int tabId);
     void applyActiveTab(int tabId);
     void applyCurrentGroup(int groupId);
     int successorOf(int index) const;
+    template <typename Wanted> int mostRecentTab(Wanted wanted) const;
     int mostRecentTabId(int groupId) const;
+    int mostRecentTabOutside(int groupId) const;
     int groupRowFor(int index) const;
     void stampActive();
     void notifyRow(int index, Role role);
@@ -208,7 +217,9 @@ private:
     QSet<int> m_liveIds;
     QHash<int, MediaState> m_media;
     QSet<int> m_muted;
+    QSet<int> m_desktop;
     QHash<int, MediaMetadata> m_metadata;
+    std::function<bool(const QString &url)> m_keepsLoaded;
     int m_liveLimit = 0;
     int m_activeTabId = 0;
     int m_currentGroupId = 0;

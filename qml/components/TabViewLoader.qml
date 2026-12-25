@@ -7,6 +7,7 @@ Loader {
     readonly property int tabId: model.tabId
     readonly property bool isCurrent: model.activeTab
     readonly property bool liveTab: model.liveTab
+    readonly property bool desktopVersion: model.desktopVersion
     readonly property string initialUrl: model.url
     property bool shown: false
     property bool startPageBehind: false
@@ -18,6 +19,11 @@ Loader {
     onIsCurrentChanged: {
         if (isCurrent) {
             shown = true
+        }
+    }
+    onLiveTabChanged: {
+        if (!liveTab) {
+            shown = false
         }
     }
     Component.onCompleted: {

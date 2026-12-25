@@ -26,7 +26,8 @@ DockedPanel {
     readonly property bool forApp: target.kind === "app"
     readonly property bool hasImage: target.image.length > 0
 
-    readonly property bool previewOffered: opensPage && !hasImage
+    property bool bringsFile: false
+    readonly property bool previewOffered: opensPage && !hasImage && !bringsFile
                                            && TabModel.activeMediaState !== TabModel.MediaPlaying
     readonly property bool previewWanted: open && previewOffered && Settings.linkPreview
                                           && view !== null
@@ -47,6 +48,7 @@ DockedPanel {
 
     function openFor(pressed, page) {
         pageStill = null
+        bringsFile = false
         target = pressed
         view = page
         show()
@@ -159,6 +161,11 @@ DockedPanel {
     Connections {
         target: TabModel
         onActiveTabChanged: menu.hide()
+    }
+
+    Connections {
+        target: DownloadModel
+        onRefused: menu.bringsFile = true
     }
 
     LinkMenuOverlay {

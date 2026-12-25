@@ -192,6 +192,10 @@ void DownloadModel::observe(const QString &topic, const QVariant &data)
     }
     const QString msg = message.value(QStringLiteral("msg")).toString();
     const int row = rowForEngineId(m_downloads, engineId);
+    if (row < 0 &&
+        refuseNew(engineId, msg, message.value(QStringLiteral("targetPath")).toString())) {
+        return;
+    }
     if (msg == QLatin1String("dl-start")) {
         if (row < 0) {
             start(engineId, message);
@@ -212,6 +216,38 @@ void DownloadModel::observe(const QString &topic, const QVariant &data)
     } else if (msg == QLatin1String("dl-cancel")) {
         setStatus(row, Canceled);
     }
+}
+
+bool DownloadModel::refusing() const
+{
+    return m_refusing;
+}
+
+void DownloadModel::setRefusing(bool refusing)
+{
+    if (m_refusing != refusing) {
+        m_refusing = refusing;
+        emit refusingChanged();
+    }
+}
+
+bool DownloadModel::refuseNew(int engineId, const QString &msg, const QString &path)
+{
+    if (msg == QLatin1String("dl-start") && m_refusing && !m_saved.contains(path)) {
+        m_refused.insert(engineId, path);
+        request({{QStringLiteral("msg"), QStringLiteral("cancelDownload")},
+                 {QStringLiteral("id"), engineId}});
+        emit refused();
+        return true;
+    }
+    if (!m_refused.contains(engineId)) {
+        return false;
+    }
+    if (msg != QLatin1String("dl-progress")) {
+        const QString started = m_refused.take(engineId);
+        removeFile(path.isEmpty() ? started : path);
+    }
+    return true;
 }
 
 void DownloadModel::remove(int row)
@@ -359,20 +395,29 @@ bool DownloadModel::deleteFile(int row)
     if (download.status != Done || download.path.isEmpty()) {
         return false;
     }
-    const QFileInfo file(download.path);
-    if (file.exists()) {
-        const QString root = QFileInfo(QFileInfo(m_directory).absolutePath()).canonicalFilePath();
-        const QString real = file.canonicalFilePath();
-        if (root.isEmpty() || !real.startsWith(root + QLatin1Char('/'))) {
-            qWarning() << "DownloadModel: not deleting" << download.path;
-            return false;
-        }
-        if (!QFile::remove(real)) {
-            qWarning() << "DownloadModel: cannot delete" << real;
-            return false;
-        }
+    if (!removeFile(download.path)) {
+        return false;
     }
     removeRow(row);
+    return true;
+}
+
+bool DownloadModel::removeFile(const QString &path) const
+{
+    const QFileInfo file(path);
+    if (!file.exists()) {
+        return true;
+    }
+    const QString root = QFileInfo(QFileInfo(m_directory).absolutePath()).canonicalFilePath();
+    const QString real = file.canonicalFilePath();
+    if (root.isEmpty() || !real.startsWith(root + QLatin1Char('/'))) {
+        qWarning() << "DownloadModel: not deleting" << path;
+        return false;
+    }
+    if (!QFile::remove(real)) {
+        qWarning() << "DownloadModel: cannot delete" << real;
+        return false;
+    }
     return true;
 }
 

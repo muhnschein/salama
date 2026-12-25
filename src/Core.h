@@ -7,6 +7,7 @@
 #include "engine/EngineMessages.h"
 #include "engine/EngineNotices.h"
 #include "engine/PageActivity.h"
+#include "engine/PageDocument.h"
 #include "engine/PageMedia.h"
 #include "engine/TabHistory.h"
 #include "history/HistoryModel.h"
@@ -55,6 +56,7 @@ public:
     EngineNotices *engineNotices();
     PageActivity *pageActivity();
     PageMedia *pageMedia();
+    PageDocument *pageDocument();
     TabHistory *tabHistory();
     Reader *reader();
     StartPage *startPage();
@@ -79,6 +81,7 @@ private:
     EngineNotices m_engineNotices;
     PageActivity m_pageActivity;
     PageMedia m_pageMedia;
+    PageDocument m_pageDocument;
     TabHistory m_tabHistory;
     Reader m_reader;
     StartPage m_startPage;

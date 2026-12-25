@@ -197,7 +197,7 @@ DockedPanel {
                     iconSource: "image://theme/icon-m-computer"
                     onClicked: {
                         menu.hide()
-                        menu.view.desktopMode = !menu.view.desktopMode
+                        TabModel.setDesktopVersion(TabModel.activeTabId, !checked)
                     }
                 }
 
