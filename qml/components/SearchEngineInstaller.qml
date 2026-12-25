@@ -5,28 +5,11 @@ import Sailfish.Silica 1.0
 import harbour.salama 1.0
 
 Item {
-    id: installer
-
-    property var fetching: ({})
-
     function install(title, href) {
-        if (fetching[href]) {
-            return
-        }
-        fetching[href] = true
-        var request = new XMLHttpRequest()
-        request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE) {
-                return
-            }
-            delete installer.fetching[href]
-            var added = SearchEngines.addFoundEngine(href, request.responseText)
-            notice.text = added ? qsTr("%1 search added").arg(title)
-                                : qsTr("Could not add %1").arg(title)
-            notice.show()
-        }
-        request.open("GET", href)
-        request.send()
+        var added = SearchEngines.addFoundEngine(href)
+        notice.text = added ? qsTr("%1 search added").arg(title)
+                            : qsTr("Could not add %1").arg(title)
+        notice.show()
     }
 
     Notice {

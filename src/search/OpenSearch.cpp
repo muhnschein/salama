@@ -114,7 +114,7 @@ QString OpenSearch::marker()
     return QStringLiteral("{searchTerms}");
 }
 
-OpenSearchEngine OpenSearch::parse(const QString &xml)
+OpenSearchEngine OpenSearch::parse(const QByteArray &xml)
 {
     if (xml.size() > MaxDescription) {
         return {};

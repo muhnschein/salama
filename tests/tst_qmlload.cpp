@@ -35,8 +35,6 @@
 #include <QSet>
 #include <QSqlQuery>
 #include <QStyleHints>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QUrl>
@@ -81,59 +79,6 @@ QVariantMap iconAnswer(const QString &address)
 }
 
 }
-
-class DescriptionServer : public QObject
-{
-public:
-    explicit DescriptionServer(QMap<QString, QByteArray> pages)
-        : m_pages(std::move(pages))
-    {
-        m_listening = m_server.listen(QHostAddress::LocalHost);
-        connect(&m_server, &QTcpServer::newConnection, this, [this]() { accept(); });
-    }
-
-    bool isListening() const
-    {
-        return m_listening;
-    }
-
-    QString url(const QString &path) const
-    {
-        return QStringLiteral("http://127.0.0.1:%1%2").arg(m_server.serverPort()).arg(path);
-    }
-
-    int requests() const
-    {
-        return m_requests;
-    }
-
-private:
-    void accept()
-    {
-        while (QTcpSocket *socket = m_server.nextPendingConnection()) {
-            connect(socket, &QTcpSocket::readyRead, this, [this, socket]() { answer(socket); });
-            connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-        }
-    }
-
-    void answer(QTcpSocket *socket)
-    {
-        const QList<QByteArray> line = socket->readAll().split(' ');
-        ++m_requests;
-        const QString path = line.count() > 1 ? QString::fromLatin1(line.at(1)) : QString();
-        const bool found = m_pages.contains(path);
-        const QByteArray body = found ? m_pages.value(path) : QByteArray("<html>Not found</html>");
-        socket->write(QByteArray(found ? "HTTP/1.1 200 OK\r\n" : "HTTP/1.1 404 Not Found\r\n") +
-                      "Content-Type: text/xml\r\nConnection: close\r\nContent-Length: " +
-                      QByteArray::number(body.size()) + "\r\n\r\n" + body);
-        socket->disconnectFromHost();
-    }
-
-    QTcpServer m_server;
-    QMap<QString, QByteArray> m_pages;
-    bool m_listening = false;
-    int m_requests = 0;
-};
 
 class UrlCatcher : public QObject
 {
@@ -298,6 +243,7 @@ private slots:
     void appearanceSettingsPage();
     void startPageSettingsPage();
     void searchSettingsPage();
+    void artworkIsFetchedByThePage();
     void searchEnginesFound();
     void searchEnginesNotFoundWithoutHistory();
     void searchEnginesAdd();
@@ -5835,6 +5781,26 @@ QVariantMap heldOn(const QString &link, const QString &title = QString(),
         {QStringLiteral("yPos"), 300}};
 }
 
+QVariantList fetchesOf(QObject *view)
+{
+    QVariantList asked;
+    for (const QVariant &message : view->property("messages").toList()) {
+        if (message.toMap().value(QStringLiteral("name")) == QStringLiteral("salama:fetch")) {
+            asked.append(message.toMap().value(QStringLiteral("data")));
+        }
+    }
+    return asked;
+}
+
+void answerFetch(QObject *view, const QVariantMap &asked, const QString &data)
+{
+    const QVariantMap reply{{QStringLiteral("id"), asked.value(QStringLiteral("id"))},
+                            {QStringLiteral("data"), data}};
+    QMetaObject::invokeMethod(view, "recvAsyncMessage",
+                              Q_ARG(QString, QStringLiteral("salama:fetch-answer")),
+                              Q_ARG(QVariant, reply));
+}
+
 void holdOn(QObject *view, const QVariantMap &message)
 {
     QMetaObject::invokeMethod(view, "recvAsyncMessage",
@@ -6163,13 +6129,23 @@ void tst_qmlload::linkMenuForPictures()
     QVERIFY(!shownIn(find(QStringLiteral("linkPreview"))));
     QVERIFY(!menu->property("previewShown").toBool());
     QVERIFY(view->property("active").toBool());
-    QCOMPARE(find(QStringLiteral("linkMenuThumbnail"))->property("source").toString(), photo);
+    QObject *thumbnail = find(QStringLiteral("linkMenuThumbnail"));
+    QCOMPARE(thumbnail->property("source").toString(), QString());
+    QCOMPARE(fetchesOf(view).count(), 1);
+    const QVariantMap ridge = fetchesOf(view).first().toMap();
+    QCOMPARE(ridge.value(QStringLiteral("address")).toString(), photo);
+    QVERIFY(ridge.value(QStringLiteral("seen")).toBool());
+    QCOMPARE(ridge.value(QStringLiteral("area")).toInt(),
+             evaluate(menu, QStringLiteral("Screen.width * Screen.height")).toInt());
+    const QString drawn = QStringLiteral("data:image/png;base64,iVBORw==");
+    answerFetch(view, ridge, drawn);
+    QCOMPARE(thumbnail->property("source").toString(), drawn);
     QCOMPARE(find(QStringLiteral("linkMenuTitle"))->property("text").toString(),
              QStringLiteral("trails.example/maps/ridge"));
     QObject *page = find(QStringLiteral("browserPage"));
     auto *area = qobject_cast<QQuickItem *>(find(QStringLiteral("linkMenuPictureArea")));
     QObject *picture = find(QStringLiteral("linkMenuPicture"));
-    QCOMPARE(picture->property("source").toString(), photo);
+    QCOMPARE(picture->property("source").toString(), drawn);
     QCOMPARE(area->y(), page->property("pageCutoutInset").toReal());
     QCOMPARE(area->y() + area->height(),
              page->property("height").toReal() - menu->property("height").toReal());
@@ -6203,9 +6179,20 @@ void tst_qmlload::linkMenuForPictures()
     QTRY_COMPARE(picture->property("scale").toReal(), 2.5);
     evaluate(pictureTap, QStringLiteral("doubleClicked(null)"));
     QTRY_COMPARE(picture->property("scale").toReal(), 1.0);
+    holdOn(view, heldOn(mapLink, QString(), photo));
+    QCOMPARE(thumbnail->property("source").toString(), drawn);
+    QCOMPARE(fetchesOf(view).count(), 1);
     picture->setProperty("scale", 2.5);
     holdOn(view, heldOn(QString(), QString(), QStringLiteral("https://cdn.example/b.jpg")));
     QCOMPARE(picture->property("scale").toReal(), 1.0);
+    QCOMPARE(thumbnail->property("source").toString(), QString());
+    QCOMPARE(fetchesOf(view).count(), 2);
+    const QVariantMap other = fetchesOf(view).last().toMap();
+    holdOn(view, heldOn(QString(), QString(), QStringLiteral("https://cdn.example/b.jpg")));
+    holdOn(view, heldOn(mapLink, QString(), photo));
+    answerFetch(view, other, drawn);
+    QCOMPARE(thumbnail->property("source").toString(), QString());
+    holdOn(view, heldOn(QString(), QString(), QStringLiteral("https://cdn.example/b.jpg")));
 
     QVERIFY(!shownIn(find(QStringLiteral("linkPageRow"))));
     QVERIFY(shownIn(find(QStringLiteral("linkImageRow"))));
@@ -6241,9 +6228,9 @@ void tst_qmlload::linkMenuForPictures()
     click(find(QStringLiteral("saveImageButton")));
     const QVariantList sent = evaluate(scope, QStringLiteral("WebEngine.notifications")).toList();
     QCOMPARE(sent.count(), 1);
-    const QVariantMap asked = sent.first().toMap().value(QStringLiteral("value")).toMap();
-    QCOMPARE(asked.value(QStringLiteral("from")).toString(), photo);
-    QCOMPARE(asked.value(QStringLiteral("to")).toString(),
+    const QVariantMap saved = sent.first().toMap().value(QStringLiteral("value")).toMap();
+    QCOMPARE(saved.value(QStringLiteral("from")).toString(), photo);
+    QCOMPARE(saved.value(QStringLiteral("to")).toString(),
              QDir(m_core->downloads()->directory()).filePath(QStringLiteral("ridge.jpg")));
     holdOn(view, heldOn(mapLink, QString(), photo));
     click(find(QStringLiteral("copyImageLinkButton")));
@@ -6252,6 +6239,10 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(find(QStringLiteral("linkCopiedNotice"))->property("shownText").toString(),
              QStringLiteral("Image link copied"));
     QVERIFY(!find(QStringLiteral("linkMenuOverlay"))->property("shown").toBool());
+    const int asked = fetchesOf(view).count();
+    holdOn(view, heldOn(mapLink));
+    QVERIFY(menu->property("open").toBool());
+    QCOMPARE(fetchesOf(view).count(), asked);
     QCOMPARE(errors.all(), QString());
 }
 
@@ -7408,17 +7399,33 @@ QStringList foundTitles(const SearchEngines *list)
     return found;
 }
 
-QMap<QString, QByteArray> descriptions()
+QString xmlAt(const QString &file)
 {
-    return {{QStringLiteral("/find.xml"),
-             QByteArray("<OpenSearchDescription><ShortName>Find</ShortName>"
-                        "<Url type=\"text/html\" template=\"https://find.example/search?q="
-                        "{searchTerms}\"/></OpenSearchDescription>")},
-            {QStringLiteral("/third.xml"),
-             QByteArray("<OpenSearchDescription><ShortName>Third</ShortName>"
-                        "<Url type=\"text/html\" template=\"https://third.example/?q="
-                        "{searchTerms}\"/></OpenSearchDescription>")},
-            {QStringLiteral("/broken.xml"), QByteArray("<html><body>Sign in")}};
+    return QStringLiteral("https://files.example") + file;
+}
+
+void answerDescriptions(QObject *view)
+{
+    const QMap<QString, QByteArray> files{
+        {QStringLiteral("/find.xml"),
+         QByteArray("<OpenSearchDescription><ShortName>Find</ShortName>"
+                    "<Url type=\"text/html\" template=\"https://find.example/search?q="
+                    "{searchTerms}\"/></OpenSearchDescription>")},
+        {QStringLiteral("/third.xml"),
+         QByteArray("<OpenSearchDescription><ShortName>Third</ShortName>"
+                    "<Url type=\"text/html\" template=\"https://third.example/?q="
+                    "{searchTerms}\"/></OpenSearchDescription>")},
+        {QStringLiteral("/namesake.xml"),
+         QByteArray("<OpenSearchDescription><ShortName>Qwant</ShortName>"
+                    "<Url type=\"text/html\" template=\"https://q.example/?q="
+                    "{searchTerms}\"/></OpenSearchDescription>")},
+        {QStringLiteral("/broken.xml"), QByteArray("<html><body>Sign in")},
+        {QStringLiteral("/missing.xml"), QByteArray("<missing/>")}};
+    QVariantMap answers;
+    for (auto file = files.cbegin(); file != files.cend(); ++file) {
+        answers.insert(xmlAt(file.key()), QString::fromLatin1(file.value().toBase64()));
+    }
+    view->setProperty("fetched", answers);
 }
 
 QObject *choiceIn(QObject *row)
@@ -7436,17 +7443,31 @@ void tst_qmlload::searchEnginesFound()
                 .toStringList()
                 .contains(QStringLiteral("Link:AddSearch")));
 
-    offerSearch(view, QStringLiteral("Find"), QStringLiteral("https://find.example/find.xml"),
+    answerDescriptions(view);
+    offerSearch(view, QStringLiteral("Find"), xmlAt(QStringLiteral("/find.xml")),
                 QStringLiteral("https://www.find.example/page"));
-    offerSearch(view, QStringLiteral("Broken"), QStringLiteral("https://broken.example/o.xml"),
+    offerSearch(view, QStringLiteral("Third"), xmlAt(QStringLiteral("/third.xml")),
+                QStringLiteral("https://third.example/"));
+    offerSearch(view, QStringLiteral("Broken"), xmlAt(QStringLiteral("/broken.xml")),
                 QStringLiteral("https://broken.example/"));
-    offerSearch(view, QStringLiteral("Find"), QStringLiteral("https://find.example/find.xml"),
+    offerSearch(view, QStringLiteral("Missing"), xmlAt(QStringLiteral("/missing.xml")),
+                QStringLiteral("https://missing.example/"));
+    QCOMPARE(fetchesOf(view).count(), 4);
+    offerSearch(view, QStringLiteral("Find"), xmlAt(QStringLiteral("/find.xml")),
                 QStringLiteral("https://www.find.example/other"));
+    offerSearch(view, QStringLiteral("Broken"), xmlAt(QStringLiteral("/broken.xml")),
+                QStringLiteral("https://broken.example/"));
+    offerSearch(view, QStringLiteral("Missing"), xmlAt(QStringLiteral("/missing.xml")),
+                QStringLiteral("https://missing.example/"));
     offerSearch(view, QStringLiteral("Qwant"), QStringLiteral("https://qwant.example/o.xml"),
                 QStringLiteral("https://qwant.example/"));
     offerSearch(view, QStringLiteral("Quiet"), QStringLiteral("https://quiet.example/o.xml"),
                 QStringLiteral("https://quiet.example/"), QStringLiteral("embed:find"));
-    QCOMPARE(foundTitles(list), (QStringList{QStringLiteral("Find"), QStringLiteral("Broken")}));
+    QCOMPARE(fetchesOf(view).count(), 4);
+    QCOMPARE(fetchesOf(view).first().toMap().value(QStringLiteral("address")).toString(),
+             xmlAt(QStringLiteral("/find.xml")));
+    QCOMPARE(fetchesOf(view).first().toMap().value(QStringLiteral("area")).toInt(), 0);
+    QCOMPARE(foundTitles(list), (QStringList{QStringLiteral("Find"), QStringLiteral("Third")}));
     QCOMPARE(list->foundEngines().first().toMap().value(QStringLiteral("host")).toString(),
              QStringLiteral("find.example"));
     QCOMPARE(list->engineNames().count(), 3);
@@ -7486,14 +7507,28 @@ void tst_qmlload::searchEnginesFound()
 
 void tst_qmlload::searchEnginesNotFoundWithoutHistory()
 {
+    answerDescriptions(currentWebView());
     const auto offer = [this]() {
-        offerSearch(currentWebView(), QStringLiteral("Find"),
-                    QStringLiteral("https://find.example/find.xml"),
+        offerSearch(currentWebView(), QStringLiteral("Find"), xmlAt(QStringLiteral("/find.xml")),
                     QStringLiteral("https://find.example/page"));
         return foundTitles(m_core->searchEngines());
     };
     m_core->privacySettings()->setRememberHistory(false);
     QCOMPARE(offer(), QStringList());
+    QVERIFY(fetchesOf(currentWebView()).isEmpty());
+    m_core->privacySettings()->setRememberHistory(true);
+    offerSearch(currentWebView(), QStringLiteral("Late"),
+                QStringLiteral("https://late.example/o.xml"),
+                QStringLiteral("https://late.example/page"));
+    const QVariantMap late = fetchesOf(currentWebView()).first().toMap();
+    m_core->privacySettings()->setRememberHistory(false);
+    answerFetch(currentWebView(), late,
+                currentWebView()
+                    ->property("fetched")
+                    .toMap()
+                    .value(xmlAt(QStringLiteral("/find.xml")))
+                    .toString());
+    QCOMPARE(foundTitles(m_core->searchEngines()), QStringList());
     m_core->privacySettings()->setRememberHistory(true);
     QCOMPARE(offer(), QStringList{QStringLiteral("Find")});
 }
@@ -7503,26 +7538,25 @@ void tst_qmlload::searchEnginesAdd()
     SearchSettings *search = m_core->searchSettings();
     SearchEngines *list = m_core->searchEngines();
     QObject *view = currentWebView();
-    DescriptionServer server(descriptions());
-    QVERIFY(server.isListening());
-    offerSearch(view, QStringLiteral("Find"), server.url(QStringLiteral("/find.xml")),
+    answerDescriptions(view);
+    offerSearch(view, QStringLiteral("Find"), xmlAt(QStringLiteral("/find.xml")),
                 QStringLiteral("https://www.find.example/page"));
-    offerSearch(view, QStringLiteral("Broken"), server.url(QStringLiteral("/broken.xml")),
-                QStringLiteral("https://broken.example/"));
+    offerSearch(view, QStringLiteral("Namesake"), xmlAt(QStringLiteral("/namesake.xml")),
+                QStringLiteral("https://q.example/"));
     openMenuItem(QStringLiteral("settingsMenuButton"));
     click(find(QStringLiteral("searchSettingsEntry")));
 
     QObject *notice = find(QStringLiteral("searchEngineNotice"));
     QCOMPARE(notice->property("shownCount").toInt(), 0);
     click(findAll(QStringLiteral("foundSearchEngine")).first());
-    QTRY_COMPARE(notice->property("shownCount").toInt(), 1);
+    QCOMPARE(notice->property("shownCount").toInt(), 1);
     QCOMPARE(notice->property("shownText").toString(), QStringLiteral("Find search added"));
-    QCOMPARE(server.requests(), 1);
+    QCOMPARE(fetchesOf(view).count(), 2);
     QCOMPARE(list->engineNames().last(), QStringLiteral("Find"));
     QCOMPARE(search->engineIndex(), 3);
     QCOMPARE(search->searchUrl(QStringLiteral("a b")),
              QStringLiteral("https://find.example/search?q=a%20b"));
-    QCOMPARE(foundTitles(list), QStringList{QStringLiteral("Broken")});
+    QCOMPARE(foundTitles(list), QStringList{QStringLiteral("Namesake")});
     QCOMPARE(findAll(QStringLiteral("foundSearchEngine")).count(), 1);
 
     const QList<QObject *> rows = findAll(QStringLiteral("searchEngineRow"));
@@ -7534,21 +7568,12 @@ void tst_qmlload::searchEnginesAdd()
     QVERIFY(!choiceIn(rows.first())->property("checked").toBool());
     QVERIFY(choiceIn(rows.first())->property("description").toString().isEmpty());
 
-    const QList<QObject *> found = findAll(QStringLiteral("foundSearchEngine"));
-    click(found.first());
-    QTRY_COMPARE(notice->property("shownCount").toInt(), 2);
-    QCOMPARE(notice->property("shownText").toString(), QStringLiteral("Could not add Broken"));
-    QCOMPARE(foundTitles(list), QStringList{QStringLiteral("Broken")});
+    click(findAll(QStringLiteral("foundSearchEngine")).first());
+    QCOMPARE(notice->property("shownCount").toInt(), 2);
+    QCOMPARE(notice->property("shownText").toString(), QStringLiteral("Could not add Namesake"));
+    QCOMPARE(foundTitles(list), QStringList{QStringLiteral("Namesake")});
     QCOMPARE(list->engineNames().count(), 4);
     QCOMPARE(search->engineIndex(), 3);
-
-    const int requests = server.requests();
-    click(found.first());
-    click(found.first());
-    QTRY_COMPARE(notice->property("shownCount").toInt(), 3);
-    QCOMPARE(server.requests(), requests + 1);
-    QTest::qWait(50);
-    QCOMPARE(notice->property("shownCount").toInt(), 3);
 }
 
 void tst_qmlload::searchEnginesRemove()
@@ -7556,14 +7581,13 @@ void tst_qmlload::searchEnginesRemove()
     SearchSettings *search = m_core->searchSettings();
     SearchEngines *list = m_core->searchEngines();
     QObject *view = currentWebView();
-    DescriptionServer server(descriptions());
-    QVERIFY(server.isListening());
-    offerSearch(view, QStringLiteral("Find"), server.url(QStringLiteral("/find.xml")),
+    answerDescriptions(view);
+    offerSearch(view, QStringLiteral("Find"), xmlAt(QStringLiteral("/find.xml")),
                 QStringLiteral("https://find.example/"));
     openMenuItem(QStringLiteral("settingsMenuButton"));
     click(find(QStringLiteral("searchSettingsEntry")));
     click(findAll(QStringLiteral("foundSearchEngine")).first());
-    QTRY_COMPARE(list->addedCount(), 1);
+    QCOMPARE(list->addedCount(), 1);
     QObject *remove = find(QStringLiteral("removeAddedEnginesMenu"));
     QVERIFY(remove->property("visible").toBool());
 
@@ -7580,13 +7604,13 @@ void tst_qmlload::searchEnginesRemove()
     QVERIFY(choiceIn(rows.first())->property("checked").toBool());
     QVERIFY(!remove->property("visible").toBool());
 
-    offerSearch(view, QStringLiteral("Third"), server.url(QStringLiteral("/third.xml")),
+    offerSearch(view, QStringLiteral("Third"), xmlAt(QStringLiteral("/third.xml")),
                 QStringLiteral("https://third.example/"));
-    offerSearch(view, QStringLiteral("Find"), server.url(QStringLiteral("/find.xml")),
+    offerSearch(view, QStringLiteral("Find"), xmlAt(QStringLiteral("/find.xml")),
                 QStringLiteral("https://find.example/"));
     QVERIFY(remove->property("visible").toBool());
     click(findAll(QStringLiteral("foundSearchEngine")).first());
-    QTRY_COMPARE(list->addedCount(), 1);
+    QCOMPARE(list->addedCount(), 1);
     QCOMPARE(list->engineNames().last(), QStringLiteral("Third"));
     QCOMPARE(foundTitles(list), QStringList{QStringLiteral("Find")});
     const int remorses = evaluate(currentPage(), QStringLiteral("Remorse.popupCount")).toInt();
@@ -7600,10 +7624,10 @@ void tst_qmlload::searchEnginesRemove()
     QVERIFY(!remove->property("visible").toBool());
     QVERIFY(!find(QStringLiteral("foundSearchEngines"))->property("visible").toBool());
 
-    offerSearch(view, QStringLiteral("Third"), server.url(QStringLiteral("/third.xml")),
+    offerSearch(view, QStringLiteral("Third"), xmlAt(QStringLiteral("/third.xml")),
                 QStringLiteral("https://third.example/"));
     click(findAll(QStringLiteral("foundSearchEngine")).first());
-    QTRY_COMPARE(list->engineNames().last(), QStringLiteral("Third"));
+    QCOMPARE(list->engineNames().last(), QStringLiteral("Third"));
     popPage();
     QCOMPARE(list->engineNames().at(search->engineIndex()), QStringLiteral("Third"));
 }
@@ -8410,9 +8434,9 @@ void tst_qmlload::clearingARangeTakesItsClosedTabs()
 
 void tst_qmlload::clearingHistoryForgetsOfferedEngines()
 {
+    answerDescriptions(currentWebView());
     const auto offer = [this]() {
-        offerSearch(currentWebView(), QStringLiteral("Secret"),
-                    QStringLiteral("https://secret.example/o.xml"),
+        offerSearch(currentWebView(), QStringLiteral("Secret"), xmlAt(QStringLiteral("/find.xml")),
                     QStringLiteral("https://secret.example/page"));
     };
     const auto clear = [this](int range, bool history) {
@@ -8777,6 +8801,33 @@ void tst_qmlload::downloadsOfUnknownSizeShowNoPercentage()
     QTRY_COMPARE(detail(), QStringLiteral("files.example · Paused"));
 }
 
+void tst_qmlload::artworkIsFetchedByThePage()
+{
+    TabModel *tabs = m_core->tabs();
+    Salama::PageMedia *media = m_core->pageMedia();
+    QObject *view = currentWebView();
+    const int front = tabs->activeTabId();
+    const QString artwork = QStringLiteral("https://cdn.example/5.png");
+    const QString drawn = QStringLiteral("data:image/png;base64,iVBORw==");
+    emit media->artworkWanted(front + 1, artwork);
+    QVERIFY(fetchesOf(view).isEmpty());
+
+    media->answer(front, Salama::PageMedia::Command::Query,
+                  QStringLiteral("{\"state\":\"playing\",\"artwork\":\"%1\"}").arg(artwork));
+    QCOMPARE(fetchesOf(view).count(), 1);
+    const QVariantMap asked = fetchesOf(view).first().toMap();
+    QCOMPARE(asked.value(QStringLiteral("address")).toString(), artwork);
+    QCOMPARE(asked.value(QStringLiteral("area")).toInt(), 512 * 512);
+    QVERIFY(!asked.value(QStringLiteral("seen")).toBool());
+    auto *coverItem = m_window->property("coverItem").value<QObject *>();
+    QObject *shownArtwork = coverPart(coverItem, QStringLiteral("coverMediaArtwork"));
+    QCOMPARE(shownArtwork->property("source").toString(), QString());
+    answerFetch(view, asked, drawn);
+    QCOMPARE(shownArtwork->property("source").toString(), drawn);
+    answerFetch(view, asked, QString());
+    QCOMPARE(shownArtwork->property("source").toString(), drawn);
+}
+
 void tst_qmlload::coverShowsWhatPlays()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
@@ -8802,12 +8853,12 @@ void tst_qmlload::coverShowsWhatPlays()
     QVERIFY(!shown(coverItem, QStringLiteral("coverMediaPlainArtist")));
 
     TabModel::MediaMetadata said{QStringLiteral("Symphony No. 5"), QStringLiteral("Beethoven"),
-                                 QString()};
+                                 QString(), QString()};
     tabs->setMediaMetadata(front, said);
     QCOMPARE(text(QStringLiteral("coverMediaPlainTitle")), QStringLiteral("Symphony No. 5"));
     QCOMPARE(text(QStringLiteral("coverMediaPlainArtist")), QStringLiteral("Beethoven"));
 
-    said.artwork =
+    said.picture =
         QUrl::fromLocalFile(QStringLiteral(SALAMA_SOURCE_DIR "/art/logo.png")).toString();
     tabs->setMediaMetadata(front, said);
     QTRY_VERIFY(shown(coverItem, QStringLiteral("coverMediaFrame")));

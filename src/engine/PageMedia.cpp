@@ -59,6 +59,9 @@ const char *const ScriptTemplate = R"( var command = '%1', muted = %2, concealed
    });
  }
  if (said.state && !said.artwork && poster) { said.artwork = poster; }
+ if (said.artwork && location.protocol === 'https:') {
+   said.artwork = said.artwork.replace(/^http:/i, 'https:');
+ }
  return JSON.stringify(said);)";
 
 struct Answer
@@ -162,9 +165,18 @@ void PageMedia::answer(int tabId, int command, const QVariant &answer)
 
 void PageMedia::answer(int tabId, Command command, const QVariant &answer)
 {
-    const Answer said = readAnswer(answer);
+    Answer said = readAnswer(answer);
+    const TabModel::MediaMetadata before = m_tabs->mediaMetadata(tabId);
+    const bool sameArtwork = said.metadata.artwork == before.artwork;
+    if (sameArtwork) {
+        said.metadata.picture = before.picture;
+    }
     m_tabs->setMediaState(tabId, said.state);
     m_tabs->setMediaMetadata(tabId, said.metadata);
+    if (!sameArtwork && m_tabs->mediaMetadata(tabId).artwork == said.metadata.artwork &&
+        !said.metadata.artwork.isEmpty()) {
+        emit artworkWanted(tabId, said.metadata.artwork);
+    }
     if (command == Command::Pause || m_tabs->mediaState(tabId) != TabModel::MediaPlaying) {
         return;
     }
@@ -179,6 +191,15 @@ void PageMedia::answer(int tabId, Command command, const QVariant &answer)
         if (tab.id != front && m_tabs->mediaState(tab.id) == TabModel::MediaPlaying) {
             request(tab.id, Command::Pause);
         }
+    }
+}
+
+void PageMedia::showArtwork(int tabId, const QString &artwork, const QString &picture)
+{
+    TabModel::MediaMetadata metadata = m_tabs->mediaMetadata(tabId);
+    if (metadata.artwork == artwork) {
+        metadata.picture = picture;
+        m_tabs->setMediaMetadata(tabId, metadata);
     }
 }
 

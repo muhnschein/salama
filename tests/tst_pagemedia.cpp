@@ -52,6 +52,7 @@ function run(script, doc) {
 }
 var document = null;
 var navigator = { mediaSession: { metadata: null } };
+var location = { protocol: 'http:' };
 )";
 
 }
@@ -65,6 +66,7 @@ private slots:
     void scriptOverAPage();
     void scriptSaysWhatPlays();
     void answersBecomeTheTabsState();
+    void artworkIsAskedForOnce();
     void theTabInFrontPausesTheOthers();
     void aTabBehindIsPausedWhileTheFrontPlays();
     void aTabBehindMayPlayWhileTheFrontIsSilent();
@@ -242,6 +244,13 @@ void tst_pagemedia::scriptSaysWhatPlays()
         " { src: 'https://a.example/one.png' }, { src: 'https://a.example/two.png' }];"));
     QCOMPARE(said(QStringLiteral("page([film])")).value(artwork).toString(),
              QStringLiteral("https://a.example/two.png"));
+    js(QStringLiteral(
+        "navigator.mediaSession.metadata.artwork = [{ src: 'http://a.example/http:.png' }];"));
+    QCOMPARE(said(QStringLiteral("page([film])")).value(artwork).toString(),
+             QStringLiteral("http://a.example/http:.png"));
+    js(QStringLiteral("location.protocol = 'https:';"));
+    QCOMPARE(said(QStringLiteral("page([film])")).value(artwork).toString(),
+             QStringLiteral("https://a.example/http:.png"));
     js(QStringLiteral("navigator.mediaSession.metadata.artwork = [];"));
     QCOMPARE(said(QStringLiteral("page([film])")).value(artwork).toString(),
              QStringLiteral("https://a.example/poster.jpg"));
@@ -287,14 +296,14 @@ void tst_pagemedia::answersBecomeTheTabsState()
     QCOMPARE(tabs.mediaState(id), TabModel::MediaPlaying);
     QCOMPARE(tabs.activeMediaTitle(), QStringLiteral("Symphony No. 5"));
     QCOMPARE(tabs.activeMediaArtist(), QStringLiteral("Beethoven"));
-    QCOMPARE(tabs.activeMediaArtwork(), QStringLiteral("https://a.example/5.png"));
+    QCOMPARE(tabs.mediaMetadata(id).artwork, QStringLiteral("https://a.example/5.png"));
     for (const QString &unreachable :
          {QStringLiteral("blob:https://a.example/1"), QStringLiteral("data:image/png;base64,AA"),
           QStringLiteral("file:///etc/passwd"), QStringLiteral("5.png")}) {
         media.answer(id, PageMedia::Command::Query,
                      QStringLiteral("{\"state\":\"paused\",\"artwork\":\"%1\"}").arg(unreachable));
         QCOMPARE(tabs.mediaState(id), TabModel::MediaPaused);
-        QCOMPARE(tabs.activeMediaArtwork(), QString());
+        QCOMPARE(tabs.mediaMetadata(id).artwork, QString());
     }
     QCOMPARE(tabs.activeMediaTitle(), QString());
     media.answer(id, PageMedia::Command::Query,
@@ -313,6 +322,47 @@ void tst_pagemedia::answersBecomeTheTabsState()
 
     media.answer(id + 1, PageMedia::Command::Query, QStringLiteral("playing"));
     QCOMPARE(tabs.mediaState(id + 1), TabModel::NoMedia);
+}
+
+void tst_pagemedia::artworkIsAskedForOnce()
+{
+    TabModel tabs(nullptr);
+    PageMedia media(&tabs, Delay);
+    const int id = tabs.newTab(QStringLiteral("https://a.example/"));
+    QSignalSpy wanted(&media, &PageMedia::artworkWanted);
+    const QString first = QStringLiteral("https://a.example/1.png");
+    const QString second = QStringLiteral("https://a.example/2.png");
+    const QString drawn = QStringLiteral("data:image/png;base64,AA");
+    const auto plays = [&](const QString &title, const QString &artwork) {
+        media.answer(id, PageMedia::Command::Query,
+                     QStringLiteral("{\"state\":\"playing\",\"title\":\"%1\",\"artwork\":\"%2\"}")
+                         .arg(title, artwork));
+    };
+
+    plays(QStringLiteral("A"), first);
+    QCOMPARE(wanted.count(), 1);
+    QCOMPARE(wanted.last(), (QList<QVariant>{id, first}));
+    QCOMPARE(tabs.activeMediaPicture(), QString());
+    media.showArtwork(id, first, drawn);
+    QCOMPARE(tabs.activeMediaPicture(), drawn);
+    plays(QStringLiteral("B"), first);
+    QCOMPARE(wanted.count(), 1);
+    QCOMPARE(tabs.activeMediaTitle(), QStringLiteral("B"));
+    QCOMPARE(tabs.activeMediaPicture(), drawn);
+
+    plays(QStringLiteral("C"), second);
+    QCOMPARE(wanted.count(), 2);
+    QCOMPARE(wanted.last(), (QList<QVariant>{id, second}));
+    QCOMPARE(tabs.activeMediaPicture(), QString());
+    media.showArtwork(id, first, drawn);
+    QCOMPARE(tabs.activeMediaPicture(), QString());
+
+    plays(QStringLiteral("D"), QString());
+    media.answer(id, PageMedia::Command::Query,
+                 QStringLiteral("{\"state\":\"\",\"artwork\":\"%1\"}").arg(first));
+    media.answer(99, PageMedia::Command::Query,
+                 QStringLiteral("{\"state\":\"playing\",\"artwork\":\"%1\"}").arg(first));
+    QCOMPARE(wanted.count(), 2);
 }
 
 void tst_pagemedia::theTabInFrontPausesTheOthers()

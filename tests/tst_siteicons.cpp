@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (c) 2026 salama contributors
+#include "FakeFrame.h"
 #include "bookmarks/BookmarkModel.h"
 #include "history/HistoryModel.h"
 #include "storage/SiteIcons.h"
@@ -13,7 +14,6 @@
 #include <QDateTime>
 #include <QFile>
 #include <QImage>
-#include <QJSEngine>
 #include <QScopedPointer>
 #include <QSqlQuery>
 #include <QTemporaryDir>
@@ -31,157 +31,6 @@ namespace {
 
 const QString Icon = QStringLiteral("https://a.example/icon.png");
 const QString Page = QStringLiteral("https://a.example/");
-
-const char *const FakeFrame = R"js(
-function HttpChannel() {}
-var listeners = {}, sent = [], opened = [], drawn = [];
-var Components = {
-    interfaces: {
-        nsIIOService: 1, nsIHttpChannel: HttpChannel, nsIHttpChannelInternal: 3,
-        nsIScriptableInputStream: 4, nsIChannel: { LOAD_BYPASS_SERVICE_WORKER: 2 },
-        nsILoadInfo: { SEC_ALLOW_CROSS_ORIGIN_INHERITS_SEC_CONTEXT: 16, SEC_DISALLOW_SCRIPT: 64 },
-        nsIContentPolicy: { TYPE_INTERNAL_IMAGE_FAVICON: 41 },
-        nsIRequest: { LOAD_BACKGROUND: 1 }
-    },
-    classes: {
-        "@mozilla.org/network/io-service;1": { getService: function () {
-            return {
-                newURI: function (address) { return { spec: address }; },
-                newChannelFromURI: function (uri, node, loading, triggering, security, policy) {
-                    var channel = /^http/.test(uri.spec) ? new HttpChannel : {};
-                    channel.address = uri.spec;
-                    channel.node = node;
-                    channel.loading = loading;
-                    channel.triggering = triggering;
-                    channel.security = security;
-                    channel.policy = policy;
-                    channel.loadFlags = 0;
-                    channel.canceled = 0;
-                    channel.QueryInterface = function (kind) {
-                        if (kind === 3 && !(this instanceof HttpChannel)) {
-                            throw new Error("not a web address");
-                        }
-                        return this;
-                    };
-                    channel.cancel = function (reason) { this.canceled = reason; };
-                    channel.asyncOpen = function (listener) {
-                        this.listener = listener;
-                        this.promptsBlocked = this.blockAuthPrompt === true;
-                        opened.push(this);
-                    };
-                    return channel;
-                }
-            };
-        } },
-        "@mozilla.org/scriptableinputstream;1": { createInstance: function () {
-            return {
-                init: function (stream) { this.stream = stream; },
-                readBytes: function (count) { return this.stream.substr(0, count); }
-            };
-        } }
-    },
-    results: { NS_ERROR_FILE_TOO_BIG: 7 },
-    utils: {
-        Sandbox: function (principals, options) {
-            return { principals: principals, page: options.sandboxPrototype.document };
-        },
-        evalInSandbox: function (code, sandbox) {
-            if (code === "new DOMParser()") {
-                return { parseFromString: function (text) {
-                    parsed = { text: text, viewBox: viewBox };
-                    return { documentElement: {
-                        getAttribute: function (name) { return parsed[name]; },
-                        setAttribute: function (name, value) { parsed[name] = value; }
-                    } };
-                } };
-            }
-            if (code === "new XMLSerializer()") {
-                return { serializeToString: function () {
-                    return [parsed.text, parsed.width, parsed.height].join(" ");
-                } };
-            }
-            if (code.indexOf("new Image") >= 0) {
-                sandbox.image = {
-                    naturalWidth: natural.width, naturalHeight: natural.height,
-                    decode: function () {
-                        return { then: function (done) {
-                            var failed = natural.width < 0;
-                            loads.push(function () { if (!failed) { done(); } });
-                            return { catch: function (sorry) {
-                                loads.push(function () { if (failed) { sorry(); } });
-                            } };
-                        } };
-                    }
-                };
-            } else {
-                sandbox.image.src = sandbox.source;
-                sandbox.image.principals = sandbox.principals;
-            }
-            return sandbox.image;
-        }
-    },
-    isSuccessCode: function (status) { return status === 0; }
-};
-var natural = { width: 64, height: 32 }, loads = [], parsed = null, viewBox = null;
-function btoa(text) { return Bytes.base64(text); }
-function addMessageListener(name, listener) { listeners[name] = listener; }
-function sendAsyncMessage(name, data) { sent.push({ name: name, data: data }); }
-function pageAt(address, icon, uri) {
-    var parts = /^(\w+:)([/][/][^/]*)?/.exec(address);
-    return {
-        documentURI: uri || address, nodePrincipal: "principal of " + address,
-        documentLoadGroup: "loads of " + address,
-        location: { protocol: parts[1], origin: parts[1] + (parts[2] || "") },
-        querySelector: function (selector) {
-            return selector === 'link[rel~="icon"][href]' && icon ? { href: icon } : null;
-        },
-        createElementNS: function () {
-            var canvas = {
-                getContext: function () {
-                    return { drawImage: function (image, x, y, width, height) {
-                        drawn.push({ source: image.src, principals: image.principals,
-                                     width: width, height: height,
-                                     canvas: [canvas.width, canvas.height] });
-                    } };
-                },
-                toDataURL: function (type) { return "data:" + type + ";base64,DRAWN"; }
-            };
-            return canvas;
-        }
-    };
-}
-var page = null, content = null;
-function visit(address, icon, uri) {
-    page = pageAt(address, icon, uri);
-    content = { document: page };
-}
-function finish(status, code, type, chunks) {
-    var channel = opened[0];
-    var request = {
-        contentType: type,
-        cancel: function (reason) { channel.cancel(reason); },
-        QueryInterface: function (kind) {
-            if (kind === HttpChannel) {
-                if (!(channel instanceof HttpChannel)) {
-                    throw new Error("not a web address");
-                }
-                this.responseStatus = code;
-            }
-            return this;
-        }
-    };
-    channel.listener.onStartRequest(request);
-    chunks.forEach(function (bytes) {
-        if (!channel.canceled) {
-            channel.listener.onDataAvailable(request, bytes, 0, bytes.length);
-        }
-    });
-    channel.listener.onStopRequest(request, channel.canceled || status);
-}
-function settle() {
-    loads.splice(0).forEach(function (load) { load(); });
-}
-)js";
 
 QByteArray picture(int width, int height, const char *format = "PNG")
 {
@@ -201,17 +50,6 @@ QVariantMap answer(const QString &address, const QByteArray &image)
 }
 
 }
-
-class Bytes : public QObject
-{
-    Q_OBJECT
-
-public:
-    Q_INVOKABLE static QString base64(const QString &text)
-    {
-        return QString::fromLatin1(text.toLatin1().toBase64());
-    }
-};
 
 class tst_siteicons : public QObject
 {
@@ -242,6 +80,7 @@ private slots:
     void scriptDrawsSmallPictures();
     void scriptSizesVectorPictures_data();
     void scriptSizesVectorPictures();
+    void brokenVectorPictureIsNoIcon();
     void scriptDrawsPicturesInTheAddress();
     void scriptFetchesForThePageOnly();
     void scriptForgetsLeftPages();
@@ -256,7 +95,7 @@ private:
     QScopedPointer<QTemporaryDir> m_dir;
     QScopedPointer<Storage> m_storage;
     QScopedPointer<SiteIcons> m_icons;
-    QScopedPointer<QJSEngine> m_engine;
+    QScopedPointer<FakeFrame> m_engine;
 };
 
 void tst_siteicons::init()
@@ -434,13 +273,8 @@ void tst_siteicons::picturesStayWhileTheirUsersAreUnknown()
 
 void tst_siteicons::startScript()
 {
-    const QString url = m_icons->scriptUrl();
-    const QString start = QStringLiteral("data:application/javascript;charset=utf-8,");
-    QVERIFY(url.startsWith(start));
-    m_engine.reset(new QJSEngine);
-    m_engine->globalObject().setProperty(QStringLiteral("Bytes"), m_engine->newQObject(new Bytes));
-    run(QString::fromUtf8(FakeFrame));
-    run(QUrl::fromPercentEncoding(url.mid(start.size()).toLatin1()));
+    m_engine.reset(new FakeFrame);
+    QVERIFY(m_engine->load(m_icons->scriptUrl()));
 }
 
 void tst_siteicons::fetch(const QString &address)
@@ -451,11 +285,7 @@ void tst_siteicons::fetch(const QString &address)
 
 QVariant tst_siteicons::run(const QString &code)
 {
-    const QJSValue value = m_engine->evaluate(code);
-    if (value.isError()) {
-        QTest::qFail(qPrintable(value.toString()), __FILE__, __LINE__);
-    }
-    return value.toVariant();
+    return m_engine->run(code);
 }
 
 void tst_siteicons::scriptFindsTheAddress_data()
@@ -633,6 +463,17 @@ void tst_siteicons::scriptSizesVectorPictures()
     fetch(Icon);
     run(QStringLiteral("finish(0, 200, 'image/svg+xml', ['\\xf0\\x9f', '\\x8e\\xaf']); settle()"));
     QCOMPARE(run(QStringLiteral("drawn[0].source")).toString(), source);
+}
+
+void tst_siteicons::brokenVectorPictureIsNoIcon()
+{
+    startScript();
+    run(QStringLiteral("visit('%1', '%2')").arg(Page, Icon));
+    fetch(Icon);
+    run(QStringLiteral("finish(0, 200, 'image/svg+xml', ['\\xff'])"));
+    QCOMPARE(
+        run(QStringLiteral("sent[0].data")).toMap(),
+        (QVariantMap{{QStringLiteral("address"), Icon}, {QStringLiteral("image"), QString()}}));
 }
 
 void tst_siteicons::scriptDrawsPicturesInTheAddress()

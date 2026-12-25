@@ -8,6 +8,7 @@ QtObject {
 
     property Item view
     property int pageTabId: 0
+    readonly property int artworkArea: 512 * 512
     readonly property bool loading: view !== null && view.loading === true
 
     property Connections requests: Connections {
@@ -22,6 +23,13 @@ QtObject {
             }, function () {
                 PageMedia.answer(id, command, "")
             })
+        }
+        onArtworkWanted: {
+            if (tab === link.pageTabId) {
+                link.view.fetch.picture(artwork, link.artworkArea, function (picture) {
+                    PageMedia.showArtwork(tab, artwork, picture)
+                })
+            }
         }
     }
 

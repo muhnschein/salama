@@ -63,6 +63,7 @@ Item {
     property var answer: null
     property bool scriptFails: false
     property var siteIcon: null
+    property var fetched: ({})
     property string lastGrabPath: ""
     property var lastGrabSize
     property int grabCount: 0
@@ -161,6 +162,9 @@ Item {
             recvAsyncMessage("salama:site-icon-answer", { "address": siteIcon.address })
         } else if (name === "salama:site-icon-fetch" && siteIcon.image !== undefined) {
             recvAsyncMessage("salama:site-icon-answer", siteIcon)
+        } else if (name === "salama:fetch" && fetched[data.address] !== undefined) {
+            recvAsyncMessage("salama:fetch-answer",
+                             { "id": data.id, "data": fetched[data.address] })
         }
     }
 

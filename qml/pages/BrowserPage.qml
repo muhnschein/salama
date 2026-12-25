@@ -523,6 +523,7 @@ WebViewPage {
             }
 
             property PageScript pageScript: PageScript { view: webView }
+            property PageFetch fetch: PageFetch { view: webView }
             property ReaderMode reader: ReaderMode { view: webView }
             property PageIdentity identity: PageIdentity { view: webView; pageTabId: tabId }
             property PageFile file: PageFile { view: webView; onBroughtOnlyFile: startPageBehind ? backToStartPage() : TabModel.leaveTab(tabId) }

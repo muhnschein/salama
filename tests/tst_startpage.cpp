@@ -197,13 +197,14 @@ void tst_startpage::addedEnginesAreSearchesToo()
     StartPage start(storage, engines.list);
     QCOMPARE(start.recentPages()->count(), 2);
 
-    QVERIFY(engines.list.offerEngine(
-        QStringLiteral("Find"), QStringLiteral("https://find.example/opensearch.xml"), QString()));
-    QVERIFY(engines.list.addFoundEngine(
-        QStringLiteral("https://find.example/opensearch.xml"),
-        QStringLiteral("<OpenSearchDescription><ShortName>Find</ShortName>"
-                       "<Url type=\"text/html\" template=\"https://find.example/results?query="
-                       "{searchTerms}\"/></OpenSearchDescription>")));
+    const QString href = QStringLiteral("https://find.example/opensearch.xml");
+    const QByteArray description("<OpenSearchDescription><ShortName>Find</ShortName>"
+                                 "<Url type=\"text/html\" template=\"https://find.example/results?"
+                                 "query={searchTerms}\"/></OpenSearchDescription>");
+    QVERIFY(engines.list.askForEngine(QStringLiteral("Find"), href));
+    QVERIFY(engines.list.offerEngine(QStringLiteral("Find"), href, QString(),
+                                     QString::fromLatin1(description.toBase64())));
+    QVERIFY(engines.list.addFoundEngine(href));
     start.refresh();
     QCOMPARE(urls(*start.recentPages()), QStringList{QStringLiteral("https://a.example/")});
 }

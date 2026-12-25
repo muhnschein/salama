@@ -74,7 +74,7 @@ CoverBackground {
             heard: cover.heard
             title: TabModel.activeMediaTitle
             artist: TabModel.activeMediaArtist
-            artwork: TabModel.activeMediaArtwork
+            artwork: TabModel.activeMediaPicture
             pageTitle: TabModel.activeTitle
             url: TabModel.activeUrl
         }

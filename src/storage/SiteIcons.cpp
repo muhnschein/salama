@@ -3,6 +3,7 @@
 #include "SiteIcons.h"
 
 #include "Storage.h"
+#include "engine/EngineFetch.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -29,10 +30,9 @@ const QString ImageKey = QStringLiteral("image");
 
 const char *const ScriptTemplate = R"js((function () {
     "use strict";
+%6
     var side = %4;
     var limit = %5;
-    var classes = Components.classes;
-    var interfaces = Components.interfaces;
     function addressOf(page) {
         if (/^about:/.test(page.documentURI)) {
             return "";
@@ -44,84 +44,6 @@ const char *const ScriptTemplate = R"js((function () {
         }
         return /^https?:$/.test(place.protocol) ? place.origin + "/favicon.ico" : "";
     }
-    function sized(sandbox, bytes) {
-        var parser = Components.utils.evalInSandbox("new DOMParser()", sandbox);
-        var writer = Components.utils.evalInSandbox("new XMLSerializer()", sandbox);
-        var text = decodeURIComponent(escape(bytes));
-        var root = parser.parseFromString(text, "image/svg+xml").documentElement;
-        var box = (root.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
-        if (box.length === 4) {
-            var scale = side / Math.max(box[2], box[3]);
-            root.setAttribute("width", box[2] * scale);
-            root.setAttribute("height", box[3] * scale);
-        }
-        return "data:image/svg+xml," + encodeURIComponent(writer.serializeToString(root));
-    }
-    function draw(page, bytes, type, done) {
-        var sandbox = Components.utils.Sandbox([page.nodePrincipal], { sandboxPrototype: content });
-        var image = Components.utils.evalInSandbox("var image = new Image(); image", sandbox);
-        sandbox.source = type === "image/svg+xml" ? sized(sandbox, bytes)
-                                                  : "data:image/png;base64," + btoa(bytes);
-        Components.utils.evalInSandbox("image.src = source;", sandbox);
-        image.decode().then(function () {
-            var width = image.naturalWidth;
-            var height = image.naturalHeight;
-            if (!width || !height) {
-                done("");
-                return;
-            }
-            var scale = Math.min(side / Math.max(width, height), 1);
-            var canvas = page.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
-            canvas.width = Math.max(1, Math.round(width * scale));
-            canvas.height = Math.max(1, Math.round(height * scale));
-            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-            done(canvas.toDataURL("image/png").split(",")[1]);
-        }).catch(function () {
-            done("");
-        });
-    }
-    function download(page, address, done) {
-        var security = interfaces.nsILoadInfo;
-        var io = classes["@mozilla.org/network/io-service;1"].getService(interfaces.nsIIOService);
-        var channel = io.newChannelFromURI(
-            io.newURI(address), page, page.nodePrincipal, page.nodePrincipal,
-            security.SEC_ALLOW_CROSS_ORIGIN_INHERITS_SEC_CONTEXT | security.SEC_DISALLOW_SCRIPT,
-            interfaces.nsIContentPolicy.TYPE_INTERNAL_IMAGE_FAVICON);
-        var http = channel instanceof interfaces.nsIHttpChannel;
-        channel.loadGroup = page.documentLoadGroup;
-        channel.loadFlags |= interfaces.nsIRequest.LOAD_BACKGROUND
-            | interfaces.nsIChannel.LOAD_BYPASS_SERVICE_WORKER;
-        if (http) {
-            channel.QueryInterface(interfaces.nsIHttpChannelInternal).blockAuthPrompt = true;
-        }
-        var bytes = "";
-        channel.asyncOpen({
-            onStartRequest: function () {},
-            onDataAvailable: function (request, stream, offset, count) {
-                var reader = classes["@mozilla.org/scriptableinputstream;1"]
-                    .createInstance(interfaces.nsIScriptableInputStream);
-                reader.init(stream);
-                bytes += reader.readBytes(count);
-                if (bytes.length > limit) {
-                    request.cancel(Components.results.NS_ERROR_FILE_TOO_BIG);
-                }
-            },
-            onStopRequest: function (request, status) {
-                if (bytes.length > limit) {
-                    done("");
-                } else if (Components.isSuccessCode(status)) {
-                    var type = request.QueryInterface(interfaces.nsIChannel).contentType;
-                    var code = http
-                        ? request.QueryInterface(interfaces.nsIHttpChannel).responseStatus : 200;
-                    if (code === 200) {
-                        draw(page, bytes, type, done);
-                    } else if (code === 404 || code === 410) {
-                        done("");
-                    }
-                }
-            }
-        });
-    }
     addMessageListener("%1", function () {
         sendAsyncMessage("%3", { address: addressOf(content.document) });
     });
@@ -131,9 +53,21 @@ const char *const ScriptTemplate = R"js((function () {
         if (addressOf(page) !== address) {
             return;
         }
-        download(page, address, function (image) {
+        function answer(canvas) {
             if (content && content.document === page) {
+                var image = canvas ? canvas.toDataURL("image/png").split(",")[1] : "";
                 sendAsyncMessage("%3", { address: address, image: image });
+            }
+        }
+        function fit(width, height) {
+            return side / Math.max(width, height);
+        }
+        var type = Components.interfaces.nsIContentPolicy.TYPE_INTERNAL_IMAGE_FAVICON;
+        download(page, address, type, limit, function (code, format, bytes) {
+            if (code === 200) {
+                draw(page, bytes, format, fit, answer);
+            } else if (code === 404 || code === 410 || code === 413) {
+                answer(null);
             }
         });
     });
@@ -154,13 +88,13 @@ QString SiteIcons::script() const
     return QString::fromUtf8(ScriptTemplate)
         .arg(AskMessage, FetchMessage, AnswerMessage)
         .arg(IconSize)
-        .arg(DownloadLimit);
+        .arg(DownloadLimit)
+        .arg(EngineFetch::functions());
 }
 
 QString SiteIcons::scriptUrl() const
 {
-    return QStringLiteral("data:application/javascript;charset=utf-8,") +
-           QString::fromLatin1(QUrl::toPercentEncoding(script()));
+    return EngineFetch::asUrl(script());
 }
 
 QString SiteIcons::askMessage() const

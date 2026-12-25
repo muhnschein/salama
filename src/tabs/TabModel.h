@@ -41,7 +41,7 @@ class TabModel : public QAbstractListModel // NOSONAR(cpp:S1448)
     Q_PROPERTY(bool activeMuted READ activeMuted NOTIFY activeMediaChanged)
     Q_PROPERTY(QString activeMediaTitle READ activeMediaTitle NOTIFY activeMediaChanged)
     Q_PROPERTY(QString activeMediaArtist READ activeMediaArtist NOTIFY activeMediaChanged)
-    Q_PROPERTY(QString activeMediaArtwork READ activeMediaArtwork NOTIFY activeMediaChanged)
+    Q_PROPERTY(QString activeMediaPicture READ activeMediaPicture NOTIFY activeMediaChanged)
 
 public:
     enum class Role
@@ -72,10 +72,12 @@ public:
         QString title;
         QString artist;
         QString artwork;
+        QString picture;
 
         friend bool operator==(const MediaMetadata &lhs, const MediaMetadata &rhs)
         {
-            return lhs.title == rhs.title && lhs.artist == rhs.artist && lhs.artwork == rhs.artwork;
+            return lhs.title == rhs.title && lhs.artist == rhs.artist &&
+                   lhs.artwork == rhs.artwork && lhs.picture == rhs.picture;
         }
 
         friend bool operator!=(const MediaMetadata &lhs, const MediaMetadata &rhs)
@@ -101,7 +103,7 @@ public:
     bool activeMuted() const;
     QString activeMediaTitle() const;
     QString activeMediaArtist() const;
-    QString activeMediaArtwork() const;
+    QString activeMediaPicture() const;
     const QList<Tab> &tabs() const;
 
     Q_INVOKABLE int newTab(const QString &url);

@@ -10,6 +10,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ### Changed
 - Site icons are fetched while you visit the site, about once a week, and kept on the phone. Opening the start page, History or bookmarks no longer contacts those sites, and icons show without a connection too. Icons of sites you visited before this update come back on your next visit (#96)
+- Search engines under "Found while browsing" are ready to add at once, without a connection too. Sites whose search Salama can't use are no longer listed. Those found before this update come back on your next visit to their site (#160)
 - Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
 - Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
 - The cover writes the download percentage the way your language does (#33)
@@ -26,6 +27,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
 - A website can no longer make the phone load a picture past DNS over HTTPS and HTTPS-Only Mode by putting HTML in its page title or in a message it pops up. Site details and those messages show such text as written (#164)
 - DNS over HTTPS and HTTPS-Only Mode cover site icons too. Before, the phone's DNS server learned the names of your top sites and bookmarks from them (#96)
+- DNS over HTTPS and HTTPS-Only Mode cover the picture you hold, the cover art of playing media and search engines you add. Before, the phone's DNS server learned the names of their sites (#160)
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
 - Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
