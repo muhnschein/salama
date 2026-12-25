@@ -62,6 +62,7 @@ Item {
     property var scriptResult: ""
     property var answer: null
     property bool scriptFails: false
+    property var siteIcon: null
     property string lastGrabPath: ""
     property var lastGrabSize
     property int grabCount: 0
@@ -156,6 +157,11 @@ Item {
         list.push({ "name": name, "data": data })
         messages = list
         log(name + " " + JSON.stringify(data))
+        if (name === "salama:site-icon" && siteIcon) {
+            recvAsyncMessage("salama:site-icon-answer", { "address": siteIcon.address })
+        } else if (name === "salama:site-icon-fetch" && siteIcon.image !== undefined) {
+            recvAsyncMessage("salama:site-icon-answer", siteIcon)
+        }
     }
 
     function addMessageListener(name) {

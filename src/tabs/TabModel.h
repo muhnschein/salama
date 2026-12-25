@@ -123,6 +123,7 @@ public:
     Q_INVOKABLE void request(int tabId, const QString &url);
     Q_INVOKABLE void showTitle(int tabId, const QString &title);
     Q_INVOKABLE void updateTitle(int tabId, const QString &title);
+    Q_INVOKABLE bool awaitsVisit(int tabId) const;
     Q_INVOKABLE void updateFavicon(int tabId, const QString &favicon);
     Q_INVOKABLE void showStartPage(int tabId);
 

@@ -3,6 +3,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.salama 1.0
+import "../components"
 
 Page {
     id: pickerPage
@@ -61,9 +62,10 @@ Page {
                 pageStack.pop()
             }
 
-            Image {
+            SiteIcon {
                 id: favicon
 
+                objectName: "bookmarkPickerIcon"
                 anchors {
                     left: parent.left
                     leftMargin: Theme.horizontalPageMargin
@@ -71,8 +73,7 @@ Page {
                 }
                 width: Theme.iconSizeSmall
                 height: width
-                fillMode: Image.PreserveAspectFit
-                source: modelData.favicon
+                address: modelData.favicon
             }
 
             Column {

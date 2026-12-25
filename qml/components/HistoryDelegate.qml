@@ -33,7 +33,7 @@ ListItem {
         id: marks
     }
 
-    Image {
+    SiteIcon {
         id: favicon
 
         objectName: "historyFavicon"
@@ -44,8 +44,7 @@ ListItem {
         }
         width: Theme.iconSizeSmall
         height: width
-        fillMode: Image.PreserveAspectFit
-        source: model.favicon
+        address: model.favicon
     }
 
     Column {

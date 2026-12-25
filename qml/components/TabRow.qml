@@ -14,7 +14,7 @@ ListItem {
 
     contentHeight: Theme.itemSizeMedium
 
-    Image {
+    SiteIcon {
         id: favicon
 
         objectName: "tabRowIcon"
@@ -25,8 +25,7 @@ ListItem {
         }
         width: Theme.iconSizeSmall
         height: width
-        fillMode: Image.PreserveAspectFit
-        source: row.icon
+        address: row.icon
     }
 
     Column {

@@ -117,13 +117,6 @@ EngineMessages::EngineMessages(QObject *parent)
 {
 }
 
-QString EngineMessages::faviconScript() const
-{
-    return QStringLiteral(" if (/^about:/.test(document.documentURI)) { return 'about:blank'; }"
-                          " var link = document.querySelector('link[rel~=\"icon\"]');"
-                          " return link && link.href ? String(link.href) : '';");
-}
-
 QString EngineMessages::themeColorScript() const
 {
     return QStringLiteral(
@@ -180,34 +173,6 @@ QString EngineMessages::themeColor(const QString &value)
     }
     color.setAlpha(255);
     return color.name();
-}
-
-QString EngineMessages::defaultFavicon(const QString &pageUrl) const
-{
-    const QUrl page(pageUrl, QUrl::TolerantMode);
-    if (!page.isValid() || !isWebScheme(page.scheme()) || page.host().isEmpty()) {
-        return {};
-    }
-    QUrl icon;
-    icon.setScheme(page.scheme());
-    icon.setHost(page.host());
-    icon.setPort(page.port());
-    icon.setPath(QStringLiteral("/favicon.ico"));
-    return icon.toString();
-}
-
-QString EngineMessages::resolveFavicon(const QString &pageUrl, const QString &href) const
-{
-    const QUrl page(pageUrl, QUrl::TolerantMode);
-    const QUrl candidate = page.resolved(QUrl(href.trimmed(), QUrl::TolerantMode));
-    if (candidate.scheme() == QLatin1String("about")) {
-        return {};
-    }
-    if (!href.trimmed().isEmpty() && candidate.isValid() &&
-        (isWebScheme(candidate.scheme()) || candidate.scheme() == QLatin1String("data"))) {
-        return candidate.toString();
-    }
-    return defaultFavicon(pageUrl);
 }
 
 QString EngineMessages::fullscreenMessage() const

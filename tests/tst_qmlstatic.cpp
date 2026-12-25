@@ -110,6 +110,7 @@ private slots:
     void delegateRolesExist();
     void singletonMembersExist();
     void textsDoNotMeasureThemselves();
+    void siteIconsComeFromThePhone();
 };
 
 void tst_qmlstatic::filesExist()
@@ -304,6 +305,27 @@ void tst_qmlstatic::textsDoNotMeasureThemselves()
     }
     QVERIFY(texts > 50);
     QVERIFY2(offences.isEmpty(), qPrintable(offences.join(QLatin1Char(' '))));
+}
+
+void tst_qmlstatic::siteIconsComeFromThePhone()
+{
+    const QRegularExpression address(
+        QStringLiteral("\\b(source|address):[^\\n]*(?:[fF]avicon|\\bfetched|\\brow\\.icon)\\b"));
+    const QStringList files = qmlFiles();
+    QStringList offences;
+    int icons = 0;
+    for (const QString &file : files) {
+        QRegularExpressionMatchIterator it = address.globalMatch(readFile(file));
+        while (it.hasNext()) {
+            if (it.next().captured(1) == QLatin1String("address")) {
+                ++icons;
+            } else {
+                offences.append(file);
+            }
+        }
+    }
+    QVERIFY2(offences.isEmpty(), qPrintable(offences.join(QLatin1Char(' '))));
+    QVERIFY(icons > 0);
 }
 
 QTEST_GUILESS_MAIN(tst_qmlstatic)

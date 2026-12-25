@@ -72,6 +72,14 @@ const char *const RootQml = SALAMA_SOURCE_DIR "/qml/harbour-salama.qml";
 const char *const ChatSite = "https://chat.example";
 const char *const FirstPage = "https://www.qwant.com/";
 
+QVariantMap iconAnswer(const QString &address)
+{
+    QFile picture(QStringLiteral(SALAMA_SOURCE_DIR "/icons/86x86/harbour-salama.png"));
+    picture.open(QIODevice::ReadOnly);
+    return {{QStringLiteral("address"), address},
+            {QStringLiteral("image"), QString::fromLatin1(picture.readAll().toBase64())}};
+}
+
 }
 
 class DescriptionServer : public QObject
@@ -187,7 +195,10 @@ private slots:
     void barDoesNotCoverThePage();
     void editingEndsWithTheKeyboard();
     void thumbnailCapturedOnLoad();
-    void faviconResolvedAfterLoad();
+    void iconComesWithThePage();
+    void lateIconStaysOffTheNextSite();
+    void listsNeverAskSitesForIcons();
+    void pageSetsItsColours();
     void pageScriptsAnswerInAnyOrder();
     void linksForANewTabOpenOne();
     void fullscreenVideoFillsTheScreen();
@@ -299,9 +310,9 @@ private slots:
     void dohExceptionsPage();
     void historySettingsPage();
     void clearDataDialog();
-    void clearingDropsKeptIcons();
     void clearingARangeTakesItsClosedTabs();
     void clearingHistoryForgetsOfferedEngines();
+    void clearingDropsIconsOfClearedPages();
     void coverSettingsPage();
     void cover();
     void coverWithNothingToSay();
@@ -350,6 +361,7 @@ private:
     void startDownload(int id, const QString &url);
     QString newestVisit(HistoryModel::Role role) const;
     void visitPage(const QString &url, const QString &title, const QString &icon);
+    QString keptIcon(const QString &address);
     void forgetStartupMessages();
     void sayFullscreen(QObject *view, bool on);
     bool startWithoutTabs(bool tutorialShown = true);
@@ -483,13 +495,19 @@ QString tst_qmlload::newestVisit(HistoryModel::Role role) const
 void tst_qmlload::visitPage(const QString &url, const QString &title, const QString &icon)
 {
     QObject *view = currentWebView();
-    view->setProperty("scriptResult", icon);
+    view->setProperty("siteIcon", iconAnswer(icon));
     view->setProperty("loading", true);
     loadDocument(url);
     view->setProperty("url", url);
     QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), url);
     view->setProperty("title", title);
     view->setProperty("loading", false);
+}
+
+QString tst_qmlload::keptIcon(const QString &address)
+{
+    m_core->siteIcons()->receive(iconAnswer(address));
+    return address;
 }
 
 bool tst_qmlload::startWithoutTabs(bool tutorialShown)
@@ -1292,14 +1310,10 @@ void tst_qmlload::omnibarFollowsItsSources()
     const QString nearTitle = QStringLiteral("Forest near");
     const QPointer<QObject> near = omnibarRowTitled(root, nearTitle);
     QVERIFY(!near.isNull());
-    tabs->updateFavicon(
-        forest.near,
-        QUrl::fromLocalFile(QStringLiteral(SALAMA_SOURCE_DIR "/icons/86x86/harbour-salama.png"))
-            .toString());
+    tabs->updateFavicon(forest.near, keptIcon(QStringLiteral("https://forest.example/i.png")));
     QTRY_VERIFY(shownIn(omnibarRowTitled(root, nearTitle), QStringLiteral("omnibarResultFavicon")));
     QVERIFY(!shownIn(omnibarRowTitled(root, nearTitle), QStringLiteral("omnibarResultLetter")));
-    tabs->updateFavicon(
-        forest.near, QUrl::fromLocalFile(m_dir->path() + QStringLiteral("/none.png")).toString());
+    tabs->updateFavicon(forest.near, QStringLiteral("https://forest.example/none.png"));
     QTRY_VERIFY(shownIn(omnibarRowTitled(root, nearTitle), QStringLiteral("omnibarResultLetter")));
     QVERIFY(!shownIn(omnibarRowTitled(root, nearTitle), QStringLiteral("omnibarResultFavicon")));
     QVERIFY(!near.isNull());
@@ -1950,17 +1964,130 @@ void tst_qmlload::displayStaysOnDuringAVideo()
     QVERIFY(!stays());
 }
 
-void tst_qmlload::faviconResolvedAfterLoad()
+void tst_qmlload::iconComesWithThePage()
+{
+    TabModel *tabs = m_core->tabs();
+    QObject *view = currentWebView();
+    const Salama::SiteIcons *icons = m_core->siteIcons();
+    QVERIFY(view->property("messageListeners").toStringList().contains(icons->answerMessage()));
+    QVERIFY(view->property("frameScripts").toStringList().contains(icons->scriptUrl()));
+    const QString address = QStringLiteral("https://www.qwant.com/icon.png");
+    const auto fetches = [view, icons]() {
+        QStringList addresses;
+        const QVariantList sent = view->property("messages").toList();
+        for (const QVariant &one : sent) {
+            if (one.toMap().value(QStringLiteral("name")).toString() == icons->fetchMessage()) {
+                addresses.append(one.toMap()
+                                     .value(QStringLiteral("data"))
+                                     .toMap()
+                                     .value(QStringLiteral("address"))
+                                     .toString());
+            }
+        }
+        return addresses;
+    };
+    const auto load = [this, view](const QVariantMap &answer) {
+        view->setProperty("siteIcon", answer);
+        view->setProperty("loading", true);
+        loadDocument(m_core->tabs()->activeUrl());
+        view->setProperty("loading", false);
+    };
+
+    tabs->updateFavicon(tabs->activeTabId(), QStringLiteral("https://www.qwant.com/old.png"));
+    load({{QStringLiteral("address"), address}});
+    QCOMPARE(tabs->activeFavicon(), address);
+    QCOMPARE(icons->source(address, 0), QString());
+    QCOMPARE(fetches(), QStringList{address});
+    load(iconAnswer(address));
+    QVERIFY(!icons->source(address, 0).isEmpty());
+    QCOMPARE(fetches(), (QStringList{address, address}));
+    load({{QStringLiteral("address"), address}});
+    QCOMPARE(tabs->activeFavicon(), address);
+    QCOMPARE(fetches(), (QStringList{address, address}));
+}
+
+void tst_qmlload::lateIconStaysOffTheNextSite()
+{
+    const QString next = QStringLiteral("https://bank.example/");
+    m_core->bookmarks()->add(next, QStringLiteral("Bank"));
+    QObject *view = currentWebView();
+    const auto late = [this, view](const char *address) {
+        QMetaObject::invokeMethod(view, "recvAsyncMessage",
+                                  Q_ARG(QString, m_core->siteIcons()->answerMessage()),
+                                  Q_ARG(QVariant, QVariant(iconAnswer(QLatin1String(address)))));
+    };
+    serveFile(next);
+    evaluate(find(QStringLiteral("browserPage")), QStringLiteral("openUrl('%1')").arg(next));
+    QCOMPARE(m_core->tabs()->activeUrl(), next);
+    late("https://www.qwant.com/icon.png");
+    QCOMPARE(m_core->bookmarks()->bookmarks().first().favicon, QString());
+    QCOMPARE(m_core->tabs()->activeFavicon(), QString());
+
+    evaluate(view, QStringLiteral("locate('%1')").arg(next));
+    late("https://bank.example/icon.png");
+    QCOMPARE(m_core->bookmarks()->bookmarks().first().favicon,
+             QStringLiteral("https://bank.example/icon.png"));
+}
+
+void tst_qmlload::listsNeverAskSitesForIcons()
+{
+    TabModel *tabs = m_core->tabs();
+    const QString page = QStringLiteral("https://clinic.example/");
+    const QString icon = QStringLiteral("https://clinic.example/favicon.ico");
+    tabs->newTab(page);
+    QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), page);
+    m_core->bookmarks()->add(page, QStringLiteral("Clinic"), icon);
+    tabs->updateFavicon(tabs->activeTabId(), icon);
+    m_core->history()->updateFavicon(page, icon);
+
+    const auto pictures = [this](const char *name) {
+        QStringList sources;
+        const QList<QObject *> found = findAll(QLatin1String(name));
+        for (const QObject *one : found) {
+            if (one->property("address").toString() ==
+                QLatin1String("https://clinic.example/favicon.ico")) {
+                sources.append(one->property("source").toString());
+            }
+        }
+        sources.removeDuplicates();
+        return sources;
+    };
+    const auto everywhere = [this, &pictures](const QString &source) {
+        const QStringList expected{source};
+        tapBar(QStringLiteral("menu"));
+        QCOMPARE(pictures("menuPageFavicon"), expected);
+        evaluate(find(QStringLiteral("browserMenu")), QStringLiteral("hide()"));
+        openMenuItem(QStringLiteral("historyMenuButton"));
+        QCOMPARE(pictures("historyFavicon"), expected);
+        popPage();
+        openMenuItem(QStringLiteral("bookmarksMenuButton"));
+        QCOMPARE(pictures("bookmarkFavicon"), expected);
+        popPage();
+        typeIntoBar(m_window.data(), QStringLiteral("clinic"));
+        QTRY_COMPARE(pictures("omnibarResultFavicon"), expected);
+        evaluate(find(QStringLiteral("navigationBar")), QStringLiteral("endEditing()"));
+        QCOMPARE(pictures("coverPlaceIcon"), expected);
+        openMenuItem(QStringLiteral("settingsMenuButton"));
+        click(find(QStringLiteral("coverSettingsEntry")));
+        click(find(QStringLiteral("quickAction-bookmark")));
+        QCOMPARE(pictures("bookmarkPickerIcon"), expected);
+        popPage();
+        popPage();
+        popPage();
+        const int opened = m_core->tabs()->activeTabId();
+        m_core->tabs()->newTab(QString());
+        QTRY_COMPARE(pictures("siteTileIcon"), expected);
+        QTRY_COMPARE(pictures("tabRowIcon"), expected);
+        m_core->tabs()->activateTabById(opened);
+    };
+    everywhere(QString());
+    QCOMPARE(keptIcon(icon), icon);
+    everywhere(m_core->siteIcons()->source(icon, 0));
+}
+
+void tst_qmlload::pageSetsItsColours()
 {
     QObject *webView = currentWebView();
-    webView->setProperty("scriptResult", QStringLiteral("/icon.png"));
-    webView->setProperty("loading", true);
-    loadDocument(m_core->tabs()->activeUrl());
-    webView->setProperty("loading", false);
-    QVERIFY(webView->property("scripts").toStringList().contains(
-        m_core->engineMessages()->faviconScript()));
-    QCOMPARE(m_core->tabs()->activeFavicon(), QStringLiteral("https://www.qwant.com/icon.png"));
-
     webView->setProperty("scriptResult", QStringLiteral("#123456"));
     webView->setProperty("loading", true);
     loadDocument(m_core->tabs()->activeUrl());
@@ -1990,7 +2117,6 @@ void tst_qmlload::faviconResolvedAfterLoad()
     webView->setProperty("loading", true);
     loadDocument(m_core->tabs()->activeUrl());
     webView->setProperty("loading", false);
-    QCOMPARE(m_core->tabs()->activeFavicon(), QStringLiteral("https://www.qwant.com/favicon.ico"));
     QVERIFY(webView->property("pageThemeColor").toString().isEmpty());
     QVERIFY(find(QStringLiteral("cutoutBand"))->property("color").value<QColor>() !=
             QColor(QStringLiteral("#123456")));
@@ -2108,7 +2234,7 @@ void tst_qmlload::historyRowsGetPageIcons()
     QVERIFY(view != nullptr);
     QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("http://example.org"));
     evaluate(view, QStringLiteral("locate('https://example.org/')"));
-    view->setProperty("scriptResult", QStringLiteral("/icon.png"));
+    view->setProperty("siteIcon", iconAnswer(QStringLiteral("https://example.org/icon.png")));
     load(view);
     QCOMPARE(rows(), QStringList{QStringLiteral("https://example.org/") + icon});
 
@@ -4085,7 +4211,7 @@ void tst_qmlload::errorPageKeepsNameAndIcon()
     QCOMPARE(newestVisit(HistoryModel::Role::Title), QStringLiteral("Two"));
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), icon);
 
-    view->setProperty("scriptResult", QStringLiteral("https://two.example/wrong.png"));
+    view->setProperty("siteIcon", iconAnswer(QStringLiteral("https://two.example/wrong.png")));
     view->setProperty("loading", true);
     if (loadEndsFirst) {
         view->setProperty("loading", false);
@@ -4486,20 +4612,22 @@ void tst_qmlload::menuNamesThePage()
     QVERIFY(!shown("menuPageFavicon"));
     QVERIFY(shown("menuPageInitial"));
     QCOMPARE(text("menuPageInitial"), QStringLiteral("Q"));
-    tabs->updateFavicon(front, QStringLiteral("image://theme/qwant-favicon"));
-    QCOMPARE(item("menuPageFavicon")->property("source").toString(),
-             QStringLiteral("image://theme/qwant-favicon"));
+    const QString first = keptIcon(QStringLiteral("https://www.qwant.com/first.png"));
+    const QString second = keptIcon(QStringLiteral("https://www.qwant.com/second.png"));
+    const auto source = [this](const QString &address) {
+        return m_core->siteIcons()->source(address, 0);
+    };
+    tabs->updateFavicon(front, first);
+    QCOMPARE(item("menuPageFavicon")->property("source").toString(), source(first));
     QTRY_VERIFY(shown("menuPageFavicon"));
     QVERIFY(!shown("menuPageInitial"));
     evaluate(menu, QStringLiteral("hide()"));
-    QCOMPARE(item("menuPageFavicon")->property("source").toString(),
-             QStringLiteral("image://theme/qwant-favicon"));
-    tabs->updateFavicon(front, QStringLiteral("image://theme/icon-m-favicon"));
+    QCOMPARE(item("menuPageFavicon")->property("source").toString(), source(first));
+    tabs->updateFavicon(front, second);
     QCOMPARE(item("menuPageFavicon")->property("source").toString(), QString());
     tapBar(QStringLiteral("menu"));
-    QCOMPARE(item("menuPageFavicon")->property("source").toString(),
-             QStringLiteral("image://theme/icon-m-favicon"));
-    tabs->updateFavicon(front, QStringLiteral("image://theme/qwant-favicon"));
+    QCOMPARE(item("menuPageFavicon")->property("source").toString(), source(second));
+    tabs->updateFavicon(front, first);
     QTRY_VERIFY(shown("menuPageFavicon"));
     tabs->updateTitle(front, QString());
     QCOMPARE(text("menuPageTitle"), QStringLiteral("qwant.com"));
@@ -4849,6 +4977,7 @@ void tst_qmlload::readerView()
     QObject *webView = currentWebView();
     auto *reader = webView->property("reader").value<QObject *>();
     QVERIFY(reader != nullptr);
+    webView->setProperty("siteIcon", iconAnswer(QStringLiteral("https://example.com/favicon.ico")));
     QObject *button = find(QStringLiteral("readerMenuButton"));
     QObject *menu = find(QStringLiteral("browserMenu"));
     const QString story = QStringLiteral("https://example.com/2026/a-story");
@@ -6621,9 +6750,7 @@ void tst_qmlload::historyPage()
 {
     m_core->history()->visit(QStringLiteral("https://one.example/"), QStringLiteral("One"));
     m_core->history()->visit(QStringLiteral("https://two.example/"), QStringLiteral("Two"));
-    const QString icon =
-        QUrl::fromLocalFile(QStringLiteral(SALAMA_SOURCE_DIR "/icons/86x86/harbour-salama.png"))
-            .toString();
+    const QString icon = keptIcon(QStringLiteral("https://two.example/icon.png"));
     m_core->history()->updateFavicon(QStringLiteral("https://two.example/"), icon);
 
     openMenuItem(QStringLiteral("historyMenuButton"));
@@ -6640,7 +6767,9 @@ void tst_qmlload::historyPage()
     QCOMPARE(part(top, "historyTitle")->property("textFormat").toInt(), plainText);
     QCOMPARE(part(top, "historyUrl")->property("textFormat").toInt(), plainText);
     QVERIFY(part(top, "historyFavicon") != nullptr);
-    QCOMPARE(part(top, "historyFavicon")->property("source").toUrl(), QUrl(icon));
+    QCOMPARE(part(top, "historyFavicon")->property("source").toUrl(),
+             QUrl(m_core->siteIcons()->source(icon, 0)));
+    QVERIFY(part(top, "historyFavicon")->property("source").toUrl().isLocalFile());
     QVERIFY(part(top, "historyFavicon")->property("x").toReal() <
             qobject_cast<QQuickItem *>(part(top, "historyTitle"))
                 ->mapToItem(qobject_cast<QQuickItem *>(top), QPointF())
@@ -11383,15 +11512,20 @@ void tst_qmlload::titlesWithTagsShowAsWritten()
     QVERIFY(plain(bookmark, "bookmarkUrl"));
 }
 
-void tst_qmlload::clearingDropsKeptIcons()
+void tst_qmlload::clearingDropsIconsOfClearedPages()
 {
-    const QDir icons(m_dir->path() + QStringLiteral("/cache/icons"));
-    QVERIFY(icons.mkpath(QStringLiteral(".")));
-    const auto keep = [&icons]() {
-        QFile icon(icons.filePath(QStringLiteral("kept.d")));
-        return icon.open(QIODevice::WriteOnly) && icon.write("icon") == 4;
+    const auto shown = [this](const QString &address) {
+        return !m_core->siteIcons()->source(address, 0).isEmpty();
     };
-    const auto kept = [&icons]() { return !icons.entryList(QDir::Files).isEmpty(); };
+    HistoryModel *history = m_core->history();
+    const QString visited = keptIcon(QStringLiteral("https://visited.example/i.png"));
+    history->visit(QStringLiteral("https://visited.example/"), QStringLiteral("Visited"));
+    history->updateFavicon(QStringLiteral("https://visited.example/"), visited);
+    const QString marked = keptIcon(QStringLiteral("https://marked.example/i.png"));
+    history->visit(QStringLiteral("https://marked.example/"), QStringLiteral("Marked"));
+    history->updateFavicon(QStringLiteral("https://marked.example/"), marked);
+    m_core->bookmarks()->add(QStringLiteral("https://marked.example/"), QStringLiteral("Marked"),
+                             marked);
     openMenuItem(QStringLiteral("settingsMenuButton"));
     click(find(QStringLiteral("historySettingsEntry")));
     const auto clear = [this](const QString &only) {
@@ -11406,15 +11540,12 @@ void tst_qmlload::clearingDropsKeptIcons()
         QMetaObject::invokeMethod(currentPage(), "accept");
         popPage();
     };
-    QVERIFY(keep());
-    clear(QStringLiteral("clearTabsSwitch"));
-    clear(QStringLiteral("clearSiteDataSwitch"));
-    QVERIFY(kept());
     clear(QStringLiteral("clearCacheSwitch"));
-    QVERIFY(!kept());
-    QVERIFY(keep());
+    QVERIFY(shown(visited));
+    QVERIFY(shown(marked));
     clear(QStringLiteral("clearHistorySwitch"));
-    QVERIFY(!kept());
+    QVERIFY(!shown(visited));
+    QVERIFY(shown(marked));
 }
 
 void tst_qmlload::quickActionFromAnotherPage()

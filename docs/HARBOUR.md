@@ -40,7 +40,7 @@ None.
 
 | Permission | Why |
 |---|---|
-| `Internet` | engine network, favicons |
+| `Internet` | engine network; Qt for held pictures' thumbnails, cover art of playing media, search engine descriptions |
 | `WebView` | Gecko embedding: `/usr/share/mozilla`, transfer engine for downloads (needed by any `Sailfish.WebView` user) |
 | `Audio` | page sound. `Base` profile blocks PulseAudio (`nosound`) without it; `WebView` lacks it, so engine plays silent. Also admits mic at PulseAudio level; recording gated by `Microphone` |
 | `Downloads` | engine saves to `~/Downloads/Salama`, app creates folder |
@@ -74,8 +74,9 @@ requires `libkeepalive` (validator dependency list). No permission: `Base` admit
 `com.nokia.mce`.
 Tab pictures written as JPEG (PNG encode 8x slower, on core Gecko paints with): package
 requires `qt5-plugin-imageformat-jpeg` (validator dependency list).
-Site icons of lists kept in `CacheLocation` 30 days via `QtNetwork` (validator library
-list), else Qt fetches them from sites again after every start.
+Site icons fetched by engine from the open page, so DNS over HTTPS and HTTPS-Only hold for
+them, asked again after 7 days. Drawn to PNG by engine: Qt never decodes a site's bytes. Kept
+in `CacheLocation` while history, bookmark, tab or closed tab uses them. Lists never fetch.
 Upload picker is Sailfish.Pickers' `ContentPickerPage`: each list needs its folder
 permission plus `MediaIndexing`; verified in device smoke test.
 
