@@ -19,6 +19,8 @@ Item {
 
     property bool editing: false
     property string typed
+    readonly property real addressLeft: backIcon.x + backIcon.width + Theme.paddingMedium
+    readonly property real addressRight: reloadIcon.x - Theme.paddingMedium
     readonly property bool dragging: gestureArea.dragging
     readonly property point addressCentre: Qt.point(width / 2, height / 2)
     readonly property point menuCentre: Qt.point(menuIcon.x + menuIcon.width / 2, height / 2)
@@ -29,8 +31,7 @@ Item {
         if (x >= menuIcon.x) {
             return "menu"
         }
-        if (x < backIcon.x + backIcon.width + Theme.paddingMedium
-                || x >= reloadIcon.x - Theme.paddingMedium) {
+        if (x < addressLeft || x >= addressRight) {
             return ""
         }
         return "address"
@@ -69,12 +70,12 @@ Item {
     }
 
     AddressLabel {
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
         visible: !tutorialBar.editing
         url: TabModel.activeUrl
         pressed: gestureArea.pressedRegion === "address"
-        maximumWidth: parent.width - 2 * (Theme.horizontalPageMargin + 2 * Theme.iconSizeMedium
-                                          + Theme.paddingLarge + Theme.paddingMedium)
+        leftEdge: tutorialBar.addressLeft
+        rightEdge: tutorialBar.addressRight
     }
 
     Item {

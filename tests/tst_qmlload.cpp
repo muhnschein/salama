@@ -176,6 +176,8 @@ private slots:
     void loadProgressWashesBar();
     void addressShowsHostAndSecurity();
     void longHostKeepsItsEnd();
+    void hostSlidesOffCentreBeforeItIsCut();
+    void longHostFillsTheBarBetweenTheButtons();
     void barDoesNotCoverThePage();
     void editingEndsWithTheKeyboard();
     void thumbnailCapturedOnLoad();
@@ -1357,10 +1359,6 @@ void tst_qmlload::navigationBarDrivesWebView()
              QStringList({QStringLiteral("goBack"), QStringLiteral("reload")}));
 
     QObject *addressLabel = find(QStringLiteral("addressLabel"));
-    const qreal centred = bar->property("centredWidth").toReal();
-    QVERIFY(centred > 0);
-    QVERIFY(centred <= barWidth - 2 * (barWidth - reloadX));
-    QVERIFY(find(QStringLiteral("addressWindow"))->property("width").toReal() <= centred);
 
     QObject *progress = find(QStringLiteral("loadProgress"));
     QVERIFY(!progress->property("visible").toBool());
@@ -5993,6 +5991,12 @@ void tst_qmlload::startPageSettingsPage()
     QCOMPARE(frame->property("width").toReal(), currentPage()->property("width").toReal() / 2);
     QCOMPARE(frame->property("height").toReal(), currentPage()->property("height").toReal() / 2);
     QVERIFY(shown(QStringLiteral("startPagePreviewBar")));
+    QObject *previewBar = find(QStringLiteral("startPagePreviewBar"));
+    const auto previewWidth = [previewBar](const char *name) {
+        return findObjects(previewBar, QLatin1String(name)).first()->property("width").toReal();
+    };
+    QVERIFY(previewWidth("addressLabel") > 0);
+    QCOMPARE(previewWidth("addressWindow"), previewWidth("addressLabel"));
     QVERIFY(shown(QStringLiteral("startPagePreviewTopSites")));
     QVERIFY(shown(QStringLiteral("startPagePreviewBookmarks")));
     QVERIFY(shown(QStringLiteral("startPagePreviewRecent")));
@@ -9646,7 +9650,9 @@ void tst_qmlload::longHostKeepsItsEnd()
     auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
     QObject *fade = find(QStringLiteral("addressFade"));
     QObject *row = find(QStringLiteral("addressRow"));
-    const qreal room = row->property("maximumWidth").toReal();
+    const qreal left = row->property("leftEdge").toReal();
+    const qreal room = row->property("rightEdge").toReal() - left;
+    const auto giveRoom = [&](qreal width) { row->setProperty("rightEdge", left + width); };
     const auto whole = [&]() {
         return label->x() == 0 && window->width() == label->width() && !window->clip() &&
                !fade->property("enabled").toBool();
@@ -9665,10 +9671,10 @@ void tst_qmlload::longHostKeepsItsEnd()
                     QStringLiteral("https://www.mybank.com.account-check.example/login"));
     QCOMPARE(label->property("text").toString(),
              QStringLiteral("mybank.com.account-check.example"));
-    row->setProperty("maximumWidth", label->width());
+    giveRoom(label->width());
     QVERIFY(whole());
     const qreal half = qRound(label->width() / 2);
-    row->setProperty("maximumWidth", half);
+    giveRoom(half);
     QVERIFY(cutTo(half));
     QVERIFY(fades("RightToLeft"));
     QVERIFY(qAbs(label->x() + label->width() - half) <= 0.5);
@@ -9679,7 +9685,7 @@ void tst_qmlload::longHostKeepsItsEnd()
     QVERIFY(fades("LeftToRight"));
     QCOMPARE(label->x(), 0.0);
 
-    row->setProperty("maximumWidth", room);
+    giveRoom(room);
     tabs->updateUrl(tabs->activeTabId(), QStringLiteral("https://example.org/"));
     QCOMPARE(label->property("text").toString(), QStringLiteral("example.org"));
     QVERIFY(whole());
@@ -9687,10 +9693,90 @@ void tst_qmlload::longHostKeepsItsEnd()
     tabs->newTab(QString());
     QCOMPARE(label->property("text").toString(), QStringLiteral("Search or enter address"));
     QVERIFY(whole());
-    row->setProperty("maximumWidth", half);
+    giveRoom(half);
     QVERIFY(cutTo(half));
     QVERIFY(fades("LeftToRight"));
     QCOMPARE(label->x(), 0.0);
+}
+
+void tst_qmlload::hostSlidesOffCentreBeforeItIsCut()
+{
+    FingerWindow fingers(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(fingers.window()));
+    TabModel *tabs = m_core->tabs();
+    tabs->updateUrl(tabs->activeTabId(), QStringLiteral("https://example.org/"));
+    auto *row = qobject_cast<QQuickItem *>(find(QStringLiteral("addressRow")));
+    auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
+    auto *mute = qobject_cast<QQuickItem *>(find(QStringLiteral("muteButton")));
+    const qreal host = qobject_cast<QQuickItem *>(find(QStringLiteral("addressLabel")))->width();
+    const qreal centred = qRound((row->parentItem()->width() - host) / 2);
+    const auto place = [row](qreal left, qreal right) {
+        row->setProperty("leftEdge", left);
+        row->setProperty("rightEdge", right);
+    };
+    const auto wholeAt = [&](qreal x) {
+        return row->x() == x && window->width() == host && !window->clip();
+    };
+    QVERIFY(host > 20);
+    QTRY_VERIFY(wholeAt(centred));
+
+    place(centred - 100, centred + host + 10);
+    QTRY_VERIFY(wholeAt(centred));
+    place(centred + 20, centred + 20 + host);
+    QTRY_VERIFY(wholeAt(centred + 20));
+    place(centred - 20, centred - 20 + host);
+    QTRY_VERIFY(wholeAt(centred - 20));
+    place(centred - 20, centred - 30 + host);
+    QCOMPARE(window->width(), host - 10);
+    QVERIFY(window->clip());
+    QTRY_COMPARE(row->x(), centred - 20);
+
+    row->setProperty("muted", true);
+    QVERIFY(mute->isVisible());
+    const qreal button = mute->width() + row->property("muteGap").toReal();
+    place(centred, centred + button + host);
+    QTRY_VERIFY(wholeAt(centred + button));
+    QTRY_COMPARE(row->x() + mute->x(), centred);
+    place(centred, centred + button + host - 10);
+    QCOMPARE(window->width(), host - 10);
+    QTRY_COMPARE(row->x() + mute->x(), centred);
+
+    row->setProperty("tlsBroken", true);
+    const auto *warning = qobject_cast<QQuickItem *>(find(QStringLiteral("securityWarning")));
+    const qreal sign = warning->width() + row->property("spacing").toReal();
+    place(centred, centred + button + sign + host);
+    QTRY_VERIFY(wholeAt(centred + button));
+    QTRY_COMPARE(row->x() + row->width(), centred + button + sign + host);
+    place(centred, centred + button + sign + host - 10);
+    QCOMPARE(window->width(), host - 10);
+}
+
+void tst_qmlload::longHostFillsTheBarBetweenTheButtons()
+{
+    FingerWindow fingers(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(fingers.window()));
+    TabModel *tabs = m_core->tabs();
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("https://%1.example/").arg(QString(200, QLatin1Char('w'))));
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    auto *row = qobject_cast<QQuickItem *>(find(QStringLiteral("addressRow")));
+    auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
+    auto *back = qobject_cast<QQuickItem *>(find(QStringLiteral("backButton")));
+    auto *reload = qobject_cast<QQuickItem *>(find(QStringLiteral("reloadButton")));
+    const qreal left = bar->property("addressLeft").toReal();
+    const qreal right = bar->property("addressRight").toReal();
+    const qreal margin = evaluate(bar, QStringLiteral("Theme.horizontalPageMargin")).toReal();
+    const auto fills = [row](qreal from, qreal to) {
+        return row->x() == from && row->x() + row->width() == to;
+    };
+    QVERIFY(left > back->x() + back->width());
+    QVERIFY(right < reload->x());
+    QTRY_VERIFY(fills(left, right));
+
+    currentWebView()->setProperty("chrome", false);
+    QVERIFY(bar->property("compact").toBool());
+    QCOMPARE(window->width(), right - left);
+    QTRY_VERIFY(fills(margin, bar->width() - margin));
 }
 
 void tst_qmlload::hiddenTabListsMakeNoRows()
@@ -10265,6 +10351,17 @@ void tst_qmlload::tutorialUnderAFinger()
     const auto count = [&]() {
         return find(QStringLiteral("tutorialGrid"))->property("count").toInt();
     };
+
+    TabModel *tabs = m_core->tabs();
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("https://%1.example/").arg(QString(200, QLatin1Char('w'))));
+    auto *address =
+        qobject_cast<QQuickItem *>(findObjects(bar, QStringLiteral("addressWindow")).first());
+    const auto edge = [&](qreal x) {
+        return address->mapToItem(qobject_cast<QQuickItem *>(bar), QPointF(x, 0)).x();
+    };
+    QTRY_COMPARE(edge(0), bar->property("addressLeft").toReal());
+    QCOMPARE(edge(address->width()), bar->property("addressRight").toReal());
 
     drag(&window, QPoint(across, onBar), QPoint(across, onBar) - up);
     QVERIFY(!deck->property("tabsOpen").toBool());

@@ -10,7 +10,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ### Fixed
 - Salama no longer contacts the sites of open and recently closed tabs at every start to load icons for lists nobody sees (#97)
-- A long site name in the address bar is cut at its start, not its end, so the part that says whose site it is stays visible (#98)
+- A long site name in the address bar uses all the room between the buttons, and is cut at its start, not its end, so the part that says whose site it is stays visible (#98)
 - Long names under start page tiles end in "…" instead of losing both ends (#83)
 - Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
 - Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)

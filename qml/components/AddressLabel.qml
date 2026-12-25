@@ -15,17 +15,19 @@ Item {
     property bool mutePressed: false
     readonly property bool showsMute: muteIcon.visible
     readonly property real muteEnd: muteIcon.x + muteIcon.width + muteGap / 2
-    property real maximumWidth: 0
+    property real leftEdge: 0
+    property real rightEdge: 0
     property real fontSize: Theme.fontSizeMedium
     property real iconSize: Theme.iconSizeSmallPlus
     readonly property real spacing: Theme.paddingSmall
     readonly property real muteGap: Theme.paddingMedium
     readonly property string shownAddress: SearchSettings.displayAddress(url)
     readonly property bool showsHost: shownAddress !== url
-    readonly property real available: maximumWidth
+    readonly property real rowLeft: leftEdge + (muteIcon.visible ? muteIcon.width + muteGap : 0)
+    readonly property real available: rightEdge - rowLeft
                                       - (securityIcon.visible ? securityIcon.width + spacing : 0)
-                                      - (muteIcon.visible ? 2 * (muteIcon.width + muteGap) : 0)
 
+    x: Math.round(Math.max(rowLeft, Math.min((parent.width - width) / 2, rightEdge - width)))
     width: row.width
     height: row.height
 
