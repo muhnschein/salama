@@ -21,11 +21,6 @@ class EngineMessages : public QObject
     Q_PROPERTY(QString faviconScript READ faviconScript CONSTANT)
     Q_PROPERTY(QString themeColorScript READ themeColorScript CONSTANT)
     Q_PROPERTY(QString viewportScript READ viewportScript CONSTANT)
-    Q_PROPERTY(QString pageScriptUrl READ pageScriptUrl CONSTANT)
-    Q_PROPERTY(QString pageScriptMessage READ pageScriptMessage CONSTANT)
-    Q_PROPERTY(QString pageScriptResultMessage READ pageScriptResultMessage CONSTANT)
-    Q_PROPERTY(QString newTabScriptUrl READ newTabScriptUrl CONSTANT)
-    Q_PROPERTY(QString newTabMessage READ newTabMessage CONSTANT)
     Q_PROPERTY(QString fullscreenMessage READ fullscreenMessage CONSTANT)
     Q_PROPERTY(QString exitFullscreenMessage READ exitFullscreenMessage CONSTANT)
     Q_PROPERTY(QString findMessage READ findMessage CONSTANT)
@@ -57,15 +52,6 @@ public:
     QString viewportScript() const;
 
     Q_INVOKABLE static bool coversCutout(const QString &viewport);
-
-    QString pageScript() const;
-    QString pageScriptUrl() const;
-    QString pageScriptMessage() const;
-    QString pageScriptResultMessage() const;
-
-    QString newTabScript() const;
-    QString newTabScriptUrl() const;
-    QString newTabMessage() const;
 
     QString fullscreenMessage() const;
     QString exitFullscreenMessage() const;

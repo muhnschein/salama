@@ -13,14 +13,14 @@ QtObject {
     property Connections page: Connections {
         target: link.view
         onRecvAsyncMessage: {
-            if (message === EngineMessages.newTabMessage) {
+            if (message === PageScripts.newTabMessage) {
                 link.requested(data.address)
             }
         }
     }
 
     Component.onCompleted: {
-        view.addMessageListener(EngineMessages.newTabMessage)
-        view.loadFrameScript(EngineMessages.newTabScriptUrl)
+        view.addMessageListener(PageScripts.newTabMessage)
+        view.loadFrameScript(PageScripts.newTabScriptUrl)
     }
 }

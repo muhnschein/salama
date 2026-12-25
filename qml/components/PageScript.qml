@@ -20,7 +20,7 @@ QtObject {
         }
         lastId += 1
         waiting[lastId] = { "done": done, "failed": failed }
-        view.sendAsyncMessage(EngineMessages.pageScriptMessage, { "id": lastId, "script": script })
+        view.sendAsyncMessage(PageScripts.runMessage, { "id": lastId, "script": script })
     }
 
     function finish(answer) {
@@ -42,14 +42,14 @@ QtObject {
         target: runner.view
         onViewInitialized: runner.ready = true
         onRecvAsyncMessage: {
-            if (message === EngineMessages.pageScriptResultMessage) {
+            if (message === PageScripts.resultMessage) {
                 runner.finish(data)
             }
         }
     }
 
     Component.onCompleted: {
-        view.addMessageListener(EngineMessages.pageScriptResultMessage)
-        view.loadFrameScript(EngineMessages.pageScriptUrl)
+        view.addMessageListener(PageScripts.resultMessage)
+        view.loadFrameScript(PageScripts.runScriptUrl)
     }
 }

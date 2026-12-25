@@ -1637,11 +1637,10 @@ void tst_qmlload::thumbnailCapturedOnLoad()
 void tst_qmlload::pageScriptsAnswerInAnyOrder()
 {
     QObject *webView = currentWebView();
-    const EngineMessages *messages = m_core->engineMessages();
-    QCOMPARE(webView->property("frameScripts").toStringList().count(messages->pageScriptUrl()), 1);
-    QVERIFY(webView->property("messageListeners")
-                .toStringList()
-                .contains(messages->pageScriptResultMessage()));
+    const Salama::PageScripts *scripts = m_core->pageScripts();
+    QCOMPARE(webView->property("frameScripts").toStringList().count(scripts->runScriptUrl()), 1);
+    QVERIFY(
+        webView->property("messageListeners").toStringList().contains(scripts->resultMessage()));
 
     webView->setProperty("holdsScripts", true);
     evaluate(webView,
@@ -1672,12 +1671,12 @@ void tst_qmlload::pageScriptsAnswerInAnyOrder()
 void tst_qmlload::linksForANewTabOpenOne()
 {
     QObject *view = currentWebView();
-    const EngineMessages *messages = m_core->engineMessages();
-    QCOMPARE(view->property("frameScripts").toStringList().count(messages->newTabScriptUrl()), 1);
-    QVERIFY(view->property("messageListeners").toStringList().contains(messages->newTabMessage()));
-    const auto tapped = [messages](QObject *of, const QString &address) {
+    const Salama::PageScripts *scripts = m_core->pageScripts();
+    QCOMPARE(view->property("frameScripts").toStringList().count(scripts->newTabScriptUrl()), 1);
+    QVERIFY(view->property("messageListeners").toStringList().contains(scripts->newTabMessage()));
+    const auto tapped = [scripts](QObject *of, const QString &address) {
         const QVariantMap data{{QStringLiteral("address"), address}};
-        QMetaObject::invokeMethod(of, "recvAsyncMessage", Q_ARG(QString, messages->newTabMessage()),
+        QMetaObject::invokeMethod(of, "recvAsyncMessage", Q_ARG(QString, scripts->newTabMessage()),
                                   Q_ARG(QVariant, QVariant(data)));
     };
     const int tabs = m_core->tabs()->count();

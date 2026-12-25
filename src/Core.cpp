@@ -176,6 +176,11 @@ PageMedia *Core::pageMedia()
     return &m_pageMedia;
 }
 
+PageScripts *Core::pageScripts()
+{
+    return &m_pageScripts;
+}
+
 TabHistory *Core::tabHistory()
 {
     return &m_tabHistory;
