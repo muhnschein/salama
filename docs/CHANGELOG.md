@@ -15,6 +15,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
 - Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)
 - Taps and scrolls just above the address bar work on the start page (#105)
+- The cover's Downloads, History and Bookmarks buttons open their page also when Salama was left on another page, such as Settings (#144)
 - The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
 - With every section switched off, the start page stays empty instead of saying "Nothing here yet" (#122)
 

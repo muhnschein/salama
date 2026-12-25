@@ -206,6 +206,7 @@ private slots:
     void barTapStoresNoPicture();
     void barStaysSlimWhileDragged();
     void recentlyClosedTabs();
+    void recentlyClosedTabsLeaveWithTheGrid();
     void pagesBeyondTheLimitUnload();
     void restoredTabsLoadLazily();
     void browserMenu();
@@ -257,6 +258,7 @@ private slots:
     void coverShowsDownloads();
     void coverShowsWhatPlays();
     void quickActions();
+    void quickActionFromAnotherPage();
     void quickActionLists();
     void quickActionChoice();
     void quickActionBookmarkFollows();
@@ -9828,6 +9830,27 @@ void tst_qmlload::clearingDropsKeptIcons()
     QVERIFY(keep());
     clear(QStringLiteral("clearHistorySwitch"));
     QVERIFY(!kept());
+}
+
+void tst_qmlload::quickActionFromAnotherPage()
+{
+    m_core->coverSettings()->setQuickAction(CoverSettings::QuickActionDownloads);
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("settingsPage"));
+    pageStack()->setProperty("animates", true);
+    evaluate(m_window.data(), QStringLiteral("quickAction()"));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("downloadsPage"));
+    QCOMPARE(pageStack()->property("depth").toInt(), 2);
+}
+
+void tst_qmlload::recentlyClosedTabsLeaveWithTheGrid()
+{
+    pullUpToTabs();
+    QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
+    QObject *panel = find(QStringLiteral("recentlyClosedPanel"));
+    QVERIFY(panel->property("open").toBool());
+    evaluate(m_window.data(), QStringLiteral("openSharedLink('https://shared.example/')"));
+    QTRY_VERIFY(!panel->property("open").toBool());
 }
 
 QTEST_MAIN(tst_qmlload)

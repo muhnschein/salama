@@ -45,6 +45,7 @@ Item {
     onVisibleChanged: {
         if (!visible) {
             endSearch()
+            closedPanel.hide()
         }
     }
 

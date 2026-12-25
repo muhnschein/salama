@@ -1,4 +1,5 @@
 import QtQuick 2.6
+import Sailfish.Silica 1.0
 
 Item {
     id: stack
@@ -7,6 +8,7 @@ Item {
     property Item currentPage: null
     property int depth: 0
     property bool busy: false
+    property bool animates: false
 
     function instantiate(page, properties) {
         var component = (typeof page === "object" && page.createObject) ? page
@@ -28,6 +30,9 @@ Item {
     }
 
     function push(page, properties, operation) {
+        if (animates && busy) {
+            return null
+        }
         var item = instantiate(page, properties)
         if (!item) {
             return null
@@ -50,6 +55,7 @@ Item {
         }
         pages = list
         refresh()
+        busy = animates && operation !== PageStackAction.Immediate
         return currentPage
     }
 
