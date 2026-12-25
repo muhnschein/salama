@@ -39,6 +39,7 @@ public:
     Q_INVOKABLE void answer(int tabId, int command, const QVariant &answer);
     Q_INVOKABLE void showArtwork(int tabId, const QString &artwork, const QString &picture);
     Q_INVOKABLE void forget(int tabId);
+    Q_INVOKABLE void songChanged(int tabId);
 
     Q_INVOKABLE void toggleMuted(int tabId);
     Q_INVOKABLE bool isHeard(int tabId) const;

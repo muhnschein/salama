@@ -209,6 +209,13 @@ void PageMedia::forget(int tabId)
     m_tabs->setMediaState(tabId, TabModel::NoMedia);
 }
 
+void PageMedia::songChanged(int tabId)
+{
+    if (m_tabs->mediaState(tabId) != TabModel::NoMedia) {
+        refresh();
+    }
+}
+
 void PageMedia::toggleMuted(int tabId)
 {
     if (m_tabs->indexOf(tabId) < 0) {

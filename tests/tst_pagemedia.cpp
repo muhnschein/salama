@@ -75,6 +75,7 @@ private slots:
     void outOfSightThePagesAreAskedAgain();
     void refreshAsksEveryPageOnce();
     void anotherTabInFrontAsksAgain();
+    void aNewSongAsksOnlyWhileMediaPlays();
 };
 
 void tst_pagemedia::scriptCarriesTheCommandAndTheMute()
@@ -547,6 +548,30 @@ void tst_pagemedia::refreshAsksEveryPageOnce()
     QVERIFY(spy.wait(Delay * 50));
     QTest::qWait(Delay * 3);
     QCOMPARE(requests(spy), QStringList({request(0, PageMedia::Command::Query)}));
+}
+
+void tst_pagemedia::aNewSongAsksOnlyWhileMediaPlays()
+{
+    TabModel tabs(nullptr);
+    const int radio = tabs.newTab(QStringLiteral("https://radio.example/"));
+    PageMedia media(&tabs, Delay);
+    QSignalSpy spy(&media, &PageMedia::requested);
+
+    media.answer(radio, PageMedia::Command::Query, QStringLiteral("playing"));
+    media.songChanged(radio);
+    media.songChanged(radio);
+    QVERIFY(spy.wait());
+    QCOMPARE(requests(spy), QStringList({request(0, PageMedia::Command::Query)}));
+
+    media.answer(radio, PageMedia::Command::Query, QStringLiteral("paused"));
+    media.songChanged(radio);
+    QVERIFY(spy.wait());
+    QCOMPARE(spy.count(), 2);
+
+    media.answer(radio, PageMedia::Command::Query, QString());
+    media.songChanged(radio);
+    media.songChanged(radio + 1);
+    QVERIFY2(!spy.wait(Delay * 5), "asked although nothing plays");
 }
 
 void tst_pagemedia::anotherTabInFrontAsksAgain()

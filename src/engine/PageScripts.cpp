@@ -100,6 +100,38 @@ const char *const NewTabScriptTemplate = R"js((function () {
 })();
 )js";
 
+const QString SongMessage = QStringLiteral("salama:song");
+
+const char *const SongScriptTemplate = R"js((function () {
+    "use strict";
+    var utils = Components.utils;
+    addEventListener("DOMWindowCreated", function (event) {
+        if (event.target.defaultView !== content) {
+            return;
+        }
+        var sandbox = utils.Sandbox(content, { sandboxPrototype: content, wantXrays: false });
+        utils.exportFunction(function () {
+            sendAsyncMessage("%1", {});
+        }, sandbox, { defineAs: "songChanged" });
+        utils.evalInSandbox(
+            "(function () {" +
+            "  var tell = songChanged;" +
+            "  function watch(type, name) {" +
+            "    var own = type && Object.getOwnPropertyDescriptor(type.prototype, name);" +
+            "    if (!own || !own.set) { return; }" +
+            "    var set = own.set;" +
+            "    own.set = function (value) { set.call(this, value); tell(); };" +
+            "    Object.defineProperty(type.prototype, name, own);" +
+            "  }" +
+            "  watch(window.MediaSession, 'metadata');" +
+            "  ['title', 'artist', 'artwork'].forEach(function (name) {" +
+            "    watch(window.MediaMetadata, name);" +
+            "  });" +
+            "})()", sandbox);
+    }, true);
+})();
+)js";
+
 QString scriptUrl(const QString &script)
 {
     return QStringLiteral("data:application/javascript;charset=utf-8,") +
@@ -137,6 +169,16 @@ QString PageScripts::newTabScriptUrl() const
 QString PageScripts::newTabMessage() const
 {
     return NewTabMessage;
+}
+
+QString PageScripts::songScriptUrl() const
+{
+    return scriptUrl(QString::fromUtf8(SongScriptTemplate).arg(SongMessage));
+}
+
+QString PageScripts::songMessage() const
+{
+    return SongMessage;
 }
 
 }
