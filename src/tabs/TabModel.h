@@ -195,7 +195,7 @@ private:
     void applyActiveTab(int tabId);
     void applyCurrentGroup(int groupId);
     int successorOf(int index) const;
-    int mostRecentTab(const std::function<bool(const Tab &tab)> &wanted) const;
+    template <typename Wanted> int mostRecentTab(Wanted wanted) const;
     int mostRecentTabId(int groupId) const;
     int mostRecentTabOutside(int groupId) const;
     int groupRowFor(int index) const;

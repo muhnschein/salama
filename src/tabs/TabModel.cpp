@@ -380,7 +380,7 @@ int TabModel::successorOf(int index) const
     return mostRecentTabOutside(closing.groupId);
 }
 
-int TabModel::mostRecentTab(const std::function<bool(const Tab &tab)> &wanted) const
+template <typename Wanted> int TabModel::mostRecentTab(Wanted wanted) const
 {
     int recent = 0;
     qint64 latest = -1;
