@@ -675,17 +675,20 @@ void DownloadModel::refuse(int row)
 void DownloadModel::discardUnfinished(const Download &download)
 {
     if (download.status == Running) {
-        m_stopping.insert(download.engineId, download.path);
+        m_stopping.insert(download.engineId, download);
     } else if (download.status != Done) {
-        removeLeftovers(download.path);
+        removeLeftovers(download);
     }
 }
 
-void DownloadModel::removeLeftovers(const QString &path) const
+void DownloadModel::removeLeftovers(const Download &download) const
 {
+    const QString &path = download.path;
     if (path.isEmpty() || m_requested.contains(path) ||
-        std::any_of(m_downloads.cbegin(), m_downloads.cend(),
-                    [&path](const Download &download) { return download.path == path; })) {
+        std::any_of(m_downloads.cbegin(), m_downloads.cend(), [&download](const Download &other) {
+            return other.path == download.path &&
+                   (other.status == Running || other.id > download.id);
+        })) {
         return;
     }
     const QFileInfo target(path);

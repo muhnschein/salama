@@ -75,6 +75,10 @@ private slots:
     void removingKeepsAFileThatArrivedMeanwhile();
     void removingKeepsOtherFiles();
     void removingKeepsFilesStillInUse();
+    void removingLooksPastOlderRowsOfTheSameName_data();
+    void removingLooksPastOlderRowsOfTheSameName();
+    void removingKeepsFilesOfNewerRows();
+    void removingKeepsFilesOfAnOlderRowStartedAgain();
     void clearingDeletesPartialFiles();
     void oldestDownloadLeavesNoPartialFile();
     void downloadAgainDeletesTheOldPartialFile();
@@ -1843,6 +1847,75 @@ void tst_downloadmodel::removingKeepsFilesStillInUse()
     QCOMPARE(model.save(QStringLiteral("https://files.example/big.iso"), QString()), target);
     QVERIFY(writeBytes(target, QByteArray()));
     model.observe(Topic, message(QStringLiteral("dl-cancel"), 2));
+    QVERIFY(QFile::exists(target));
+}
+
+void tst_downloadmodel::removingLooksPastOlderRowsOfTheSameName_data()
+{
+    QTest::addColumn<QString>("before");
+    QTest::newRow("finished, file deleted since") << QStringLiteral("dl-done");
+    QTest::newRow("failed") << QStringLiteral("dl-fail");
+    QTest::newRow("paused") << QStringLiteral("dl-cancel");
+}
+
+void tst_downloadmodel::removingLooksPastOlderRowsOfTheSameName()
+{
+    QFETCH(QString, before);
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString target = dir.filePath(QStringLiteral("big.tar.gz"));
+    const QString partial = dir.filePath(QStringLiteral("big.x7Kp2QaZ.tar.gz.part"));
+    model.observe(Topic, startAt(1, target));
+    model.observe(Topic, message(before, 1));
+    QVERIFY(writeBytes(target, QByteArray()));
+    QVERIFY(writeBytes(partial, QByteArrayLiteral("half")));
+    model.observe(Topic, startAt(2, target));
+    model.remove(0);
+    model.observe(Topic, message(QStringLiteral("dl-cancel"), 2));
+    QCOMPARE(model.count(), 1);
+    QVERIFY(!QFile::exists(partial));
+    QVERIFY(!QFile::exists(target));
+}
+
+void tst_downloadmodel::removingKeepsFilesOfNewerRows()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString target = dir.filePath(QStringLiteral("big.iso"));
+    const QString partial = dir.filePath(QStringLiteral("big.x7Kp2QaZ.iso.part"));
+    model.observe(Topic, startAt(1, target));
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    model.observe(Topic, startAt(2, target));
+    model.observe(Topic, message(QStringLiteral("dl-cancel"), 2));
+    QVERIFY(writeBytes(target, QByteArray()));
+    QVERIFY(writeBytes(partial, QByteArrayLiteral("half")));
+    model.remove(1);
+    QCOMPARE(model.count(), 1);
+    QVERIFY(QFile::exists(partial));
+    QVERIFY(QFile::exists(target));
+}
+
+void tst_downloadmodel::removingKeepsFilesOfAnOlderRowStartedAgain()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    DownloadModel model(storage, dir.path());
+    const QString target = dir.filePath(QStringLiteral("big.iso"));
+    const QString partial = dir.filePath(QStringLiteral("big.x7Kp2QaZ.iso.part"));
+    model.observe(Topic, startAt(1, target));
+    model.observe(Topic, message(QStringLiteral("dl-fail"), 1));
+    model.observe(Topic, startAt(2, target));
+    model.observe(Topic, message(QStringLiteral("dl-cancel"), 2));
+    model.observe(Topic, startAt(1, target));
+    QVERIFY(writeBytes(target, QByteArray()));
+    QVERIFY(writeBytes(partial, QByteArrayLiteral("half")));
+    model.remove(0);
+    QCOMPARE(model.count(), 1);
+    QCOMPARE(role(model, 0, roleId(DownloadModel::Role::Status)).toInt(),
+             static_cast<int>(DownloadModel::Running));
+    QVERIFY(QFile::exists(partial));
     QVERIFY(QFile::exists(target));
 }
 
