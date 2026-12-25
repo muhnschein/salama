@@ -15,7 +15,8 @@ class EngineFetch : public QObject
     Q_PROPERTY(QString answerMessage READ answerMessage CONSTANT)
 
 public:
-    static constexpr int DownloadLimit = 16 * 1024 * 1024;
+    static constexpr int PictureLimit = 16 * 1024 * 1024;
+    static constexpr int TextLimit = 64 * 1024;
 
     explicit EngineFetch(QObject *parent = nullptr);
 

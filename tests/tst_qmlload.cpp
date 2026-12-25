@@ -6133,6 +6133,7 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(fetchesOf(view).count(), 1);
     const QVariantMap ridge = fetchesOf(view).first().toMap();
     QCOMPARE(ridge.value(QStringLiteral("address")).toString(), photo);
+    QVERIFY(ridge.value(QStringLiteral("seen")).toBool());
     QCOMPARE(ridge.value(QStringLiteral("area")).toInt(),
              evaluate(menu, QStringLiteral("Screen.width * Screen.height")).toInt());
     const QString drawn = QStringLiteral("data:image/png;base64,iVBORw==");
@@ -6182,8 +6183,12 @@ void tst_qmlload::linkMenuForPictures()
     QCOMPARE(picture->property("scale").toReal(), 1.0);
     QCOMPARE(thumbnail->property("source").toString(), QString());
     QCOMPARE(fetchesOf(view).count(), 2);
-    answerFetch(view, ridge, drawn);
+    const QVariantMap other = fetchesOf(view).last().toMap();
+    holdOn(view, heldOn(QString(), QString(), QStringLiteral("https://cdn.example/b.jpg")));
+    holdOn(view, heldOn(mapLink, QString(), photo));
+    answerFetch(view, other, drawn);
     QCOMPARE(thumbnail->property("source").toString(), QString());
+    holdOn(view, heldOn(QString(), QString(), QStringLiteral("https://cdn.example/b.jpg")));
 
     QVERIFY(!shownIn(find(QStringLiteral("linkPageRow"))));
     QVERIFY(shownIn(find(QStringLiteral("linkImageRow"))));
@@ -7444,6 +7449,8 @@ void tst_qmlload::searchEnginesFound()
                 QStringLiteral("https://www.find.example/other"));
     offerSearch(view, QStringLiteral("Broken"), xmlAt(QStringLiteral("/broken.xml")),
                 QStringLiteral("https://broken.example/"));
+    offerSearch(view, QStringLiteral("Missing"), xmlAt(QStringLiteral("/missing.xml")),
+                QStringLiteral("https://missing.example/"));
     offerSearch(view, QStringLiteral("Qwant"), QStringLiteral("https://qwant.example/o.xml"),
                 QStringLiteral("https://qwant.example/"));
     offerSearch(view, QStringLiteral("Quiet"), QStringLiteral("https://quiet.example/o.xml"),
@@ -7501,6 +7508,19 @@ void tst_qmlload::searchEnginesNotFoundWithoutHistory()
     m_core->privacySettings()->setRememberHistory(false);
     QCOMPARE(offer(), QStringList());
     QVERIFY(fetchesOf(currentWebView()).isEmpty());
+    m_core->privacySettings()->setRememberHistory(true);
+    offerSearch(currentWebView(), QStringLiteral("Late"),
+                QStringLiteral("https://late.example/o.xml"),
+                QStringLiteral("https://late.example/page"));
+    const QVariantMap late = fetchesOf(currentWebView()).first().toMap();
+    m_core->privacySettings()->setRememberHistory(false);
+    answerFetch(currentWebView(), late,
+                currentWebView()
+                    ->property("fetched")
+                    .toMap()
+                    .value(xmlAt(QStringLiteral("/find.xml")))
+                    .toString());
+    QCOMPARE(foundTitles(m_core->searchEngines()), QStringList());
     m_core->privacySettings()->setRememberHistory(true);
     QCOMPARE(offer(), QStringList{QStringLiteral("Find")});
 }
@@ -8790,6 +8810,7 @@ void tst_qmlload::artworkIsFetchedByThePage()
     const QVariantMap asked = fetchesOf(view).first().toMap();
     QCOMPARE(asked.value(QStringLiteral("address")).toString(), artwork);
     QCOMPARE(asked.value(QStringLiteral("area")).toInt(), 512 * 512);
+    QVERIFY(!asked.value(QStringLiteral("seen")).toBool());
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
     QObject *shownArtwork = coverPart(coverItem, QStringLiteral("coverMediaArtwork"));
     QCOMPARE(shownArtwork->property("source").toString(), QString());

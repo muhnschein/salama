@@ -21,7 +21,7 @@ var Components = {
             TYPE_OTHER: 1, TYPE_INTERNAL_IMAGE: 32, TYPE_INTERNAL_IMAGE_FAVICON: 41
         },
         nsIScriptSecurityManager: 5,
-        nsIRequest: { LOAD_BACKGROUND: 1 }
+        nsIRequest: { LOAD_BACKGROUND: 1, LOAD_ANONYMOUS: 4 }
     },
     classes: {
         "@mozilla.org/network/io-service;1": { getService: function () {
@@ -36,6 +36,7 @@ var Components = {
                     channel.security = security;
                     channel.policy = policy;
                     channel.loadFlags = 0;
+                    channel.loadInfo = {};
                     channel.canceled = 0;
                     channel.QueryInterface = function (kind) {
                         if (kind === 3 && !(this instanceof HttpChannel)) {
@@ -45,7 +46,7 @@ var Components = {
                     };
                     channel.cancel = function (reason) { this.canceled = reason; };
                     channel.asyncOpen = function (listener) {
-                        if (blocked) {
+                        if (blocked && (blocked !== "page" || this.node)) {
                             throw new Error("blocked");
                         }
                         this.listener = listener;
@@ -88,13 +89,13 @@ var Components = {
             }
             if (code.indexOf("new Image") >= 0) {
                 sandbox.image = {
-                    naturalWidth: natural.width, naturalHeight: natural.height,
+                    naturalWidth: natural.width, naturalHeight: natural.height, heard: {},
+                    addEventListener: function (name, heard) { this.heard[name] = heard; },
                     decode: function () {
                         return { then: function (done) {
-                            var failed = natural.width < 0;
-                            loads.push(function () { if (!failed) { done(); } });
+                            loads.push(function () { if (!undecodable) { done(); } });
                             return { catch: function (sorry) {
-                                loads.push(function () { if (failed) { sorry(); } });
+                                loads.push(function () { if (undecodable) { sorry(); } });
                             } };
                         } };
                     }
@@ -102,13 +103,14 @@ var Components = {
             } else {
                 sandbox.image.src = sandbox.source;
                 sandbox.image.principals = sandbox.principals;
+                loads.push(sandbox.image.heard[natural.width < 0 ? "error" : "load"]);
             }
             return sandbox.image;
         }
     },
     isSuccessCode: function (status) { return status === 0; }
 };
-var blocked = false, alpha = 255;
+var blocked = false, undecodable = false, alpha = 255;
 var natural = { width: 64, height: 32 }, loads = [], parsed = null, viewBox = null;
 function btoa(text) { return Bytes.base64(text); }
 function addMessageListener(name, listener) { listeners[name] = listener; }
@@ -118,6 +120,7 @@ function pageAt(address, icon, uri) {
     return {
         documentURI: uri || address, nodePrincipal: "principal of " + address,
         documentLoadGroup: "loads of " + address,
+        cookieJarSettings: "cookies of " + address,
         location: { protocol: parts[1], origin: parts[1] + (parts[2] || "") },
         querySelector: function (selector) {
             return selector === 'link[rel~="icon"][href]' && icon ? { href: icon } : null;
@@ -172,7 +175,9 @@ function finish(status, code, type, chunks) {
     channel.listener.onStopRequest(request, channel.canceled || status);
 }
 function settle() {
-    loads.splice(0).forEach(function (load) { load(); });
+    while (loads.length) {
+        loads.shift()();
+    }
 }
 )js";
 

@@ -306,6 +306,8 @@ void tst_core::clearsOnClose()
                         {QStringLiteral("displayName"), QStringLiteral("a.pdf")},
                         {QStringLiteral("sourceUrl"), QStringLiteral("https://f.example/a.pdf")},
                         {QStringLiteral("targetPath"), QString()}});
+        QVERIFY(core.searchEngines()->askForEngine(QStringLiteral("Find"),
+                                                   QStringLiteral("https://find.example/o")));
         QVERIFY(core.searchEngines()->offerEngine(QStringLiteral("Find"),
                                                   QStringLiteral("https://find.example/o"),
                                                   QString(), findDescription()));
@@ -462,6 +464,7 @@ void tst_core::wiresAddedEnginesToTheStartPage()
     QCOMPARE(core.startPage()->topSites()->count(), 1);
 
     const QString href = QStringLiteral("https://find.example/opensearch.xml");
+    QVERIFY(core.searchEngines()->askForEngine(QStringLiteral("Find"), href));
     QVERIFY(core.searchEngines()->offerEngine(QStringLiteral("Find"), href, QString(),
                                               findDescription()));
     QVERIFY(core.searchEngines()->addFoundEngine(href));

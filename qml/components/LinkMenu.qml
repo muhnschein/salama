@@ -54,7 +54,7 @@ DockedPanel {
         view = page
         picture = ""
         if (pressed.image.length > 0) {
-            page.fetch.picture(pressed.image, Screen.width * Screen.height, function (fetched) {
+            page.fetch.seenPicture(pressed.image, Screen.width * Screen.height, function (fetched) {
                 if (menu.target.image === pressed.image) {
                     menu.picture = fetched
                 }

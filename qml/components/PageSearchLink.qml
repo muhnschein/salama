@@ -13,9 +13,12 @@ QtObject {
         onRecvAsyncMessage: {
             if (message === EngineMessages.searchOfferedMessage && PrivacySettings.rememberHistory) {
                 var offer = EngineMessages.searchOffered(data)
-                if (SearchEngines.wantsEngine(offer.title, offer.href)) {
+                if (SearchEngines.askForEngine(offer.title, offer.href)) {
                     link.view.fetch.text(offer.href, function (description) {
-                        SearchEngines.offerEngine(offer.title, offer.href, offer.host, description)
+                        if (PrivacySettings.rememberHistory) {
+                            SearchEngines.offerEngine(offer.title, offer.href, offer.host,
+                                                      description)
+                        }
                     })
                 }
             }

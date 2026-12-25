@@ -10,7 +10,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ### Changed
 - Site icons are fetched while you visit the site, about once a week, and kept on the phone. Opening the start page, History or bookmarks no longer contacts those sites, and icons show without a connection too. Icons of sites you visited before this update come back on your next visit (#96)
-- Search engines under "Found while browsing" are ready to add at once, without a connection too. Sites whose search can't be added are no longer listed. Those found before this update come back on your next visit to their site (#160)
+- Search engines under "Found while browsing" are ready to add at once, without a connection too. Sites whose search Salama can't use are no longer listed. Those found before this update come back on your next visit to their site (#160)
 - Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
 - Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
 - The cover writes the download percentage the way your language does (#33)

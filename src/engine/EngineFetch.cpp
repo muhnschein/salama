@@ -13,21 +13,26 @@ const QString AnswerMessage = QStringLiteral("salama:fetch-answer");
 
 const char *const Functions = R"js(    var classes = Components.classes;
     var interfaces = Components.interfaces;
-    function channelOf(page, address, type) {
+    var mostPixels = 32 * 1024 * 1024;
+    function channelOf(page, address, type, asNobody) {
         var security = interfaces.nsILoadInfo;
         var io = classes["@mozilla.org/network/io-service;1"].getService(interfaces.nsIIOService);
         var uri = io.newURI(address);
         var flags = security.SEC_ALLOW_CROSS_ORIGIN_INHERITS_SEC_CONTEXT
             | security.SEC_DISALLOW_SCRIPT;
-        if (page) {
-            var channel = io.newChannelFromURI(uri, page, page.nodePrincipal, page.nodePrincipal,
-                                               flags, type);
-            channel.loadGroup = page.documentLoadGroup;
-            return channel;
+        var channel;
+        if (asNobody) {
+            var nobody = classes["@mozilla.org/scriptsecuritymanager;1"]
+                .getService(interfaces.nsIScriptSecurityManager).createNullPrincipal({});
+            channel = io.newChannelFromURI(uri, null, nobody, nobody, flags, type);
+            channel.loadInfo.cookieJarSettings = page.cookieJarSettings;
+            channel.loadFlags |= interfaces.nsIRequest.LOAD_ANONYMOUS;
+        } else {
+            channel = io.newChannelFromURI(uri, page, page.nodePrincipal, page.nodePrincipal,
+                                           flags, type);
         }
-        var nobody = classes["@mozilla.org/scriptsecuritymanager;1"]
-            .getService(interfaces.nsIScriptSecurityManager).createNullPrincipal({});
-        return io.newChannelFromURI(uri, null, nobody, nobody, flags, type);
+        channel.loadGroup = page.documentLoadGroup;
+        return channel;
     }
     function load(channel, limit, done) {
         var http = channel instanceof interfaces.nsIHttpChannel;
@@ -63,7 +68,14 @@ const char *const Functions = R"js(    var classes = Components.classes;
     }
     function download(page, address, type, limit, done) {
         try {
-            load(channelOf(page, address, type), limit, done);
+            load(channelOf(page, address, type, false), limit, done);
+        } catch (e) {
+            done(-1);
+        }
+    }
+    function downloadAsNobody(page, address, type, limit, done) {
+        try {
+            load(channelOf(page, address, type, true), limit, done);
         } catch (e) {
             done(0);
         }
@@ -95,18 +107,25 @@ const char *const Functions = R"js(    var classes = Components.classes;
             var image = Components.utils.evalInSandbox("var image = new Image(); image", sandbox);
             sandbox.source = type === "image/svg+xml" ? sized(sandbox, bytes, fit)
                                                       : "data:image/png;base64," + btoa(bytes);
-            Components.utils.evalInSandbox("image.src = source;", sandbox);
-            image.decode().then(function () {
+            image.addEventListener("error", function () {
+                done(null);
+            });
+            image.addEventListener("load", function () {
                 var width = image.naturalWidth;
                 var height = image.naturalHeight;
                 var scale = Math.min(fit(width, height), 1);
-                done(width && height
-                    ? canvasOf(page, image, Math.max(1, Math.round(width * scale)),
-                               Math.max(1, Math.round(height * scale)))
-                    : null, image);
-            }).catch(function () {
-                done(null);
+                if (!width || !height || width * height > mostPixels) {
+                    done(null);
+                    return;
+                }
+                image.decode().then(function () {
+                    done(canvasOf(page, image, Math.max(1, Math.round(width * scale)),
+                                  Math.max(1, Math.round(height * scale))));
+                }).catch(function () {
+                    done(null);
+                });
             });
+            Components.utils.evalInSandbox("image.src = source;", sandbox);
         } catch (e) {
             done(null);
         }
@@ -115,12 +134,13 @@ const char *const Functions = R"js(    var classes = Components.classes;
 const char *const ScriptTemplate = R"js((function () {
     "use strict";
 %4
-    var limit = %3;
+    var pictureLimit = %3;
+    var textLimit = %5;
     var types = interfaces.nsIContentPolicy;
-    function opaque(page, image) {
-        var sample = canvasOf(page, image, 64, 64).getContext("2d").getImageData(0, 0, 64, 64).data;
-        for (var i = 3; i < sample.length; i += 4) {
-            if (sample[i] < 255) {
+    function opaque(canvas) {
+        var pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        for (var i = 3; i < pixels.length; i += 4) {
+            if (pixels[i] < 255) {
                 return false;
             }
         }
@@ -136,26 +156,35 @@ const char *const ScriptTemplate = R"js((function () {
             return Math.sqrt(request.area / (width * height));
         }
         if (!request.area) {
-            download(null, request.address, types.TYPE_OTHER, limit, function (code, type, bytes) {
+            downloadAsNobody(page, request.address, types.TYPE_OTHER, textLimit,
+                             function (code, type, bytes) {
                 answer(code === 200 ? btoa(bytes) : "");
             });
             return;
         }
-        download(page, request.address, types.TYPE_INTERNAL_IMAGE, limit,
-                 function (code, type, bytes) {
+        function picture(code, type, bytes) {
             if (code !== 200) {
                 answer("");
                 return;
             }
-            draw(page, bytes, type, fit, function (canvas, image) {
+            draw(page, bytes, type, fit, function (canvas) {
                 if (!canvas) {
                     answer("");
-                } else if (opaque(page, image)) {
+                } else if (type === "image/jpeg" || opaque(canvas)) {
                     answer(canvas.toDataURL("image/jpeg", 0.9));
                 } else {
                     answer(canvas.toDataURL("image/png"));
                 }
             });
+        }
+        download(page, request.address, types.TYPE_INTERNAL_IMAGE, pictureLimit,
+                 function (code, type, bytes) {
+            if (code === -1 && request.seen) {
+                downloadAsNobody(page, request.address, types.TYPE_INTERNAL_IMAGE, pictureLimit,
+                                 picture);
+            } else {
+                picture(code, type, bytes);
+            }
         });
     });
 })();
@@ -183,8 +212,9 @@ QString EngineFetch::scriptUrl() const
 {
     return asUrl(QString::fromUtf8(ScriptTemplate)
                      .arg(FetchMessage, AnswerMessage)
-                     .arg(DownloadLimit)
-                     .arg(functions()));
+                     .arg(PictureLimit)
+                     .arg(functions())
+                     .arg(TextLimit));
 }
 
 QString EngineFetch::fetchMessage() const

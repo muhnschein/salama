@@ -41,7 +41,8 @@ QString seekDescription()
 bool offer(SearchEngines *list, const QString &title, const QString &href,
            const QString &text = findDescription(), const QString &host = QString())
 {
-    return list->offerEngine(title, href, host, QString::fromLatin1(text.toUtf8().toBase64()));
+    return list->askForEngine(title, href) &&
+           list->offerEngine(title, href, host, QString::fromLatin1(text.toUtf8().toBase64()));
 }
 
 void offerBoth(SearchEngines *list)
@@ -75,6 +76,9 @@ private slots:
     void addingAnEngine();
     void uselessDescriptionsAreNotOffered_data();
     void uselessDescriptionsAreNotOffered();
+    void forgottenOffersDoNotComeBackLate_data();
+    void forgottenOffersDoNotComeBackLate();
+    void offersOfAnOlderVersionLeaveTheFile();
     void namelessDescriptionTakesTheTitle();
     void addingFails_data();
     void addingFails();
@@ -174,7 +178,6 @@ void tst_searchengines::offersAreNotKeptTwice()
     QVERIFY(offer(list, QStringLiteral("Find"), QLatin1String(FindHref)));
 
     QSignalSpy found(list, &SearchEngines::foundChanged);
-    QCOMPARE(list->wantsEngine(title, href), kept);
     QCOMPARE(offer(list, title, href), kept);
     QCOMPARE(found.count(), kept ? 1 : 0);
     QCOMPARE(list->foundEngines().count(), kept ? 2 : 1);
@@ -282,12 +285,53 @@ void tst_searchengines::uselessDescriptionsAreNotOffered()
     Sections settings(dir.path() + QStringLiteral("/salama.conf"));
     SearchEngines *list = settings.searchEngines();
     QSignalSpy found(list, &SearchEngines::foundChanged);
-    QVERIFY(list->wantsEngine(QStringLiteral("Find"), QLatin1String(FindHref)));
-    QVERIFY(!offer(list, QStringLiteral("Find"), QLatin1String(FindHref), text));
+    QVERIFY(list->askForEngine(QStringLiteral("Find"), QLatin1String(FindHref)));
+    QVERIFY(!list->offerEngine(QStringLiteral("Find"), QLatin1String(FindHref), QString(),
+                               QString::fromLatin1(text.toUtf8().toBase64())));
     QCOMPARE(found.count(), 0);
     QVERIFY(list->foundEngines().isEmpty());
-    QVERIFY(!list->wantsEngine(QStringLiteral("Find"), QLatin1String(FindHref)));
-    QVERIFY(list->wantsEngine(QStringLiteral("Seek"), QLatin1String(SeekHref)));
+    QVERIFY(!list->askForEngine(QStringLiteral("Find"), QLatin1String(FindHref)));
+    QVERIFY(list->askForEngine(QStringLiteral("Seek"), QLatin1String(SeekHref)));
+}
+
+void tst_searchengines::forgottenOffersDoNotComeBackLate_data()
+{
+    QTest::addColumn<bool>("removeAll");
+    QTest::newRow("history cleared") << false;
+    QTest::newRow("added engines removed") << true;
+}
+
+void tst_searchengines::forgottenOffersDoNotComeBackLate()
+{
+    QFETCH(bool, removeAll);
+    QTemporaryDir dir;
+    Sections settings(dir.path() + QStringLiteral("/salama.conf"));
+    SearchEngines *list = settings.searchEngines();
+    const QString title = QStringLiteral("Find");
+    const QString text = QString::fromLatin1(findDescription().toUtf8().toBase64());
+    QVERIFY(!list->offerEngine(title, QLatin1String(FindHref), QString(), text));
+    QVERIFY(list->askForEngine(title, QLatin1String(FindHref)));
+    if (removeAll) {
+        list->removeAddedEngines();
+    } else {
+        list->forgetFoundEngines();
+    }
+    QVERIFY(!list->offerEngine(title, QLatin1String(FindHref), QString(), text));
+    QVERIFY(list->foundEngines().isEmpty());
+    QVERIFY(offer(list, title, QLatin1String(FindHref)));
+}
+
+void tst_searchengines::offersOfAnOlderVersionLeaveTheFile()
+{
+    QTemporaryDir dir;
+    const QString path = dir.path() + QStringLiteral("/salama.conf");
+    const QString key = QStringLiteral("searchEnginesFound");
+    QSettings(path, QSettings::IniFormat)
+        .setValue(key, QStringLiteral("[{\"title\":\"Older\",\"host\":\"older.example\","
+                                      "\"href\":\"https://older.example/o\"}]"));
+    Sections settings(path);
+    QVERIFY(settings.searchEngines()->foundEngines().isEmpty());
+    QVERIFY(!QSettings(path, QSettings::IniFormat).contains(key));
 }
 
 void tst_searchengines::namelessDescriptionTakesTheTitle()

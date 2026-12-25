@@ -46,7 +46,7 @@ public:
     QString keyAt(int index) const;
     QString templateAt(int index) const;
 
-    Q_INVOKABLE bool wantsEngine(const QString &title, const QString &href) const;
+    Q_INVOKABLE bool askForEngine(const QString &title, const QString &href);
     Q_INVOKABLE bool offerEngine(const QString &title, const QString &href, const QString &host,
                                  const QString &description);
     Q_INVOKABLE bool addFoundEngine(const QString &href);
@@ -83,6 +83,7 @@ private:
 
     void rebuildResults();
     QVector<Engine> engines() const;
+    bool mayOffer(const QString &title, const QString &href) const;
     bool hasEngineNamed(const QString &name) const;
     QString uniqueKey(const QString &name) const;
     void readStored();
@@ -92,7 +93,7 @@ private:
     QVector<Engine> m_added;
     QVector<Found> m_found;
     QVector<Results> m_results;
-    QSet<QString> m_useless;
+    QSet<QString> m_asked;
 };
 
 }

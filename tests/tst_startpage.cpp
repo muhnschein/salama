@@ -201,6 +201,7 @@ void tst_startpage::addedEnginesAreSearchesToo()
     const QByteArray description("<OpenSearchDescription><ShortName>Find</ShortName>"
                                  "<Url type=\"text/html\" template=\"https://find.example/results?"
                                  "query={searchTerms}\"/></OpenSearchDescription>");
+    QVERIFY(engines.list.askForEngine(QStringLiteral("Find"), href));
     QVERIFY(engines.list.offerEngine(QStringLiteral("Find"), href, QString(),
                                      QString::fromLatin1(description.toBase64())));
     QVERIFY(engines.list.addFoundEngine(href));
