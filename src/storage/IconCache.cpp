@@ -68,22 +68,24 @@ QNetworkAccessManager *IconCache::create(QObject *parent)
         auto *cache = new LongLivedDiskCache(manager);
         cache->setCacheDirectory(m_directory);
         manager->setCache(cache);
-        connect(manager, &QNetworkAccessManager::finished, cache, [cache](QNetworkReply *reply) {
-            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            if (status == 404 || status == 410) {
-                cache->keepMissing(reply->url());
-            }
-        });
+        connect(manager, &QNetworkAccessManager::finished, cache,
+                [cache](const QNetworkReply *reply) {
+                    const int status =
+                        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                    if (status == 404 || status == 410) {
+                        cache->keepMissing(reply->url());
+                    }
+                });
     }
     return manager;
 }
 
-void IconCache::clear()
+void IconCache::clear() const
 {
     clearSince(0);
 }
 
-void IconCache::clearSince(double since)
+void IconCache::clearSince(double since) const
 {
     QDirIterator files(m_directory, QDir::Files, QDirIterator::Subdirectories);
     while (files.hasNext()) {

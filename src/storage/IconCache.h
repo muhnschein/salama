@@ -18,8 +18,8 @@ public:
 
     QNetworkAccessManager *create(QObject *parent) override;
 
-    void clear();
-    Q_INVOKABLE void clearSince(double since);
+    void clear() const;
+    Q_INVOKABLE void clearSince(double since) const;
 
 private:
     QString m_directory;
