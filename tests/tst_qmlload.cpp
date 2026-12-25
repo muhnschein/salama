@@ -8820,6 +8820,8 @@ void tst_qmlload::artworkIsFetchedByThePage()
     QCOMPARE(shownArtwork->property("source").toString(), QString());
     answerFetch(view, asked, drawn);
     QCOMPARE(shownArtwork->property("source").toString(), drawn);
+    answerFetch(view, asked, QString());
+    QCOMPARE(shownArtwork->property("source").toString(), drawn);
 }
 
 void tst_qmlload::coverShowsWhatPlays()
