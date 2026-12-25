@@ -9643,24 +9643,39 @@ void tst_qmlload::longHostKeepsItsEnd()
 {
     TabModel *tabs = m_core->tabs();
     QObject *label = find(QStringLiteral("addressLabel"));
-    const auto show = [&](const QString &url) {
+    QObject *row = find(QStringLiteral("addressRow"));
+    const qreal room = row->property("maximumWidth").toReal();
+    const auto show = [&](const QString &url, qreal width) {
         tabs->updateUrl(tabs->activeTabId(), url);
-        find(QStringLiteral("addressRow"))
-            ->setProperty("maximumWidth", label->property("implicitWidth").toReal() / 2);
+        row->setProperty("maximumWidth", width);
+        return label->property("implicitWidth").toReal();
     };
-    show(QStringLiteral("https://www.mybank.com.account-check.example/login"));
+    const auto elide = [label]() { return label->property("elide").toInt(); };
+    const QString longHost = QStringLiteral("https://www.mybank.com.account-check.example/login");
+    const qreal natural = show(longHost, room);
+    show(longHost, natural / 2);
     QCOMPARE(label->property("text").toString(),
              QStringLiteral("mybank.com.account-check.example"));
     QVERIFY(label->property("truncated").toBool());
-    QCOMPARE(label->property("elide").toInt(), int(Qt::ElideLeft));
+    QCOMPARE(elide(), int(Qt::ElideLeft));
 
-    show(QStringLiteral("data:text/plain,anything/https://mybank.com"));
+    QVERIFY(show(QStringLiteral("data:text/plain,anything/https://mybank.com"), natural / 2) >
+            natural / 2);
     QVERIFY(label->property("truncated").toBool());
-    QCOMPARE(label->property("elide").toInt(), int(Qt::ElideRight));
+    QCOMPARE(elide(), int(Qt::ElideRight));
+
+    show(QStringLiteral("https://example.org/"), room);
+    QCOMPARE(label->property("text").toString(), QStringLiteral("example.org"));
+    QVERIFY(!label->property("truncated").toBool());
+    QCOMPARE(elide(), int(Qt::ElideNone));
+    show(longHost, natural);
+    QCOMPARE(elide(), int(Qt::ElideNone));
 
     tabs->newTab(QString());
     QCOMPARE(label->property("text").toString(), QStringLiteral("Search or enter address"));
-    QCOMPARE(label->property("elide").toInt(), int(Qt::ElideRight));
+    QCOMPARE(elide(), int(Qt::ElideNone));
+    row->setProperty("maximumWidth", label->property("implicitWidth").toReal() / 2);
+    QCOMPARE(elide(), int(Qt::ElideRight));
 }
 
 void tst_qmlload::hiddenTabListsMakeNoRows()

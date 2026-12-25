@@ -22,6 +22,9 @@ Item {
     readonly property real muteGap: Theme.paddingMedium
     readonly property string shownAddress: SearchSettings.displayAddress(url)
     readonly property bool showsHost: shownAddress !== url
+    readonly property real available: maximumWidth
+                                      - (securityIcon.visible ? securityIcon.width + spacing : 0)
+                                      - (muteIcon.visible ? 2 * (muteIcon.width + muteGap) : 0)
 
     width: row.width
     height: row.height
@@ -63,12 +66,15 @@ Item {
         Label {
             objectName: "addressLabel"
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, address.maximumWidth
-                            - (securityIcon.visible ? securityIcon.width + address.spacing : 0)
-                            - (muteIcon.visible ? 2 * (muteIcon.width + address.muteGap) : 0))
+            width: Math.min(Math.ceil(implicitWidth), address.available)
             text: address.url.length > 0 ? address.shownAddress
                                          : qsTr("Search or enter address")
-            elide: address.showsHost ? Text.ElideLeft : Text.ElideRight
+            elide: {
+                if (implicitWidth <= address.available) {
+                    return Text.ElideNone
+                }
+                return address.showsHost ? Text.ElideLeft : Text.ElideRight
+            }
             color: address.pressed ? Theme.highlightColor : Theme.primaryColor
             font.pixelSize: address.fontSize
         }
