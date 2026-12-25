@@ -98,9 +98,6 @@ signals:
     void entriesChanged();
 
 private:
-    static bool isRecordable(const QString &url);
-    static QString inputKey(const QString &input);
-    bool readAfter(const QList<Entry> &shown, QList<Entry> &found) const;
     void reload();
     void showOnTop(const Entry &entry);
 
