@@ -89,6 +89,10 @@ void tst_core::historyRowsGetTitlesAndIcons()
     QCOMPARE(row(QStringLiteral("https://a.example/next"), HistoryModel::Role::Favicon), icon);
     QCOMPARE(row(QStringLiteral("https://a.example/next"), HistoryModel::Role::Title),
              QStringLiteral("Alpha"));
+
+    core.tabs()->updateFavicon(id, QString());
+    QCOMPARE(core.tabs()->activeFavicon(), QString());
+    QCOMPARE(row(QStringLiteral("https://a.example/next"), HistoryModel::Role::Favicon), icon);
 }
 
 void tst_core::wiresFaviconsAndActiveUrlToBookmarks()

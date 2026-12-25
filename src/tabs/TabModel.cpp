@@ -616,7 +616,9 @@ void TabModel::updateFavicon(int tabId, const QString &favicon)
             emit activeTabDataChanged();
         }
     }
-    emit faviconUpdated(tab.url, favicon);
+    if (!favicon.isEmpty()) {
+        emit faviconUpdated(tab.url, favicon);
+    }
 }
 
 void TabModel::showStartPage(int tabId)

@@ -78,6 +78,8 @@ private slots:
     void refreshScript();
     void defaultFavicon_data();
     void defaultFavicon();
+    void faviconOfTheDocument_data();
+    void faviconOfTheDocument();
     void resolveFavicon_data();
     void resolveFavicon();
     void themeColor_data();
@@ -422,6 +424,45 @@ void tst_enginemessages::defaultFavicon()
     QCOMPARE(messages.defaultFavicon(page), expected);
 }
 
+void tst_enginemessages::faviconOfTheDocument_data()
+{
+    QTest::addColumn<QString>("document");
+    QTest::addColumn<QString>("href");
+    QTest::addColumn<QString>("favicon");
+    const QString page = QStringLiteral("http://a.example/about:x");
+    QTest::newRow("named") << page << QStringLiteral("http://a.example/i.png")
+                           << QStringLiteral("http://a.example/i.png");
+    QTest::newRow("guessed") << page << QString() << QStringLiteral("http://a.example/favicon.ico");
+    QTest::newRow("nothing open yet") << QStringLiteral("about:blank") << QString() << QString();
+    QTest::newRow("https question")
+        << QStringLiteral("about:httpsonlyerror?e=nssFailure2&u=https%3A//a.example/")
+        << QStringLiteral("chrome://global/skin/icons/info.svg") << QString();
+}
+
+void tst_enginemessages::faviconOfTheDocument()
+{
+    QFETCH(QString, document);
+    QFETCH(QString, href);
+    QFETCH(QString, favicon);
+
+    QJSEngine engine;
+    engine.globalObject().setProperty(QStringLiteral("uri"), document);
+    engine.globalObject().setProperty(QStringLiteral("icon"), href);
+    engine.evaluate(QStringLiteral(
+        "var document = {"
+        "  documentURI: uri,"
+        "  querySelector: function (selector) {"
+        "    return selector === 'link[rel~=\"icon\"]' && icon ? { href: icon } : null;"
+        "  }"
+        "};"));
+    const EngineMessages messages;
+    const QJSValue answer = engine.evaluate(QStringLiteral("(function () {") +
+                                            messages.faviconScript() + QStringLiteral("})()"));
+    QVERIFY2(!answer.isError(), qPrintable(answer.toString()));
+    QCOMPARE(messages.resolveFavicon(QStringLiteral("http://a.example/"), answer.toString()),
+             favicon);
+}
+
 void tst_enginemessages::resolveFavicon_data()
 {
     QTest::addColumn<QString>("page");
@@ -443,6 +484,7 @@ void tst_enginemessages::resolveFavicon_data()
     QTest::newRow("javascript") << page << QStringLiteral("javascript:alert(1)")
                                 << QStringLiteral("https://example.org/favicon.ico");
     QTest::newRow("no page") << QString() << QStringLiteral("/i.png") << QString();
+    QTest::newRow("no document") << page << QStringLiteral("about:blank") << QString();
 }
 
 void tst_enginemessages::resolveFavicon()

@@ -144,7 +144,8 @@ QString EngineMessages::cachePayload() const
 
 QString EngineMessages::faviconScript() const
 {
-    return QStringLiteral(" var link = document.querySelector('link[rel~=\"icon\"]');"
+    return QStringLiteral(" if (/^about:/.test(document.documentURI)) { return 'about:blank'; }"
+                          " var link = document.querySelector('link[rel~=\"icon\"]');"
                           " return link && link.href ? String(link.href) : '';");
 }
 
@@ -217,6 +218,9 @@ QString EngineMessages::resolveFavicon(const QString &pageUrl, const QString &hr
 {
     const QUrl page(pageUrl, QUrl::TolerantMode);
     const QUrl candidate = page.resolved(QUrl(href.trimmed(), QUrl::TolerantMode));
+    if (candidate.scheme() == QLatin1String("about")) {
+        return {};
+    }
     if (!href.trimmed().isEmpty() && candidate.isValid() &&
         (isWebScheme(candidate.scheme()) || candidate.scheme() == QLatin1String("data"))) {
         return candidate.toString();
