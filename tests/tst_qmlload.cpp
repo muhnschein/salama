@@ -225,6 +225,10 @@ private slots:
     void historyPage();
     void searchFieldsKeepTheKeyboard();
     void bookmarksPage();
+    void editingKeepsToItsBookmark();
+    void editedBookmarkAddress_data();
+    void editedBookmarkAddress();
+    void historyListReachesOlderPages();
     void settingsPage();
     void appearanceSettingsPage();
     void startPageSettingsPage();
@@ -758,10 +762,10 @@ void tst_qmlload::startPage()
              QVariant(QStringLiteral("E")));
     QList<QObject *> rows = findAll(QStringLiteral("recentPageRow"));
     QCOMPARE(rows.count(), 1);
-    QCOMPARE(rows.first()->property("subtitle").toString(), QStringLiteral("https://example.org"));
+    QCOMPARE(rows.first()->property("subtitle").toString(), QStringLiteral("https://example.org/"));
 
     click(tiles.first());
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org/"));
     QVERIFY(currentWebView() != nullptr);
     QVERIFY(bar->property("canGoBack").toBool());
     tapBar(QStringLiteral("back"));
@@ -791,7 +795,7 @@ void tst_qmlload::startPage()
     click(rowMenuItem(findAll(QStringLiteral("recentPageRow")).first(),
                       QStringLiteral("recentPageNewTabMenu")));
     QCOMPARE(tabs->count(), 2);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org/"));
     tabs->activateTab(0);
     QVERIFY(layer->property("active").toBool());
     click(rowMenuItem(findAll(QStringLiteral("recentPageRow")).first(),
@@ -867,7 +871,7 @@ void tst_qmlload::addressBarNavigates()
              QStringLiteral("example.org"));
     tapBar(QStringLiteral("address"));
     QCOMPARE(find(QStringLiteral("addressField"))->property("text").toString(),
-             QStringLiteral("https://example.org"));
+             QStringLiteral("https://example.org/"));
     evaluate(find(QStringLiteral("navigationBar")), QStringLiteral("endEditing()"));
 
     const QUrl searchUrl(QStringLiteral("https://www.qwant.com/?q=sailfish%20os"));
@@ -1668,6 +1672,91 @@ void tst_qmlload::faviconResolvedAfterLoad()
     QVERIFY(webView->property("pageThemeColor").toString().isEmpty());
     QVERIFY(find(QStringLiteral("cutoutBand"))->property("color").value<QColor>() !=
             QColor(QStringLiteral("#123456")));
+}
+
+void tst_qmlload::editingKeepsToItsBookmark()
+{
+    BookmarkModel *bookmarks = m_core->bookmarks();
+    bookmarks->add(QStringLiteral("https://gone.example/"), QStringLiteral("gone"));
+    bookmarks->remove(0);
+    for (const QString &name : {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}) {
+        bookmarks->add(QStringLiteral("https://%1.example/").arg(name), name);
+    }
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    click(rowMenuItem(findAll(QStringLiteral("bookmarkDelegate")).at(1),
+                      QStringLiteral("editBookmarkMenu")));
+    QObject *dialog = currentPage();
+    bookmarks->remove(0);
+    find(QStringLiteral("bookmarkTitleField"))->setProperty("text", QStringLiteral("b new"));
+    QMetaObject::invokeMethod(dialog, "accept");
+    const QList<BookmarkModel::Bookmark> kept = bookmarks->bookmarks();
+    QCOMPARE(kept.count(), 2);
+    QCOMPARE(kept.at(0).url, QStringLiteral("https://b.example/"));
+    QCOMPARE(kept.at(0).title, QStringLiteral("b new"));
+    QCOMPARE(kept.at(1).url, QStringLiteral("https://c.example/"));
+    QCOMPARE(kept.at(1).title, QStringLiteral("c"));
+}
+
+void tst_qmlload::editedBookmarkAddress_data()
+{
+    QTest::addColumn<QString>("typed");
+    QTest::addColumn<QString>("saved");
+    QTest::newRow("no scheme") << QStringLiteral(" new.example ")
+                               << QStringLiteral("https://new.example");
+    QTest::newRow("home network") << QStringLiteral("nas:5000")
+                                  << QStringLiteral("http://nas:5000");
+    QTest::newRow("as it was") << QStringLiteral("https://old.example/a%20b")
+                               << QStringLiteral("https://old.example/a%20b");
+    QTest::newRow("other scheme") << QStringLiteral("gemini://old.example/")
+                                  << QStringLiteral("gemini://old.example/");
+    QTest::newRow("words") << QStringLiteral("not an address") << QString();
+    QTest::newRow("empty") << QStringLiteral("  ") << QString();
+}
+
+void tst_qmlload::editedBookmarkAddress()
+{
+    QFETCH(QString, typed);
+    QFETCH(QString, saved);
+    const QString old = QStringLiteral("https://old.example/a%20b");
+    m_core->bookmarks()->add(old, QStringLiteral("Old"));
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    click(rowMenuItem(findAll(QStringLiteral("bookmarkDelegate")).first(),
+                      QStringLiteral("editBookmarkMenu")));
+    QObject *dialog = currentPage();
+    QObject *field = find(QStringLiteral("bookmarkUrlField"));
+    QVERIFY(!field->property("errorHighlight").toBool());
+    field->setProperty("text", typed);
+    QCOMPARE(dialog->property("canAccept").toBool(), !saved.isEmpty());
+    QCOMPARE(field->property("errorHighlight").toBool(),
+             saved.isEmpty() && !typed.trimmed().isEmpty());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QCOMPARE(m_core->bookmarks()->bookmarks().first().url, saved.isEmpty() ? old : saved);
+}
+
+void tst_qmlload::historyListReachesOlderPages()
+{
+    const int pages = 3 * HistoryModel::FetchSize + 20;
+    HistoryModel *history = m_core->history();
+    history->clear();
+    QSqlQuery query(m_core->storage().database());
+    QVERIFY(query.exec(QStringLiteral("BEGIN")));
+    query.prepare(QStringLiteral("INSERT INTO browser_history (url, date) VALUES (?, ?)"));
+    for (int i = 0; i < pages; ++i) {
+        query.addBindValue(QStringLiteral("https://page%1.example/").arg(i));
+        query.addBindValue(1000 + i);
+        QVERIFY(query.exec());
+    }
+    QVERIFY(query.exec(QStringLiteral("COMMIT")));
+    openMenuItem(QStringLiteral("historyMenuButton"));
+    find(QStringLiteral("historySearch"))->setProperty("text", QStringLiteral("example"));
+    QObject *list = find(QStringLiteral("historyList"));
+    QVERIFY(list->property("count").toInt() >= HistoryModel::FetchSize);
+    QVERIFY(list->property("count").toInt() < pages);
+    for (int shown = 0; shown < pages; shown = list->property("count").toInt()) {
+        evaluate(list, QStringLiteral("positionViewAtEnd()"));
+        QTRY_VERIFY(list->property("count").toInt() > shown);
+    }
+    QCOMPARE(list->property("count").toInt(), pages);
 }
 
 void tst_qmlload::historyRowsGetPageIcons()
@@ -5682,7 +5771,8 @@ void tst_qmlload::bookmarksPage()
     click(rowMenuItem(delegates.at(1), QStringLiteral("editBookmarkMenu")));
     QObject *dialog = currentPage();
     QCOMPARE(dialog->objectName(), QStringLiteral("bookmarkEditDialog"));
-    QCOMPARE(dialog->property("bookmarkIndex").toInt(), 1);
+    QCOMPARE(dialog->property("bookmarkId").toInt(),
+             m_core->bookmarks()->idForUrl(QStringLiteral("https://b2.example/")));
     QCOMPARE(dialog->property("url").toString(), QStringLiteral("https://b2.example/"));
     find(QStringLiteral("bookmarkUrlField"))
         ->setProperty("text", QStringLiteral("https://b2.example/x"));
@@ -7744,7 +7834,7 @@ void tst_qmlload::quickActionBookmarkFollows()
     QObject *value = openCoverSettings();
     QCOMPARE(value->property("text").toString(), QStringLiteral("Bee"));
 
-    bookmarks->edit(bookmarks->count() - 1, url, QStringLiteral("Bee hive"));
+    bookmarks->edit(bookmarks->idForUrl(url), url, QStringLiteral("Bee hive"));
     QCOMPARE(value->property("text").toString(), QStringLiteral("Bee hive"));
     QCOMPARE(settings->quickActionBookmarkTitle(), QStringLiteral("Bee hive"));
     backToBrowser();

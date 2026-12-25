@@ -59,7 +59,7 @@ public:
                         const QString &favicon = QString());
     Q_INVOKABLE void remove(int index);
     Q_INVOKABLE bool removeByUrl(const QString &url);
-    Q_INVOKABLE void edit(int index, const QString &url, const QString &title);
+    Q_INVOKABLE void edit(int id, const QString &url, const QString &title);
     Q_INVOKABLE bool contains(const QString &url) const;
     Q_INVOKABLE void updateFavicon(const QString &url, const QString &favicon);
     Q_INVOKABLE void clear();

@@ -26,9 +26,28 @@ bool isNavigableScheme(const QString &scheme)
            scheme == QLatin1String("data");
 }
 
-bool isLocalHost(const QString &host)
+bool isIpAddress(const QString &host)
 {
-    return host == QLatin1String("localhost") || !QHostAddress(host).isNull();
+    static const QString octet = QStringLiteral("(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])");
+    static const QRegularExpression ipv4(QStringLiteral("^(?:%1\\.){3}%1$").arg(octet));
+    if (host.startsWith(QLatin1Char('['))) {
+        return QHostAddress(host.mid(1, host.length() - 2)).protocol() ==
+               QAbstractSocket::IPv6Protocol;
+    }
+    return ipv4.match(host).hasMatch();
+}
+
+bool isDomain(const QString &host)
+{
+    static const QRegularExpression named(
+        QStringLiteral("^(?:[^.]+\\.)+(?![0-9]+\\.?$|0[xX][0-9a-fA-F]*\\.?$)[^.]+\\.?$"));
+    return named.match(host).hasMatch();
+}
+
+bool isMachineName(const QString &host)
+{
+    static const QRegularExpression name(QStringLiteral("^(?![0-9]+$|0[xX][0-9a-fA-F]*$)[^.]+$"));
+    return name.match(host).hasMatch();
 }
 
 }
@@ -157,16 +176,20 @@ QString SearchSettings::addressFor(const QString &text)
         return typed.toString();
     }
 
-    static const QRegularExpression hostLike(
-        QStringLiteral("^[^\\s/?#:]+(:[0-9]{1,5})?(/[^\\s]*)?$"));
-    if (hostLike.match(text).hasMatch()) {
-        const QString host = text.section(QLatin1Char('/'), 0, 0).section(QLatin1Char(':'), 0, 0);
-        const bool looksLikeHost = host.contains(QLatin1Char('.')) || isLocalHost(host);
-        if (looksLikeHost) {
-            const QString scheme =
-                isLocalHost(host) ? QStringLiteral("http://") : QStringLiteral("https://");
-            return QUrl(scheme + text, QUrl::TolerantMode).toString();
-        }
+    static const QRegularExpression hostLike(QStringLiteral(
+        "^(\\[[0-9a-fA-F:.]+\\]|[^\\s/?#:@\\[\\]]+)(?::([0-9]{1,5}))?(?:/\\S*|[?#]\\S+)?$"));
+    const QRegularExpressionMatch match = hostLike.match(text);
+    const QString host = match.captured(1);
+    const QString port = match.captured(2);
+    if (host.isEmpty() || (!port.isEmpty() && port.toInt() == 0)) {
+        return {};
+    }
+    if (isDomain(host)) {
+        return QUrl(QStringLiteral("https://") + text, QUrl::TolerantMode).toString();
+    }
+    if (isIpAddress(host) || host == QLatin1String("localhost") ||
+        (!port.isEmpty() && isMachineName(host))) {
+        return QUrl(QStringLiteral("http://") + text, QUrl::TolerantMode).toString();
     }
     return {};
 }

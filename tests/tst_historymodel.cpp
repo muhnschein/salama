@@ -23,6 +23,10 @@ private slots:
     void visitsAndCounts();
     void ignoresUnrecordableUrls();
     void search();
+    void searchFindsWordsInAnyCase_data();
+    void searchFindsWordsInAnyCase();
+    void searchTakesSignsAsTyped();
+    void blankSearchShowsAll();
     void titles();
     void removeAndClear();
     void prunesAndLimits();
@@ -39,7 +43,10 @@ private slots:
     void dateGroupRole();
     void markedRoles();
     void visitMovesRow();
-    void visitPastDisplayLimit();
+    void visitPastFetchedRows();
+    void fetchesOlderPages();
+    void fetchesOlderMatches();
+    void prunesLastFetchedRow();
     void visitWhileSearching();
     void visitBelowFutureRows();
     void prunesDuringSession();
@@ -109,6 +116,15 @@ QStringList shown(const HistoryModel &model)
                              role(model, row, roleId(HistoryModel::Role::Favicon)).toString()));
     }
     return rows;
+}
+
+QStringList whole(const Storage &storage)
+{
+    HistoryModel fresh(storage);
+    while (fresh.canFetchMore(QModelIndex())) {
+        fresh.fetchMore(QModelIndex());
+    }
+    return shown(fresh);
 }
 
 QStringList reloaded(const Storage &storage, const QString &term = QString())
@@ -199,6 +215,59 @@ void tst_historymodel::search()
     QCOMPARE(model.count(), 4);
 }
 
+void tst_historymodel::searchFindsWordsInAnyCase_data()
+{
+    QTest::addColumn<QString>("typed");
+    QTest::newRow("umlaut") << QStringLiteral("österreich");
+    QTest::newRow("cyrillic") << QStringLiteral("москва");
+    QTest::newRow("space after word") << QStringLiteral("wetter ");
+    QTest::newRow("two words") << QStringLiteral("wetter österreich");
+    QTest::newRow("words of title and address") << QStringLiteral("wetter example");
+}
+
+void tst_historymodel::searchFindsWordsInAnyCase()
+{
+    QFETCH(QString, typed);
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    HistoryModel model(storage);
+    model.visit(QStringLiteral("https://karte.example/"),
+                QStringLiteral("Österreich, Москва: Wetter"));
+    model.visit(QStringLiteral("https://news.example/"), QStringLiteral("News"));
+    model.setSearchTerm(typed);
+    QCOMPARE(model.count(), 1);
+    QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Url)).toString(),
+             QStringLiteral("https://karte.example/"));
+}
+
+void tst_historymodel::searchTakesSignsAsTyped()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    HistoryModel model(storage);
+    model.visit(QStringLiteral("https://sale.example/"), QStringLiteral("50% off"));
+    model.visit(QStringLiteral("https://news.example/"), QStringLiteral("News"));
+    model.setSearchTerm(QStringLiteral("%"));
+    QCOMPARE(model.count(), 1);
+    model.setSearchTerm(QStringLiteral("n_ws"));
+    QCOMPARE(model.count(), 0);
+}
+
+void tst_historymodel::blankSearchShowsAll()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    HistoryModel model(storage);
+    model.visit(QStringLiteral("https://a.example/"));
+    model.visit(QStringLiteral("https://b.example/"));
+    model.setSearchTerm(QStringLiteral("  "));
+    QCOMPARE(model.count(), 2);
+    QSignalSpy resetSpy(&model, &HistoryModel::modelReset);
+    model.visit(QStringLiteral("https://c.example/"));
+    QCOMPARE(resetSpy.count(), 0);
+    QCOMPARE(model.count(), 3);
+}
+
 void tst_historymodel::titles()
 {
     QTemporaryDir dir;
@@ -272,7 +341,7 @@ void tst_historymodel::prunesAndLimits()
     }
     HistoryModel model(storage);
     QCOMPARE(rowsInDatabase(storage), HistoryModel::MaxEntries);
-    QCOMPARE(model.count(), HistoryModel::DisplayLimit);
+    QCOMPARE(model.count(), HistoryModel::FetchSize);
     QCOMPARE(model.pageCount(), HistoryModel::MaxEntries);
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Url)).toString(),
              QStringLiteral("https://site%1.example/").arg(HistoryModel::MaxEntries + 24));
@@ -285,7 +354,7 @@ void tst_historymodel::wholeTable()
     {
         QSqlQuery query(storage.database());
         QVERIFY(query.exec(QStringLiteral("BEGIN")));
-        for (int i = 0; i < HistoryModel::DisplayLimit + 10; ++i) {
+        for (int i = 0; i < HistoryModel::FetchSize + 10; ++i) {
             QSqlQuery insert(storage.database());
             insert.prepare(QStringLiteral("INSERT INTO browser_history (url, title, date, "
                                           "visited_count) VALUES (?, ?, ?, ?)"));
@@ -299,17 +368,17 @@ void tst_historymodel::wholeTable()
     }
     HistoryModel model(storage);
     model.setSearchTerm(QStringLiteral("site1"));
-    QVERIFY(model.count() < HistoryModel::DisplayLimit);
-    QCOMPARE(model.pageCount(), HistoryModel::DisplayLimit + 10);
+    QVERIFY(model.count() < HistoryModel::FetchSize);
+    QCOMPARE(model.pageCount(), HistoryModel::FetchSize + 10);
 
     const QList<HistoryModel::Entry> entries = model.allEntries();
-    QCOMPARE(entries.count(), HistoryModel::DisplayLimit + 10);
+    QCOMPARE(entries.count(), HistoryModel::FetchSize + 10);
     const HistoryModel::Entry &newest = entries.first();
     QCOMPARE(newest.url,
-             QStringLiteral("https://site%1.example/").arg(HistoryModel::DisplayLimit + 9));
-    QCOMPARE(newest.title, QStringLiteral("Site %1").arg(HistoryModel::DisplayLimit + 9));
-    QCOMPARE(newest.date.toMSecsSinceEpoch(), qint64(1000 + HistoryModel::DisplayLimit + 9));
-    QCOMPARE(newest.visitCount, (HistoryModel::DisplayLimit + 9) % 3 + 1);
+             QStringLiteral("https://site%1.example/").arg(HistoryModel::FetchSize + 9));
+    QCOMPARE(newest.title, QStringLiteral("Site %1").arg(HistoryModel::FetchSize + 9));
+    QCOMPARE(newest.date.toMSecsSinceEpoch(), qint64(1000 + HistoryModel::FetchSize + 9));
+    QCOMPARE(newest.visitCount, (HistoryModel::FetchSize + 9) % 3 + 1);
     QVERIFY(newest.id > 0);
     QCOMPARE(entries.last().url, QStringLiteral("https://site0.example/"));
 
@@ -638,42 +707,107 @@ void tst_historymodel::visitMovesRow()
     QCOMPARE(shown(model), reloaded(storage));
 }
 
-void tst_historymodel::visitPastDisplayLimit()
+void tst_historymodel::visitPastFetchedRows()
 {
     QTemporaryDir dir;
     Storage storage(dir.path());
-    addPages(storage, HistoryModel::DisplayLimit + 5, 1000);
+    addPages(storage, HistoryModel::FetchSize + 5, 1000);
     HistoryModel model(storage);
-    QCOMPARE(model.count(), HistoryModel::DisplayLimit);
+    QCOMPARE(model.count(), HistoryModel::FetchSize);
     QSignalSpy resetSpy(&model, &HistoryModel::modelReset);
     QSignalSpy insertedSpy(&model, &HistoryModel::rowsInserted);
-    QSignalSpy removedSpy(&model, &HistoryModel::rowsRemoved);
-    QSignalSpy countSpy(&model, &HistoryModel::countChanged);
     QSignalSpy pagesSpy(&model, &HistoryModel::pageCountChanged);
 
     model.visit(QStringLiteral("https://page0.example/"));
-    QCOMPARE(resetSpy.count(), 0);
     QCOMPARE(insertedSpy.count(), 1);
-    QCOMPARE(removedSpy.count(), 1);
-    QCOMPARE(removedSpy.at(0).at(1).toInt(), HistoryModel::DisplayLimit);
-    QCOMPARE(countSpy.count(), 0);
     QCOMPARE(pagesSpy.count(), 0);
-    QCOMPARE(model.count(), HistoryModel::DisplayLimit);
-    QCOMPARE(model.pageCount(), HistoryModel::DisplayLimit + 5);
+    QCOMPARE(model.count(), HistoryModel::FetchSize + 1);
+    QCOMPARE(model.pageCount(), HistoryModel::FetchSize + 5);
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Title)).toString(),
              QStringLiteral("Page 0"));
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::VisitCount)).toInt(), 2);
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Favicon)).toString(),
              QStringLiteral("icon0.png"));
-    QCOMPARE(shown(model), reloaded(storage));
 
     model.visit(QStringLiteral("https://new.example/"));
-    QCOMPARE(resetSpy.count(), 0);
-    QCOMPARE(removedSpy.count(), 2);
-    QCOMPARE(model.count(), HistoryModel::DisplayLimit);
-    QCOMPARE(model.pageCount(), HistoryModel::DisplayLimit + 6);
+    QCOMPARE(model.count(), HistoryModel::FetchSize + 2);
+    QCOMPARE(model.pageCount(), HistoryModel::FetchSize + 6);
     QCOMPARE(pagesSpy.count(), 1);
-    QCOMPARE(shown(model), reloaded(storage));
+
+    model.fetchMore(QModelIndex());
+    QCOMPARE(resetSpy.count(), 0);
+    QCOMPARE(model.count(), HistoryModel::FetchSize + 6);
+    QCOMPARE(shown(model), whole(storage));
+}
+
+void tst_historymodel::fetchesOlderPages()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    addPages(storage, 2 * HistoryModel::FetchSize, 1000);
+    for (int i = 0; i < 3; ++i) {
+        addHistory(storage, QStringLiteral("https://tied%1.example/").arg(i),
+                   1000 + HistoryModel::FetchSize);
+    }
+    HistoryModel model(storage);
+    QSignalSpy insertedSpy(&model, &HistoryModel::rowsInserted);
+    QSignalSpy countSpy(&model, &HistoryModel::countChanged);
+    QCOMPARE(model.count(), HistoryModel::FetchSize);
+    QVERIFY(model.canFetchMore(QModelIndex()));
+    QVERIFY(!model.canFetchMore(model.index(0, 0)));
+
+    model.fetchMore(QModelIndex());
+    QCOMPARE(insertedSpy.count(), 1);
+    QCOMPARE(insertedSpy.at(0).at(1).toInt(), HistoryModel::FetchSize);
+    QCOMPARE(insertedSpy.at(0).at(2).toInt(), 2 * HistoryModel::FetchSize - 1);
+    QCOMPARE(countSpy.count(), 1);
+    QVERIFY(model.canFetchMore(QModelIndex()));
+    model.fetchMore(QModelIndex());
+    QCOMPARE(model.count(), 2 * HistoryModel::FetchSize + 3);
+    QVERIFY(!model.canFetchMore(QModelIndex()));
+    QCOMPARE(shown(model), whole(storage));
+
+    model.fetchMore(QModelIndex());
+    QCOMPARE(insertedSpy.count(), 2);
+}
+
+void tst_historymodel::fetchesOlderMatches()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    addPages(storage, HistoryModel::FetchSize + 5, 2000);
+    for (int i = 0; i < 5; ++i) {
+        addHistory(storage, QStringLiteral("https://other%1.example/").arg(i), 1000 + i);
+    }
+    HistoryModel model(storage);
+    model.setSearchTerm(QStringLiteral("page"));
+    QCOMPARE(model.count(), HistoryModel::FetchSize);
+    model.fetchMore(QModelIndex());
+    QCOMPARE(model.count(), HistoryModel::FetchSize + 5);
+    QVERIFY(!model.canFetchMore(QModelIndex()));
+    QCOMPARE(role(model, model.count() - 1, roleId(HistoryModel::Role::Url)).toString(),
+             QStringLiteral("https://page0.example/"));
+}
+
+void tst_historymodel::prunesLastFetchedRow()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    addPages(storage, HistoryModel::MaxEntries, 1000);
+    HistoryModel model(storage);
+    while (model.canFetchMore(QModelIndex())) {
+        model.fetchMore(QModelIndex());
+    }
+    QCOMPARE(model.count(), HistoryModel::MaxEntries);
+    QSignalSpy countSpy(&model, &HistoryModel::countChanged);
+    QSignalSpy removedSpy(&model, &HistoryModel::rowsRemoved);
+
+    model.visit(QStringLiteral("https://new.example/"));
+    QCOMPARE(model.count(), HistoryModel::MaxEntries);
+    QCOMPARE(countSpy.count(), 0);
+    QCOMPARE(removedSpy.count(), 1);
+    QCOMPARE(removedSpy.at(0).at(1).toInt(), HistoryModel::MaxEntries);
+    QCOMPARE(shown(model), whole(storage));
 }
 
 void tst_historymodel::visitWhileSearching()
@@ -737,7 +871,10 @@ void tst_historymodel::prunesDuringSession()
     QCOMPARE(role(model, 0, roleId(HistoryModel::Role::Url)).toString(),
              QStringLiteral("https://session9.example/"));
     QCOMPARE(model.allEntries().last().url, QStringLiteral("https://page7.example/"));
-    QCOMPARE(shown(model), reloaded(storage));
+    while (model.canFetchMore(QModelIndex())) {
+        model.fetchMore(QModelIndex());
+    }
+    QCOMPARE(shown(model), whole(storage));
     model.visit(QStringLiteral("https://page100.example/"));
     QCOMPARE(rowsInDatabase(storage), HistoryModel::MaxEntries);
     QCOMPARE(model.allEntries().last().url, QStringLiteral("https://page7.example/"));
@@ -758,14 +895,17 @@ void tst_historymodel::prunesTiedRows()
     HistoryModel model(storage);
     model.visit(QStringLiteral("https://new.example/"));
     QCOMPARE(rowsInDatabase(storage), HistoryModel::MaxEntries);
-    QCOMPARE(shown(model), reloaded(storage));
+    while (model.canFetchMore(QModelIndex())) {
+        model.fetchMore(QModelIndex());
+    }
+    QCOMPARE(shown(model), whole(storage));
 }
 
 void tst_historymodel::tellsEveryWrite()
 {
     QTemporaryDir dir;
     Storage storage(dir.path());
-    addPages(storage, HistoryModel::DisplayLimit + 5, 1000);
+    addPages(storage, HistoryModel::FetchSize + 5, 1000);
     HistoryModel model(storage);
     QSignalSpy changedSpy(&model, &HistoryModel::entriesChanged);
     QSignalSpy rowSpy(&model, &HistoryModel::dataChanged);

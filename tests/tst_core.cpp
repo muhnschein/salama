@@ -277,9 +277,10 @@ void tst_core::wiresHistoryAndBookmarksToTheStartPage()
     QCOMPARE(start->topSites()->sites().first().favicon,
              QStringLiteral("https://a.example/icon.png"));
 
-    core.bookmarks()->add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    const int mark =
+        core.bookmarks()->add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
     QCOMPARE(start->bookmarks()->count(), 1);
-    core.bookmarks()->edit(0, QStringLiteral("https://a.example/"), QStringLiteral("Mark"));
+    core.bookmarks()->edit(mark, QStringLiteral("https://a.example/"), QStringLiteral("Mark"));
     QCOMPARE(start->bookmarks()->sites().first().title, QStringLiteral("Mark"));
     core.bookmarks()->remove(0);
     QCOMPARE(start->bookmarks()->count(), 0);

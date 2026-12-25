@@ -13,12 +13,27 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QRegularExpression>
 #include <QUrl>
 #include <QtDebug>
 #include <algorithm>
 #include <utility>
 
 namespace Salama {
+
+namespace {
+
+QString withRootPath(const QString &url)
+{
+    static const QRegularExpression bareHost(QStringLiteral("^https?://[^/?#]+(?=[?#]|$)"));
+    const QRegularExpressionMatch match = bareHost.match(url);
+    if (!match.hasMatch()) {
+        return url;
+    }
+    return match.captured() + QLatin1Char('/') + url.mid(match.capturedEnd());
+}
+
+}
 
 TabModel::TabModel(TabPersistence *persistence, QString thumbnailDirectory, QObject *parent)
     : QAbstractListModel(parent)
@@ -531,12 +546,13 @@ void TabModel::updateUrl(int tabId, const QString &url)
     if (index < 0) {
         return;
     }
+    const QString page = withRootPath(url);
     const bool awaited = m_awaitingVisit.removeAll(tabId) > 0;
-    if (!awaited && m_tabs.at(index).url == url) {
+    if (!awaited && m_tabs.at(index).url == page) {
         return;
     }
-    showUrl(index, url);
-    emit visited(url);
+    showUrl(index, page);
+    emit visited(page);
 }
 
 void TabModel::request(int tabId, const QString &url)

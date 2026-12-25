@@ -5,6 +5,17 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Changed
+- The History list goes on past the newest 500 pages, to the oldest one kept (#112)
+
+### Fixed
+- Editing a bookmark right after removing another one no longer overwrites the wrong bookmark (#89)
+- A bookmark address typed without https://, such as example.com, now opens the site instead of a missing file. Text that is no address can't be saved (#90)
+- Searching History finds words in any script regardless of upper or lower case, and several words in any order, like the address bar (#92)
+- Typing a number such as 1984 or 3.14, or an e-mail address, now searches instead of opening a strange address (#93)
+- Home network names with a port, such as nas:5000, IPv6 addresses in brackets, and addresses with ? or # right after the name now open instead of going to the search engine (#113)
+- A site's front page is no longer listed twice in History, with and without the final slash (#84)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

@@ -37,7 +37,7 @@ Page {
             onClicked: bookmarksPage.open(model.url, false)
             onOpenInNewTabRequested: bookmarksPage.open(model.url, true)
             onEditRequested: pageStack.push(Qt.resolvedUrl("BookmarkEditDialog.qml"), {
-                                                "bookmarkIndex": index,
+                                                "bookmarkId": model.bookmarkId,
                                                 "url": model.url,
                                                 "title": model.title
                                             })

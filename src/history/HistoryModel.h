@@ -49,9 +49,8 @@ public:
     Q_ENUM(ClearRange)
 
     static const int MaxEntries = 2000;
-    static const int DisplayLimit = 500;
+    static const int FetchSize = 500;
     static const int MaxInputs = 500;
-    static_assert(DisplayLimit < MaxEntries, "pruned rows must lie past displayed rows");
 
     struct Entry
     {
@@ -68,6 +67,8 @@ public:
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
+    bool canFetchMore(const QModelIndex &parent) const override;
+    void fetchMore(const QModelIndex &parent) override;
 
     int count() const;
     int pageCount() const;
@@ -99,6 +100,7 @@ signals:
 private:
     static bool isRecordable(const QString &url);
     static QString inputKey(const QString &input);
+    bool readAfter(const QList<Entry> &shown, QList<Entry> &found) const;
     void reload();
     void showOnTop(const Entry &entry);
 
@@ -108,6 +110,7 @@ private:
     SearchWords m_words;
     qint64 m_lastVisit = 0;
     int m_pageCount = 0;
+    bool m_moreToFetch = false;
 };
 
 }
