@@ -9838,6 +9838,7 @@ void tst_qmlload::searchResultsDragEndsTyping()
     QCOMPARE(results->property("count").toInt(), 1);
     QVERIFY(field->hasFocus());
     const QPoint middle = centreOf(results);
+    QVERIFY(results->property("contentHeight").toReal() < results->property("height").toReal());
     drag(host.window(), middle, middle - QPoint(0, 200));
     QVERIFY(!field->hasFocus());
     QCOMPARE(field->property("text").toString(), QStringLiteral("qwant"));

@@ -199,6 +199,7 @@ Item {
         visible: tabsView.searching
         clip: true
         model: tabsView.searching ? TabSearch : null
+        boundsBehavior: Flickable.DragOverBounds
 
         delegate: TabSearchDelegate {
             match: tabsView.searchMatch
