@@ -167,6 +167,11 @@ EngineMessages *Core::engineMessages()
     return &m_engineMessages;
 }
 
+EngineNotices *Core::engineNotices()
+{
+    return &m_engineNotices;
+}
+
 PageActivity *Core::pageActivity()
 {
     return &m_pageActivity;

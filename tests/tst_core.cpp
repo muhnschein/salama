@@ -38,6 +38,7 @@ void tst_core::wiresTabsToHistory()
     Core core(dir.path(), dir.path() + QStringLiteral("/salama.conf"), downloads);
     QVERIFY(core.storage().isOpen());
     QVERIFY(core.engineMessages() != nullptr);
+    QVERIFY(core.engineNotices() != nullptr);
     QVERIFY(core.settings() != nullptr);
     QVERIFY(core.tabSearch() != nullptr);
     QCOMPARE(core.tabSearch()->count(), 0);

@@ -23,16 +23,16 @@ QtObject {
                 SearchEngines.forgetFoundEngines()
             }
             if (siteData) {
-                WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
-                                          EngineMessages.cookiesAndSiteDataPayload)
+                WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
+                                          EngineNotices.cookiesAndSiteDataPayload)
             }
             if (cache) {
-                WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
-                                          EngineMessages.cachePayload)
+                WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
+                                          EngineNotices.cachePayload)
             }
             if (passwords) {
-                WebEngine.notifyObservers(EngineMessages.clearPrivateDataTopic,
-                                          EngineMessages.passwordsPayload)
+                WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
+                                          EngineNotices.passwordsPayload)
             }
         })
     }

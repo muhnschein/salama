@@ -131,8 +131,8 @@ WebViewPage {
     }
 
     function trimMemory() {
-        WebEngine.notifyObservers(EngineMessages.memoryPressureTopic,
-                                  EngineMessages.heapMinimizePayload)
+        WebEngine.notifyObservers(EngineNotices.memoryPressureTopic,
+                                  EngineNotices.heapMinimizePayload)
     }
 
     function uncover() {
