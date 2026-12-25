@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Sailfish.WebEngine 1.0
 
 Item {
     id: webView
@@ -118,7 +119,7 @@ Item {
     }
 
     function resolve() {
-        if (String(url) !== location) {
+        if (String(url) !== location && WebEngine.files.indexOf(String(url)) < 0) {
             location = String(url)
             urlChanged()
         }

@@ -1414,7 +1414,7 @@ The reader view in Firefox&apos;s light or dark colours as the ambience is</extr
     <message>
         <source>Valid until</source>
         <extracomment>The last day a site&apos;s certificate is good</extracomment>
-        <translation>Voimassa</translation>
+        <translation>Voimassa asti</translation>
     </message>
     <message>
         <source>Protocol</source>

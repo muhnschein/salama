@@ -192,6 +192,13 @@ QObject *pageMediaProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     return keepOwnership(registeredCore()->pageMedia());
 }
 
+QObject *pageDocumentProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->pageDocument());
+}
+
 QObject *tabHistoryProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -277,6 +284,7 @@ void registerQmlTypes(Core *core)
     qmlRegisterSingletonType<EngineNotices>(ModuleUri, 1, 0, "EngineNotices",
                                             &engineNoticesProvider);
     qmlRegisterSingletonType<PageActivity>(ModuleUri, 1, 0, "PageActivity", &pageActivityProvider);
+    qmlRegisterSingletonType<PageDocument>(ModuleUri, 1, 0, "PageDocument", &pageDocumentProvider);
     qmlRegisterSingletonType<PageMedia>(ModuleUri, 1, 0, "PageMedia", &pageMediaProvider);
     qmlRegisterSingletonType<TabHistory>(ModuleUri, 1, 0, "TabHistory", &tabHistoryProvider);
     qmlRegisterSingletonType<Reader>(ModuleUri, 1, 0, "Reader", &readerProvider);

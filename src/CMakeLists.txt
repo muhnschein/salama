@@ -26,6 +26,8 @@ add_library(salama-core STATIC
     engine/ExitWatchdog.h
     engine/PageActivity.cpp
     engine/PageActivity.h
+    engine/PageDocument.cpp
+    engine/PageDocument.h
     engine/PageMedia.cpp
     engine/PageMedia.h
     engine/TabHistory.cpp
