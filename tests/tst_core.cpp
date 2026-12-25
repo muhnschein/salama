@@ -4,6 +4,8 @@
 #include "notifications/NotificationPermissions.h"
 #include "tabs/ClosedTabModel.h"
 
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -94,6 +96,10 @@ void tst_core::historyRowsGetTitlesAndIcons()
     QCOMPARE(row(QStringLiteral("https://a.example/next"), HistoryModel::Role::Favicon), icon);
     QCOMPARE(row(QStringLiteral("https://a.example/next"), HistoryModel::Role::Title),
              QStringLiteral("Alpha"));
+
+    core.tabs()->updateFavicon(id, QString());
+    QCOMPARE(core.tabs()->activeFavicon(), QString());
+    QCOMPARE(row(QStringLiteral("https://a.example/next"), HistoryModel::Role::Favicon), icon);
 }
 
 void tst_core::wiresFaviconsAndActiveUrlToBookmarks()
@@ -255,8 +261,13 @@ void tst_core::clearsOnClose()
 {
     QTemporaryDir dir;
     const QString config = dir.path() + QStringLiteral("/salama.conf");
+    const QString cache = dir.path() + QStringLiteral("/cache");
+    const QString keptIcon = cache + QStringLiteral("/icons/kept.d");
+    QVERIFY(QDir().mkpath(cache + QStringLiteral("/icons")));
     {
-        Core core(dir.path(), config, dir.path());
+        QFile icon(keptIcon);
+        QVERIFY(icon.open(QIODevice::WriteOnly));
+        Core core(dir.path(), config, dir.path(), cache);
         const auto load = [&core](const QString &url) {
             const int id = core.tabs()->newTab(url);
             core.tabs()->updateUrl(id, url);
@@ -285,8 +296,10 @@ void tst_core::clearsOnClose()
         QCOMPARE(core.history()->count(), 2);
         QCOMPARE(core.downloads()->count(), 1);
 
+        QVERIFY(QFileInfo(keptIcon).isFile());
         core.privacySettings()->setClearHistoryOnClose(true);
         core.clearOnClose();
+        QVERIFY(!QFileInfo(keptIcon).exists());
         QCOMPARE(core.history()->count(), 0);
         QCOMPARE(core.downloads()->count(), 0);
         QCOMPARE(core.tabs()->closedTabs()->count(), 0);
@@ -297,7 +310,7 @@ void tst_core::clearsOnClose()
         load(QStringLiteral("https://later.example/"));
         QCOMPARE(core.history()->count(), 1);
     }
-    Core again(dir.path(), config, dir.path());
+    Core again(dir.path(), config, dir.path(), cache);
     QCOMPARE(again.history()->count(), 0);
     QCOMPARE(again.bookmarks()->count(), 1);
 }
@@ -321,9 +334,10 @@ void tst_core::wiresHistoryAndBookmarksToTheStartPage()
     QCOMPARE(start->topSites()->sites().first().favicon,
              QStringLiteral("https://a.example/icon.png"));
 
-    core.bookmarks()->add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    const int mark =
+        core.bookmarks()->add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
     QCOMPARE(start->bookmarks()->count(), 1);
-    core.bookmarks()->edit(0, QStringLiteral("https://a.example/"), QStringLiteral("Mark"));
+    core.bookmarks()->edit(mark, QStringLiteral("https://a.example/"), QStringLiteral("Mark"));
     QCOMPARE(start->bookmarks()->sites().first().title, QStringLiteral("Mark"));
     core.bookmarks()->remove(0);
     QCOMPARE(start->bookmarks()->count(), 0);

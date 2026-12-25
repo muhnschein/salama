@@ -11,6 +11,7 @@
 #include <QtDebug>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace Salama {
 
@@ -75,6 +76,46 @@ void pruneInputs(const QSqlDatabase &db)
     run(inputs);
 }
 
+bool isRecordable(const QString &url)
+{
+    return !url.isEmpty() && !url.startsWith(QLatin1String("about:"));
+}
+
+QString inputKey(const QString &input)
+{
+    return input.trimmed().toLower();
+}
+
+bool readAfter(const QSqlDatabase &db, const SearchWords &words, const QList<Entry> &shown,
+               QList<Entry> &found)
+{
+    const qint64 date = shown.isEmpty() ? std::numeric_limits<qint64>::max()
+                                        : shown.last().date.toMSecsSinceEpoch();
+    const int id = shown.isEmpty() ? 0 : shown.last().id;
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    query.prepare(QStringLiteral("SELECT id, url, title, date, visited_count, favicon "
+                                 "FROM browser_history WHERE date <= ? AND (date < ? OR id < ?) "
+                                 "ORDER BY date DESC, id DESC"));
+    query.addBindValue(date);
+    query.addBindValue(date);
+    query.addBindValue(id);
+    if (!run(query)) {
+        return false;
+    }
+    while (query.next()) {
+        const Entry entry = entryAt(query);
+        if (!words.matches({entry.title, entry.url})) {
+            continue;
+        }
+        if (found.count() == HistoryModel::FetchSize) {
+            return true;
+        }
+        found.append(entry);
+    }
+    return false;
+}
+
 }
 
 HistoryModel::HistoryModel(const Storage &storage, QObject *parent)
@@ -136,6 +177,27 @@ QHash<int, QByteArray> HistoryModel::roleNames() const
     };
 }
 
+bool HistoryModel::canFetchMore(const QModelIndex &parent) const
+{
+    return !parent.isValid() && m_moreToFetch;
+}
+
+void HistoryModel::fetchMore(const QModelIndex &parent)
+{
+    if (!canFetchMore(parent)) {
+        return;
+    }
+    QList<Entry> older;
+    m_moreToFetch = readAfter(m_db, m_words, m_entries, older);
+    if (older.isEmpty()) {
+        return;
+    }
+    beginInsertRows(QModelIndex(), m_entries.count(), m_entries.count() + older.count() - 1);
+    m_entries.append(older);
+    endInsertRows();
+    emit countChanged();
+}
+
 int HistoryModel::count() const
 {
     return m_entries.count();
@@ -187,11 +249,6 @@ QList<HistoryModel::Entry> HistoryModel::allEntries() const
         entries.append(entryAt(query));
     }
     return entries;
-}
-
-bool HistoryModel::isRecordable(const QString &url)
-{
-    return !url.isEmpty() && !url.startsWith(QLatin1String("about:"));
 }
 
 void HistoryModel::visit(const QString &url, const QString &title)
@@ -254,7 +311,7 @@ void HistoryModel::visit(const QString &url, const QString &title)
     }
     entry.date = QDateTime::fromMSecsSinceEpoch(now);
 
-    if (!m_searchTerm.isEmpty() || !belongsOnTop(m_entries, entry)) {
+    if (!m_words.isEmpty() || !belongsOnTop(m_entries, entry)) {
         reload();
     } else {
         showOnTop(entry);
@@ -284,7 +341,7 @@ void HistoryModel::showOnTop(const Entry &entry)
     beginInsertRows(QModelIndex(), 0, 0);
     m_entries.prepend(entry);
     endInsertRows();
-    if (m_entries.count() > DisplayLimit) {
+    if (m_entries.count() > MaxEntries) {
         const int last = m_entries.count() - 1;
         beginRemoveRows(QModelIndex(), last, last);
         m_entries.removeLast();
@@ -425,11 +482,6 @@ qint64 HistoryModel::rangeStart(int range, const QDateTime &now)
     }
 }
 
-QString HistoryModel::inputKey(const QString &input)
-{
-    return input.trimmed().toLower();
-}
-
 void HistoryModel::recordInput(const QString &input, const QString &url) const
 {
     const QString key = inputKey(input);
@@ -483,27 +535,8 @@ QHash<QString, double> HistoryModel::inputRanks(const QString &typed, qint64 now
 
 void HistoryModel::reload()
 {
-    QSqlQuery query(m_db);
-    if (m_searchTerm.isEmpty()) {
-        query.prepare(QStringLiteral("SELECT id, url, title, date, visited_count, favicon "
-                                     "FROM browser_history ORDER BY date DESC, id DESC LIMIT ?"));
-    } else {
-        query.prepare(QStringLiteral("SELECT id, url, title, date, visited_count, favicon "
-                                     "FROM browser_history WHERE url LIKE ? OR title LIKE ? "
-                                     "ORDER BY date DESC, id DESC LIMIT ?"));
-        const QString pattern = QLatin1Char('%') + m_searchTerm + QLatin1Char('%');
-        query.addBindValue(pattern);
-        query.addBindValue(pattern);
-    }
-    query.addBindValue(DisplayLimit);
-    if (!run(query)) {
-        return;
-    }
-
     QList<Entry> entries;
-    while (query.next()) {
-        entries.append(entryAt(query));
-    }
+    m_moreToFetch = readAfter(m_db, m_words, {}, entries);
 
     const int oldCount = m_entries.count();
     beginResetModel();

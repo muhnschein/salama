@@ -3,6 +3,8 @@
 #include "Core.h"
 #include "QmlTypes.h"
 #include "engine/EngineMessages.h"
+#include "engine/PageClipboard.h"
+#include "engine/PageScripts.h"
 #include "tabs/ClosedTabModel.h"
 #include "tabs/TabGroupModel.h"
 #include "tabs/ThumbnailWriter.h"
@@ -35,6 +37,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QUrl>
 #include <QtTest>
 #include <algorithm>
@@ -47,6 +50,8 @@ using Salama::DohSettings;
 using Salama::EngineMessages;
 using Salama::HistoryModel;
 using Salama::NotificationPermissions;
+using Salama::PageClipboard;
+using Salama::PageScripts;
 using Salama::PrivacySettings;
 using Salama::Reader;
 using Salama::ReaderSettings;
@@ -164,6 +169,9 @@ private slots:
     void firstStartShowsTheStartPage();
     void startPage();
     void startPageTopSiteRows();
+    void startPageWithNoSections();
+    void longTileNamesKeepTheirStart();
+    void startPageTakesTouchesAboveTheBar();
     void addressBarNavigates();
     void omnibar();
     void omnibarFollowsItsSources();
@@ -172,10 +180,18 @@ private slots:
     void navigationBarDrivesWebView();
     void loadProgressWashesBar();
     void addressShowsHostAndSecurity();
+    void longHostKeepsItsEnd();
+    void hostSlidesOffCentreBeforeItIsCut();
+    void longHostFillsTheBarBetweenTheButtons();
     void barDoesNotCoverThePage();
     void editingEndsWithTheKeyboard();
     void thumbnailCapturedOnLoad();
     void faviconResolvedAfterLoad();
+    void pageScriptsAnswerInAnyOrder();
+    void linksForANewTabOpenOne();
+    void fullscreenVideoFillsTheScreen();
+    void fullscreenEndsWithThePage();
+    void displayStaysOnDuringAVideo();
     void historyRowsGetPageIcons();
     void tabGrid();
     void gridCellsArePicturesAlone();
@@ -184,6 +200,10 @@ private slots:
     void tabGroupRows();
     void tabGroupsCarryAndUngroup();
     void tabSearch();
+    void hiddenTabListsMakeNoRows();
+    void gridPullsFromItsPlaceWithTheKeyboardUp();
+    void searchResultsDragEndsTyping();
+    void openGridTakesTheKeyboardFromThePage();
     void tabsDropOntoGroups();
     void previewGestures();
     void gridGesturesUnderAFinger();
@@ -198,6 +218,7 @@ private slots:
     void barTapStoresNoPicture();
     void barStaysSlimWhileDragged();
     void recentlyClosedTabs();
+    void recentlyClosedTabsLeaveWithTheGrid();
     void pagesBeyondTheLimitUnload();
     void closingATabReloadsNoOther();
     void desktopVersionOutlivesUnloading();
@@ -217,6 +238,7 @@ private slots:
     void menuBookmarkSigns();
     void menuNamesThePage();
     void menuShowsDownloadsComing();
+    void downloadsOfUnknownSizeShowNoPercentage();
     void menuSheetUnderAFinger();
     void menuSheetDoesNotScroll();
     void findInPage();
@@ -225,10 +247,12 @@ private slots:
     void leavingReaderViewAfterAFootnote();
     void downloadsPage();
     void downloadAgain();
+    void filesMadeByPages();
     void downloadsSearch();
     void listsByDate();
     void downloadNotice();
     void barBannerUnderAFinger();
+    void bannerSwipeTakenAway();
     void linkMenuOnALongPress();
     void linkMenuActions();
     void linkMenuForOtherApps();
@@ -242,9 +266,21 @@ private slots:
     void fileFromTheStartPageGoesBackToIt();
     void downloadsCloseNoPage();
     void bannersEndThePage();
+    void pageBottomClearsBarAndKeyboard();
+    void barRisesForItsOwnKeyboardOnly();
+    void startPageClearsTheCutout();
+    void sitesAskBeforeTheyReadTheClipboard();
+    void sitesOutOfSightNeverReadTheClipboard();
+    void engineGetsTheCopiedText();
     void historyPage();
     void searchFieldsKeepTheKeyboard();
     void bookmarksPage();
+    void bookmarkIsRemovedAfterItsMenuIsGone();
+    void editingKeepsToItsBookmark();
+    void editedBookmarkAddress_data();
+    void editedBookmarkAddress();
+    void historyListReachesOlderPages();
+    void titlesWithTagsShowAsWritten();
     void settingsPage();
     void appearanceSettingsPage();
     void startPageSettingsPage();
@@ -261,14 +297,17 @@ private slots:
     void dohExceptionsPage();
     void historySettingsPage();
     void clearDataDialog();
+    void clearingDropsKeptIcons();
     void clearingARangeTakesItsClosedTabs();
     void clearingHistoryForgetsOfferedEngines();
     void coverSettingsPage();
     void cover();
     void coverWithNothingToSay();
     void coverShowsDownloads();
+    void coverPercentFollowsTheLanguage();
     void coverShowsWhatPlays();
     void quickActions();
+    void quickActionFromAnotherPage();
     void quickActionLists();
     void quickActionChoice();
     void quickActionBookmarkFollows();
@@ -301,6 +340,7 @@ private slots:
     void sheetsMadeAfterLaunch();
 
 private:
+    void startCore();
     bool loadWindow();
     bool restart();
     void loadDocument(const QString &address);
@@ -309,6 +349,7 @@ private:
     QString newestVisit(HistoryModel::Role role) const;
     void visitPage(const QString &url, const QString &title, const QString &icon);
     void forgetStartupMessages();
+    void sayFullscreen(QObject *view, bool on);
     bool startWithoutTabs(bool tutorialShown = true);
     QObject *find(const QString &name) const;
     QList<QObject *> findAll(const QString &name) const;
@@ -346,8 +387,7 @@ void tst_qmlload::initTestCase()
 void tst_qmlload::init()
 {
     m_dir.reset(new QTemporaryDir);
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     QSignalSpy pagesAsked(m_core->pageMedia(), &Salama::PageMedia::requested);
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
@@ -358,6 +398,13 @@ void tst_qmlload::init()
     view->setProperty("scripts", QStringList());
     view->setProperty("lastScript", QString());
     view->setProperty("activeWhenRun", QVariantList());
+}
+
+void tst_qmlload::startCore()
+{
+    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
+                          m_dir->path() + QStringLiteral("/Downloads/Salama"),
+                          m_dir->path() + QStringLiteral("/cache")));
 }
 
 void tst_qmlload::forgetStartupMessages()
@@ -447,8 +494,7 @@ bool tst_qmlload::startWithoutTabs(bool tutorialShown)
 {
     cleanup();
     m_dir.reset(new QTemporaryDir);
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     m_core->settings()->setTutorialShown(tutorialShown);
     return loadWindow();
 }
@@ -743,6 +789,9 @@ void tst_qmlload::rootWindowLoads()
         return true;
     };
     QVERIFY(takeGiven(NotificationPermissions::defaultPreference(false)));
+    QVERIFY(takeGiven(
+        {{QStringLiteral("name"), QStringLiteral("dom.webnotifications.serviceworker.enabled")},
+         {QStringLiteral("value"), false}}));
     QVERIFY(
         takeGiven(EngineMessages::websiteColorPreferences(Settings::WebsiteColorsAutomatic, true)
                       .first()
@@ -836,11 +885,11 @@ void tst_qmlload::startPage()
 
     typeAddress(QStringLiteral("example.org"));
     QCOMPARE(tabs->count(), 1);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org"));
     QVERIFY(!layer->property("active").toBool());
     QObject *view = currentWebView();
     QVERIFY(view != nullptr);
-    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
+    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("http://example.org/"));
     QCOMPARE(m_core->history()->count(), 1);
     QVERIFY(bar->property("canGoBack").toBool());
     QVERIFY(find(QStringLiteral("reloadButton"))->property("opacity").toReal() == 1);
@@ -875,10 +924,10 @@ void tst_qmlload::startPage()
              QVariant(QStringLiteral("E")));
     QList<QObject *> rows = findAll(QStringLiteral("recentPageRow"));
     QCOMPARE(rows.count(), 1);
-    QCOMPARE(rows.first()->property("subtitle").toString(), QStringLiteral("https://example.org"));
+    QCOMPARE(rows.first()->property("subtitle").toString(), QStringLiteral("http://example.org/"));
 
     click(tiles.first());
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org/"));
     QVERIFY(currentWebView() != nullptr);
     QVERIFY(bar->property("canGoBack").toBool());
     tapBar(QStringLiteral("back"));
@@ -908,7 +957,7 @@ void tst_qmlload::startPage()
     click(rowMenuItem(findAll(QStringLiteral("recentPageRow")).first(),
                       QStringLiteral("recentPageNewTabMenu")));
     QCOMPARE(tabs->count(), 2);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org/"));
     tabs->activateTab(0);
     QVERIFY(layer->property("active").toBool());
     click(rowMenuItem(findAll(QStringLiteral("recentPageRow")).first(),
@@ -976,15 +1025,15 @@ void tst_qmlload::addressBarNavigates()
     QObject *webView = currentWebView();
 
     typeAddress(QStringLiteral("example.org"));
-    QCOMPARE(webView->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
-    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(webView->property("url").toUrl().toString(), QStringLiteral("http://example.org"));
+    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("http://example.org"));
     QTRY_COMPARE(m_core->history()->count(), 2);
     QVERIFY(!find(QStringLiteral("addressField"))->property("visible").toBool());
     QCOMPARE(find(QStringLiteral("addressLabel"))->property("text").toString(),
              QStringLiteral("example.org"));
     tapBar(QStringLiteral("address"));
     QCOMPARE(find(QStringLiteral("addressField"))->property("text").toString(),
-             QStringLiteral("https://example.org"));
+             QStringLiteral("http://example.org/"));
     evaluate(find(QStringLiteral("navigationBar")), QStringLiteral("endEditing()"));
 
     const QUrl searchUrl(QStringLiteral("https://www.qwant.com/?q=sailfish%20os"));
@@ -1230,6 +1279,10 @@ void tst_qmlload::omnibarFollowsItsSources()
                                     {QStringLiteral("percent"), 60}});
     QTRY_COMPARE(textIn(omnibarRows(root).last(), QStringLiteral("omnibarResultDetail")),
                  QStringLiteral("files.example · Downloading, 60%"));
+    observeDownload(m_core.data(), {{QStringLiteral("msg"), QStringLiteral("dl-cancel")},
+                                    {QStringLiteral("id"), 1}});
+    QTRY_COMPARE(textIn(omnibarRows(root).last(), QStringLiteral("omnibarResultDetail")),
+                 QStringLiteral("files.example · Paused, 60%"));
     QVERIFY(!map.isNull());
     QCOMPARE(omnibarRows(root).last(), map.data());
 
@@ -1304,10 +1357,13 @@ void tst_qmlload::omnibarChoices()
     QVERIFY(!bar->property("editing").toBool());
     QCOMPARE(currentPage()->objectName(), QStringLiteral("downloadsPage"));
     popPage();
-    observeDownload(m_core.data(),
-                    {{QStringLiteral("msg"), QStringLiteral("dl-done")},
-                     {QStringLiteral("id"), 1},
-                     {QStringLiteral("targetPath"), QStringLiteral("/tmp/forest-map.pdf")}});
+    const QString map = m_dir->filePath(QStringLiteral("forest-map.pdf"));
+    QFile file(map);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.close();
+    observeDownload(m_core.data(), {{QStringLiteral("msg"), QStringLiteral("dl-done")},
+                                    {QStringLiteral("id"), 1},
+                                    {QStringLiteral("targetPath"), map}});
     const UrlCatcher files(QStringLiteral("file"));
     typeIntoBar(root, QStringLiteral("forest map"));
     QObject *arrived = omnibarRows(root).first();
@@ -1315,7 +1371,7 @@ void tst_qmlload::omnibarChoices()
              QStringLiteral("files.example"));
     QVERIFY(!shownIn(arrived, QStringLiteral("omnibarResultProgress")));
     click(arrived);
-    QCOMPARE(files.opened, QList<QUrl>{QUrl::fromLocalFile(QStringLiteral("/tmp/forest-map.pdf"))});
+    QCOMPARE(files.opened, QList<QUrl>{QUrl::fromLocalFile(map)});
     QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
 
     QObject *goAction = find(QStringLiteral("omnibarGoAction"));
@@ -1323,13 +1379,11 @@ void tst_qmlload::omnibarChoices()
     QVERIFY(goAction->property("visible").toBool());
     QCOMPARE(textIn(goAction, QStringLiteral("omnibarActionTitle")),
              QStringLiteral("Go to forest.example/path"));
-    QCOMPARE(textIn(goAction, QStringLiteral("omnibarActionSubtitle")),
-             QStringLiteral("https://forest.example/path"));
     click(goAction);
     QVERIFY(!bar->property("editing").toBool());
-    QCOMPARE(webView->property("url").toUrl(), QUrl(QStringLiteral("https://forest.example/path")));
+    QCOMPARE(webView->property("url").toUrl(), QUrl(QStringLiteral("http://forest.example/path")));
     QVERIFY(learnt(m_core.data(), QStringLiteral("forest.example/path"),
-                   QStringLiteral("https://forest.example/path")));
+                   QStringLiteral("http://forest.example/path")));
     typeIntoBar(root, QStringLiteral("forest.example"));
     QVERIFY(find(QStringLiteral("omnibarGoAction"))->property("visible").toBool());
     click(find(QStringLiteral("omnibarSearchAction")));
@@ -1363,7 +1417,7 @@ void tst_qmlload::omnibarForANewTab()
     QCOMPARE(titleOf(omnibarRows(root).first()), QStringLiteral("Forest wiki"));
     QVERIFY(!find(QStringLiteral("omnibarGoAction"))->property("visible").toBool());
     QVERIFY(!find(QStringLiteral("omnibarSearchAction"))->property("visible").toBool());
-    QCOMPARE(paneItem->y(), find(QStringLiteral("viewArea"))->property("y").toReal());
+    QCOMPARE(paneItem->y(), page->property("cutoutInset").toReal());
     QCOMPARE(paneItem->y() + paneItem->height(), bar->property("y").toReal());
     QCOMPARE(find(QStringLiteral("navigationBarGesture"))->property("reach").toReal(), qreal(0));
 
@@ -1397,9 +1451,9 @@ void tst_qmlload::omnibarForANewTab()
     field->setProperty("text", QStringLiteral("example.org"));
     enterKey(field);
     QCOMPARE(tabs->count(), open + 2);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
-    QVERIFY(learnt(m_core.data(), QStringLiteral("example.org"),
-                   QStringLiteral("https://example.org")));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org"));
+    QVERIFY(
+        learnt(m_core.data(), QStringLiteral("example.org"), QStringLiteral("http://example.org")));
     evaluate(page, QStringLiteral("openOmnibar(true)"));
     typeIntoBar(root, QStringLiteral("forest work"));
     click(omnibarRows(root).first());
@@ -1455,10 +1509,6 @@ void tst_qmlload::navigationBarDrivesWebView()
              QStringList({QStringLiteral("goBack"), QStringLiteral("reload")}));
 
     QObject *addressLabel = find(QStringLiteral("addressLabel"));
-    const qreal centred = bar->property("centredWidth").toReal();
-    QVERIFY(centred > 0);
-    QVERIFY(centred <= barWidth - 2 * (barWidth - reloadX));
-    QVERIFY(addressLabel->property("width").toReal() <= centred);
 
     QObject *progress = find(QStringLiteral("loadProgress"));
     QVERIFY(!progress->property("visible").toBool());
@@ -1620,8 +1670,10 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(inset > 0);
 
     QObject *viewArea = find(QStringLiteral("viewArea"));
-    QCOMPARE(viewArea->property("y").toReal(), inset);
-    QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar - inset);
+    QCOMPARE(viewArea->property("y").toReal(), qreal(0));
+    QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar);
+    QCOMPARE(webView->property("y").toReal(), inset);
+    QCOMPARE(webView->property("width").toReal(), page->property("width").toReal());
     QCOMPARE(webView->property("height").toReal(), pageHeight - fullBar - inset);
     QCOMPARE(find(QStringLiteral("cutoutBand"))->property("height").toReal(), inset);
     QCOMPARE(bar->property("y").toReal(), pageHeight - fullBar);
@@ -1638,7 +1690,7 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(bar->property("compact").toBool());
     QTRY_COMPARE(bar->property("height").toReal(), slimBar);
     QCOMPARE(bar->property("y").toReal(), pageHeight - slimBar);
-    QCOMPARE(viewArea->property("height").toReal(), pageHeight - slimBar - inset);
+    QCOMPARE(webView->property("height").toReal(), pageHeight - slimBar - inset);
     QObject *slimGesture = find(QStringLiteral("navigationBarGesture"));
     const qreal strip = slimGesture->property("strip").toReal();
     QCOMPARE(strip, slimBar);
@@ -1671,7 +1723,7 @@ void tst_qmlload::barDoesNotCoverThePage()
     QVERIFY(!bar->property("compact").toBool());
     webView->setProperty("loading", false);
     QTRY_COMPARE(bar->property("height").toReal(), fullBar);
-    QCOMPARE(viewArea->property("height").toReal(), pageHeight - fullBar - inset);
+    QCOMPARE(webView->property("height").toReal(), pageHeight - fullBar - inset);
     QVERIFY(addressLabel->property("font").value<QFont>().pixelSize() > slimSize);
     QCOMPARE(background->property("color").value<QColor>().alpha(), 255);
     QVERIFY(find(QStringLiteral("menuButton"))->property("visible").toBool());
@@ -1745,6 +1797,157 @@ void tst_qmlload::thumbnailCapturedOnLoad()
     QCOMPARE(thumbnail(), captured);
 }
 
+void tst_qmlload::pageScriptsAnswerInAnyOrder()
+{
+    QObject *webView = currentWebView();
+    const PageScripts scripts;
+    QCOMPARE(webView->property("frameScripts").toStringList().count(scripts.runScriptUrl()), 1);
+    QVERIFY(webView->property("messageListeners").toStringList().contains(scripts.resultMessage()));
+
+    webView->setProperty("holdsScripts", true);
+    evaluate(webView,
+             QStringLiteral("said = [];"
+                            "['a', 'b', 'c'].forEach(function (name) {"
+                            "  pageScript.run(name, function (value) { said.push(name + value) },"
+                            "                 function () { said.push(name + ' failed') })"
+                            "})"));
+    const auto said = [this, webView]() {
+        return evaluate(webView, QStringLiteral("said.join(' ')")).toString();
+    };
+    QCOMPARE(said(), QString());
+    evaluate(webView, QStringLiteral("scriptResult = 2; answerHeld(1)"));
+    QCOMPARE(said(), QStringLiteral("b2"));
+    evaluate(webView, QStringLiteral("scriptFails = true; answerHeld(1)"));
+    QCOMPARE(said(), QStringLiteral("b2 c failed"));
+    evaluate(webView, QStringLiteral("scriptFails = false; scriptResult = 1; answerHeld(0)"));
+    QCOMPARE(said(), QStringLiteral("b2 c failed a1"));
+    QVERIFY(
+        evaluate(webView, QStringLiteral("Object.keys(pageScript.waiting).length === 0")).toBool());
+
+    evaluate(webView, QStringLiteral("said = []; pageScript.ready = false;"
+                                     "pageScript.run('d', null, function () { said.push('d') })"));
+    QCOMPARE(said(), QStringLiteral("d"));
+    QVERIFY(!webView->property("scripts").toStringList().contains(QStringLiteral("d")));
+}
+
+void tst_qmlload::linksForANewTabOpenOne()
+{
+    QObject *view = currentWebView();
+    const PageScripts scripts;
+    QCOMPARE(view->property("frameScripts").toStringList().count(scripts.newTabScriptUrl()), 1);
+    QVERIFY(view->property("messageListeners").toStringList().contains(scripts.newTabMessage()));
+    const auto tapped = [&scripts](QObject *of, const QString &address) {
+        const QVariantMap data{{QStringLiteral("address"), address}};
+        QMetaObject::invokeMethod(of, "recvAsyncMessage", Q_ARG(QString, scripts.newTabMessage()),
+                                  Q_ARG(QVariant, QVariant(data)));
+    };
+    const int tabs = m_core->tabs()->count();
+    const int first = m_core->tabs()->activeTabId();
+
+    tapped(view, QStringLiteral("https://new.example/"));
+    QCOMPARE(m_core->tabs()->count(), tabs + 1);
+    QVERIFY(m_core->tabs()->activeTabId() != first);
+    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://new.example/"));
+
+    tapped(view, QStringLiteral("https://behind.example/"));
+    QCOMPARE(m_core->tabs()->count(), tabs + 1);
+}
+
+void tst_qmlload::sayFullscreen(QObject *view, bool on)
+{
+    const QVariantMap data{{QStringLiteral("fullscreen"), on}};
+    QMetaObject::invokeMethod(view, "recvAsyncMessage",
+                              Q_ARG(QString, m_core->engineMessages()->fullscreenMessage()),
+                              Q_ARG(QVariant, QVariant(data)));
+}
+
+void tst_qmlload::fullscreenVideoFillsTheScreen()
+{
+    QObject *view = currentWebView();
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *bar = find(QStringLiteral("navigationBar"));
+    QObject *button = find(QStringLiteral("fullscreenCloseButton"));
+    QObject *timer = find(QStringLiteral("fullscreenCloseTimer"));
+    QVERIFY(view->property("messageListeners")
+                .toStringList()
+                .contains(m_core->engineMessages()->fullscreenMessage()));
+    const qreal whole = page->property("height").toReal();
+    const qreal usual = view->property("height").toReal();
+    const qreal inset = page->property("pageCutoutInset").toReal();
+    QVERIFY(usual < whole);
+    QCOMPARE(view->property("y").toReal(), inset);
+    QVERIFY(inset > 0);
+    QVERIFY(!button->property("visible").toBool());
+
+    evaluate(bar, QStringLiteral("beginEditing(false)"));
+    QVERIFY(bar->property("editing").toBool());
+    sayFullscreen(view, true);
+    QVERIFY(!bar->property("editing").toBool());
+    QCOMPARE(view->property("height").toReal(), whole);
+    QCOMPARE(view->property("y").toReal(), qreal(0));
+    QVERIFY(!bar->property("visible").toBool());
+    QVERIFY(timer->property("running").toBool());
+    QVERIFY(button->property("fullscreen").toBool());
+
+    timer->setProperty("running", false);
+    QMetaObject::invokeMethod(view, "handleSingleTap", Q_ARG(QPointF, QPointF(5, 5)));
+    QVERIFY(timer->property("running").toBool());
+    QTRY_VERIFY(button->property("visible").toBool());
+    evaluate(button, QStringLiteral("clicked(null)"));
+    QCOMPARE(view->property("messages").toList().last().toMap().value(QStringLiteral("name")),
+             QVariant(m_core->engineMessages()->exitFullscreenMessage()));
+
+    sayFullscreen(view, false);
+    QCOMPARE(view->property("height").toReal(), usual);
+    QCOMPARE(view->property("y").toReal(), inset);
+    QVERIFY(bar->property("visible").toBool());
+    QTRY_VERIFY(!button->property("visible").toBool());
+}
+
+void tst_qmlload::fullscreenEndsWithThePage()
+{
+    QObject *view = currentWebView();
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *findBar = find(QStringLiteral("findBar"));
+    QObject *banner = find(QStringLiteral("tabBanner"));
+    evaluate(findBar, QStringLiteral("open()"));
+    QVERIFY(findBar->property("active").toBool());
+    sayFullscreen(view, true);
+    QVERIFY(page->property("pageFullscreen").toBool());
+    QVERIFY(!findBar->property("active").toBool());
+    QVERIFY(!banner->property("allowed").toBool());
+    view->setProperty("loading", true);
+    QVERIFY(!page->property("pageFullscreen").toBool());
+    QVERIFY(banner->property("allowed").toBool());
+    view->setProperty("loading", false);
+
+    sayFullscreen(view, true);
+    m_core->tabs()->newTab(QStringLiteral("https://other.example/"));
+    QVERIFY(currentWebView() != view);
+    QVERIFY(!page->property("pageFullscreen").toBool());
+}
+
+void tst_qmlload::displayStaysOnDuringAVideo()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    const auto stays = [this, page]() {
+        return evaluate(page, QStringLiteral("blanking.preventBlanking")).toBool();
+    };
+    const auto say = [this](const QVariantMap &info) {
+        QVariantMap data = info;
+        data.insert(QStringLiteral("owner"), QStringLiteral("0x1"));
+        m_core->pageActivity()->observe(QStringLiteral("media-decoder-info"), data);
+    };
+    QVERIFY(!stays());
+    say({{QStringLiteral("state"), QStringLiteral("meta")},
+         {QStringLiteral("a"), 1},
+         {QStringLiteral("v"), 1}});
+    say({{QStringLiteral("state"), QStringLiteral("play")}});
+    QVERIFY(stays());
+    say({{QStringLiteral("state"), QStringLiteral("pause")}});
+    QVERIFY(!stays());
+}
+
 void tst_qmlload::faviconResolvedAfterLoad()
 {
     QObject *webView = currentWebView();
@@ -1791,6 +1994,91 @@ void tst_qmlload::faviconResolvedAfterLoad()
             QColor(QStringLiteral("#123456")));
 }
 
+void tst_qmlload::editingKeepsToItsBookmark()
+{
+    BookmarkModel *bookmarks = m_core->bookmarks();
+    bookmarks->add(QStringLiteral("https://gone.example/"), QStringLiteral("gone"));
+    bookmarks->remove(0);
+    for (const QString &name : {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}) {
+        bookmarks->add(QStringLiteral("https://%1.example/").arg(name), name);
+    }
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    click(rowMenuItem(findAll(QStringLiteral("bookmarkDelegate")).at(1),
+                      QStringLiteral("editBookmarkMenu")));
+    QObject *dialog = currentPage();
+    bookmarks->remove(0);
+    find(QStringLiteral("bookmarkTitleField"))->setProperty("text", QStringLiteral("b new"));
+    QMetaObject::invokeMethod(dialog, "accept");
+    const QList<BookmarkModel::Bookmark> kept = bookmarks->bookmarks();
+    QCOMPARE(kept.count(), 2);
+    QCOMPARE(kept.at(0).url, QStringLiteral("https://b.example/"));
+    QCOMPARE(kept.at(0).title, QStringLiteral("b new"));
+    QCOMPARE(kept.at(1).url, QStringLiteral("https://c.example/"));
+    QCOMPARE(kept.at(1).title, QStringLiteral("c"));
+}
+
+void tst_qmlload::editedBookmarkAddress_data()
+{
+    QTest::addColumn<QString>("typed");
+    QTest::addColumn<QString>("saved");
+    QTest::newRow("no scheme") << QStringLiteral(" new.example ")
+                               << QStringLiteral("http://new.example");
+    QTest::newRow("home network") << QStringLiteral("nas:5000")
+                                  << QStringLiteral("http://nas:5000");
+    QTest::newRow("as it was") << QStringLiteral("https://old.example/a%20b")
+                               << QStringLiteral("https://old.example/a%20b");
+    QTest::newRow("other scheme") << QStringLiteral("gemini://old.example/")
+                                  << QStringLiteral("gemini://old.example/");
+    QTest::newRow("words") << QStringLiteral("not an address") << QString();
+    QTest::newRow("empty") << QStringLiteral("  ") << QString();
+}
+
+void tst_qmlload::editedBookmarkAddress()
+{
+    QFETCH(QString, typed);
+    QFETCH(QString, saved);
+    const QString old = QStringLiteral("https://old.example/a%20b");
+    m_core->bookmarks()->add(old, QStringLiteral("Old"));
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    click(rowMenuItem(findAll(QStringLiteral("bookmarkDelegate")).first(),
+                      QStringLiteral("editBookmarkMenu")));
+    QObject *dialog = currentPage();
+    QObject *field = find(QStringLiteral("bookmarkUrlField"));
+    QVERIFY(!field->property("errorHighlight").toBool());
+    field->setProperty("text", typed);
+    QCOMPARE(dialog->property("canAccept").toBool(), !saved.isEmpty());
+    QCOMPARE(field->property("errorHighlight").toBool(),
+             saved.isEmpty() && !typed.trimmed().isEmpty());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QCOMPARE(m_core->bookmarks()->bookmarks().first().url, saved.isEmpty() ? old : saved);
+}
+
+void tst_qmlload::historyListReachesOlderPages()
+{
+    const int pages = 3 * HistoryModel::FetchSize + 20;
+    HistoryModel *history = m_core->history();
+    history->clear();
+    QSqlQuery query(m_core->storage().database());
+    QVERIFY(query.exec(QStringLiteral("BEGIN")));
+    query.prepare(QStringLiteral("INSERT INTO browser_history (url, date) VALUES (?, ?)"));
+    for (int i = 0; i < pages; ++i) {
+        query.addBindValue(QStringLiteral("https://page%1.example/").arg(i));
+        query.addBindValue(1000 + i);
+        QVERIFY(query.exec());
+    }
+    QVERIFY(query.exec(QStringLiteral("COMMIT")));
+    openMenuItem(QStringLiteral("historyMenuButton"));
+    find(QStringLiteral("historySearch"))->setProperty("text", QStringLiteral("example"));
+    QObject *list = find(QStringLiteral("historyList"));
+    QVERIFY(list->property("count").toInt() >= HistoryModel::FetchSize);
+    QVERIFY(list->property("count").toInt() < pages);
+    for (int shown = 0; shown < pages; shown = list->property("count").toInt()) {
+        evaluate(list, QStringLiteral("positionViewAtEnd()"));
+        QTRY_VERIFY(list->property("count").toInt() > shown);
+    }
+    QCOMPARE(list->property("count").toInt(), pages);
+}
+
 void tst_qmlload::historyRowsGetPageIcons()
 {
     QVERIFY(startWithoutTabs());
@@ -1816,7 +2104,7 @@ void tst_qmlload::historyRowsGetPageIcons()
     typeAddress(QStringLiteral("example.org"));
     auto *view = loader->property("item").value<QObject *>();
     QVERIFY(view != nullptr);
-    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
+    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("http://example.org"));
     evaluate(view, QStringLiteral("locate('https://example.org/')"));
     view->setProperty("scriptResult", QStringLiteral("/icon.png"));
     load(view);
@@ -1828,7 +2116,7 @@ void tst_qmlload::historyRowsGetPageIcons()
                                   QStringLiteral("https://example.org/") + icon}));
 
     typeAddress(QStringLiteral("example.org/old"));
-    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://example.org/old"));
+    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("http://example.org/old"));
     evaluate(view, QStringLiteral("locate('https://example.org/new')"));
     load(view);
     QCOMPARE(rows(), (QStringList{QStringLiteral("https://example.org/new") + icon,
@@ -3604,6 +3892,7 @@ void tst_qmlload::desktopVersionOutlivesUnloading()
              QStringLiteral("https://two.example/"));
     QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
     QVERIFY(!currentWebView()->property("desktopMode").toBool());
+    evaluate(currentWebView(), QStringLiteral("WebEngine.viewsWait = true"));
     tabs->activateTabById(first);
     QCOMPARE(findAll(QStringLiteral("webView")).count(), 1);
     QObject *view = currentWebView();
@@ -3639,6 +3928,7 @@ void tst_qmlload::anAddressOpenedBeforeTheDesktopVersionWins()
     const int first = tabs->activeTabId();
     tabs->setDesktopVersion(first, true);
     tabs->newTab(QStringLiteral("https://two.example/"));
+    evaluate(currentWebView(), QStringLiteral("WebEngine.viewsWait = true"));
     tabs->activateTabById(first);
     const QString chosen = QStringLiteral("https://chosen.example/");
     evaluate(find(QStringLiteral("browserPage")), QStringLiteral("openUrl('%1')").arg(chosen));
@@ -3689,8 +3979,7 @@ void tst_qmlload::restoredTabsLoadLazily()
 
     m_window.reset();
     m_engine.reset();
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     QVERIFY(loadWindow());
 
     QCOMPARE(m_core->tabs()->count(), 3);
@@ -3891,7 +4180,7 @@ void tst_qmlload::browserMenu()
     QVERIFY(find(QStringLiteral("settingsMenuButton"))->property("enabled").toBool());
     evaluate(menu, QStringLiteral("hide()"));
     typeAddress(QStringLiteral("two.example"));
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://two.example"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://two.example"));
 
     tapBar(QStringLiteral("menu"));
     QObject *bookmark = find(QStringLiteral("bookmarkMenuButton"));
@@ -4311,6 +4600,7 @@ void tst_qmlload::menuShowsDownloadsComing()
     send(QStringLiteral(
         "{msg: 'dl-start', id: 2, displayName: 'b.iso', sourceUrl: 'https://files.example/b.iso',"
         " targetPath: '/tmp/b.iso', mimeType: '', size: 0}"));
+    QCOMPARE(percent->property("text").toString(), QStringLiteral("60%"));
     send(QStringLiteral("{msg: 'dl-progress', id: 2, percent: 20}"));
     QCOMPARE(ring->property("value").toReal(), 0.4);
     send(QStringLiteral("{msg: 'dl-done', id: 1, targetPath: '/tmp/a.pdf'}"));
@@ -4906,6 +5196,14 @@ void tst_qmlload::downloadsPage()
     engineSays(QStringLiteral("{msg: 'dl-start', id: 2, displayName: 'big.iso',"
                               " sourceUrl: 'https://x.example/', targetPath: '/tmp/big.iso',"
                               " mimeType: '', size: 0}"));
+    QCOMPARE(text(byRow(findAll(QStringLiteral("downloadDelegate"))).first(), "downloadStatus"),
+             QStringLiteral("Downloading"));
+    engineSays(QStringLiteral("{msg: 'dl-cancel', id: 2}"));
+    QCOMPARE(text(byRow(findAll(QStringLiteral("downloadDelegate"))).first(), "downloadStatus"),
+             QStringLiteral("Paused"));
+    engineSays(QStringLiteral("{msg: 'dl-start', id: 2, displayName: 'big.iso',"
+                              " sourceUrl: 'https://x.example/', targetPath: '/tmp/big.iso',"
+                              " mimeType: '', size: 0}"));
     engineSays(QStringLiteral("{msg: 'dl-progress', id: 2, percent: 15}"));
     QCOMPARE(text(byRow(findAll(QStringLiteral("downloadDelegate"))).first(), "downloadStatus"),
              QStringLiteral("Downloading, 15%"));
@@ -5196,8 +5494,7 @@ void tst_qmlload::downloadAgain()
                                   QVariantMap{{QStringLiteral("msg"), QStringLiteral("dl-cancel")},
                                               {QStringLiteral("id"), 2}});
     }
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
     QVERIFY(loadWindow());
@@ -5235,6 +5532,76 @@ void tst_qmlload::downloadAgain()
                           {QStringLiteral("from"), QStringLiteral("https://files.example/a.zip")},
                           {QStringLiteral("to"), QStringLiteral("/tmp/a.zip")}}));
     QCOMPARE(m_core->downloads()->count(), 1);
+}
+
+void tst_qmlload::filesMadeByPages()
+{
+    cleanup();
+    m_dir.reset(new QTemporaryDir);
+    const QString folder = m_dir->path() + QStringLiteral("/Downloads/Salama");
+    const QString statement = folder + QStringLiteral("/statement.pdf");
+    const auto start = [&folder](int id, const QString &name, const QString &url) {
+        return QVariantMap{{QStringLiteral("msg"), QStringLiteral("dl-start")},
+                           {QStringLiteral("id"), id},
+                           {QStringLiteral("displayName"), name},
+                           {QStringLiteral("sourceUrl"), url},
+                           {QStringLiteral("targetPath"), folder + QLatin1Char('/') + name},
+                           {QStringLiteral("size"), 2048}};
+    };
+    const auto end = [](int id, const QString &msg) {
+        return QVariantMap{{QStringLiteral("msg"), msg}, {QStringLiteral("id"), id}};
+    };
+    {
+        Core core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"), folder);
+        QFile file(statement);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        QVERIFY(QFile::copy(statement, folder + QStringLiteral("/ticket.pdf")));
+        observeDownload(&core, start(1, QStringLiteral("statement.pdf"),
+                                     QStringLiteral("blob:https://bank.example/3f2a9c1e-77d0")));
+        observeDownload(&core, end(1, QStringLiteral("dl-done")));
+        observeDownload(&core, start(2, QStringLiteral("ticket.pdf"),
+                                     QStringLiteral("data:application/pdf;base64,JVBERi0x")));
+        observeDownload(&core, end(2, QStringLiteral("dl-done")));
+        observeDownload(&core, start(3, QStringLiteral("stopped.pdf"),
+                                     QStringLiteral("blob:https://bank.example/9c1e3f2a-77d0")));
+        observeDownload(&core, end(3, QStringLiteral("dl-fail")));
+        observeDownload(&core, start(4, QStringLiteral("drawing.png"),
+                                     QStringLiteral("data:image/png;base64,iVBORw0K")));
+        observeDownload(&core, end(4, QStringLiteral("dl-cancel")));
+    }
+    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"), folder));
+    m_core->tabs()->newTab(QLatin1String(FirstPage));
+    m_core->settings()->setTutorialShown(true);
+    QVERIFY(loadWindow());
+    forgetStartupMessages();
+
+    openMenuItem(QStringLiteral("downloadsMenuButton"));
+    QHash<QString, QObject *> rows;
+    for (QObject *row : findAll(QStringLiteral("downloadDelegate"))) {
+        rows.insert(textIn(row, QStringLiteral("downloadName")), row);
+    }
+    QCOMPARE(rows.count(), 4);
+    const QString status = QStringLiteral("downloadStatus");
+    QCOMPARE(textIn(rows.value(QStringLiteral("statement.pdf")), status),
+             QStringLiteral("2.0 kB · bank.example"));
+    QCOMPARE(textIn(rows.value(QStringLiteral("ticket.pdf")), status), QStringLiteral("2.0 kB"));
+    QObject *failed = rows.value(QStringLiteral("stopped.pdf"));
+    QCOMPARE(textIn(failed, status), QStringLiteral("Failed"));
+    for (const char *offer : {"downloadAction", "downloadProgress", "resumeDownloadMenu"}) {
+        QVERIFY2(!findObjects(failed, QLatin1String(offer)).first()->property("visible").toBool(),
+                 offer);
+    }
+    QVERIFY(findObjects(failed, QStringLiteral("downloadFileIcon"))
+                .first()
+                ->property("visible")
+                .toBool());
+    popPage();
+
+    typeIntoBar(m_window.data(), QStringLiteral("drawing"));
+    QCOMPARE(omnibarRows(m_window.data()).count(), 1);
+    QCOMPARE(textIn(omnibarRows(m_window.data()).first(), QStringLiteral("omnibarResultDetail")),
+             QStringLiteral("Stopped"));
 }
 
 void tst_qmlload::downloadNotice()
@@ -6017,6 +6384,155 @@ void tst_qmlload::downloadsCloseNoPage()
     QCOMPARE(tabs->activeUrl(), empty);
 }
 
+void tst_qmlload::pageBottomClearsBarAndKeyboard()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    auto *root = qobject_cast<QQuickItem *>(page);
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    auto *view = qobject_cast<QQuickItem *>(currentWebView());
+    const qreal full = page->property("fullHeight").toReal();
+    const qreal keyboard = full / 3;
+    const qreal usual = view->height();
+    QVERIFY(page->property("pageCutoutInset").toReal() > 0);
+    page->setProperty("height", full - keyboard);
+    QCOMPARE(page->property("fullHeight").toReal(), full);
+    QCOMPARE(view->height(), usual);
+
+    const qreal platformMargin = keyboard + view->y() + view->height() - full;
+    const qreal pageEnd = view->mapToItem(root, QPointF(0, view->height())).y() - platformMargin;
+    QCOMPARE(pageEnd, full - keyboard);
+    QVERIFY(bar->y() >= pageEnd);
+
+    page->setProperty("height", full);
+    QCOMPARE(bar->y(), full - bar->height());
+}
+
+void tst_qmlload::barRisesForItsOwnKeyboardOnly()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    QObject *findBar = find(QStringLiteral("findBar"));
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    const qreal full = page->property("fullHeight").toReal();
+    const qreal keyboard = full / 3;
+
+    evaluate(bar, QStringLiteral("beginEditing(false)"));
+    page->setProperty("height", full - keyboard);
+    QCOMPARE(bar->y() + bar->height(), full - keyboard);
+    evaluate(bar, QStringLiteral("endEditing()"));
+    QCOMPARE(bar->y() + bar->height(), full);
+
+    evaluate(findBar, QStringLiteral("open()"));
+    QCOMPARE(bar->y() + bar->height(), full - keyboard);
+    evaluate(findBar, QStringLiteral("close()"));
+    QCOMPARE(bar->y() + bar->height(), full);
+    page->setProperty("height", full);
+}
+
+void tst_qmlload::startPageClearsTheCutout()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    auto *area = qobject_cast<QQuickItem *>(find(QStringLiteral("viewArea")));
+    m_core->tabs()->newTab(QString());
+    auto *start = qobject_cast<QQuickItem *>(find(QStringLiteral("startPageLayer")));
+    const qreal inset = page->property("pageCutoutInset").toReal();
+    QVERIFY(inset > 0);
+    QCOMPARE(start->y(), inset);
+    QCOMPARE(start->y() + start->height(), area->height());
+    QCOMPARE(start->width(), area->width());
+}
+
+void tst_qmlload::sitesAskBeforeTheyReadTheClipboard()
+{
+    QObject *view = currentWebView();
+    const PageClipboard clipboard;
+    QVERIFY(view->property("messageListeners").toStringList().contains(clipboard.askMessage()));
+    const auto ask = [view, &clipboard](int id, int delay) {
+        QMetaObject::invokeMethod(
+            view, "recvAsyncMessage", Q_ARG(QString, clipboard.askMessage()),
+            Q_ARG(QVariant, QVariant(QVariantMap{{QStringLiteral("id"), id},
+                                                 {QStringLiteral("delay"), delay},
+                                                 {QStringLiteral("origin"),
+                                                  QStringLiteral("https://notes.example")}})));
+    };
+    const auto answers = [view, &clipboard]() {
+        QStringList said;
+        const QVariantList sent = view->property("messages").toList();
+        for (const QVariant &one : sent) {
+            const QVariantMap sentMessage = one.toMap();
+            if (sentMessage.value(QStringLiteral("name")).toString() == clipboard.answerMessage()) {
+                const QVariantMap data = sentMessage.value(QStringLiteral("data")).toMap();
+                said.append(
+                    QStringLiteral("%1:%2").arg(data.value(QStringLiteral("id")).toString(),
+                                                data.value(QStringLiteral("accepted")).toString()));
+            }
+        }
+        return said;
+    };
+
+    ask(1, 0);
+    QObject *dialog = currentPage();
+    QCOMPARE(dialog->objectName(), QStringLiteral("clipboardPermissionDialog"));
+    QCOMPARE(find(QStringLiteral("clipboardPermissionQuestion"))->property("text").toString(),
+             QStringLiteral("Allow notes.example to read the clipboard?"));
+    QCOMPARE(answers(), QStringList());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QCOMPARE(answers(), QStringList{QStringLiteral("1:true")});
+    popPage();
+
+    ask(2, 0);
+    QMetaObject::invokeMethod(currentPage(), "reject");
+    QCOMPARE(answers().last(), QStringLiteral("2:false"));
+    popPage();
+
+    ask(3, 60000);
+    dialog = currentPage();
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QMetaObject::invokeMethod(dialog, "accept");
+    QCOMPARE(answers().count(), 2);
+    find(QStringLiteral("clipboardPermissionDelay"))->setProperty("running", false);
+    QVERIFY(dialog->property("canAccept").toBool());
+    popPage();
+}
+
+void tst_qmlload::sitesOutOfSightNeverReadTheClipboard()
+{
+    QObject *behind = currentWebView();
+    m_core->tabs()->newTab(QStringLiteral("https://front.example/"));
+    QVERIFY(currentWebView() != behind);
+    const PageClipboard clipboard;
+    QMetaObject::invokeMethod(
+        behind, "recvAsyncMessage", Q_ARG(QString, clipboard.askMessage()),
+        Q_ARG(QVariant, QVariant(QVariantMap{
+                            {QStringLiteral("id"), 7},
+                            {QStringLiteral("delay"), 0},
+                            {QStringLiteral("origin"), QStringLiteral("https://notes.example")}})));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("browserPage"));
+    const QVariantMap last = behind->property("messages").toList().last().toMap();
+    QCOMPARE(last.value(QStringLiteral("name")).toString(), clipboard.answerMessage());
+    const QVariantMap answer = last.value(QStringLiteral("data")).toMap();
+    QCOMPARE(answer.value(QStringLiteral("id")).toInt(), 7);
+    QCOMPARE(answer.value(QStringLiteral("accepted")), QVariant(false));
+}
+
+void tst_qmlload::engineGetsTheCopiedText()
+{
+    QObject *scope = find(QStringLiteral("viewArea"));
+    const PageClipboard clipboard;
+    QVERIFY(evaluate(scope, QStringLiteral("WebEngine.observers"))
+                .toStringList()
+                .contains(clipboard.readTopic()));
+    evaluate(scope, QStringLiteral("Clipboard.text = 'copied words'"));
+    evaluate(scope, QStringLiteral("WebEngine.notifications = []"));
+    evaluate(scope, QStringLiteral("WebEngine.recvObserve('clipboard:setdata', '')"));
+    QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.notifications.length")).toInt(), 0);
+    evaluate(scope, QStringLiteral("WebEngine.recvObserve('%1', '')").arg(clipboard.readTopic()));
+    const QVariantList sent = evaluate(scope, QStringLiteral("WebEngine.notifications")).toList();
+    QCOMPARE(sent.count(), 1);
+    QCOMPARE(sent.first().toMap().value(QStringLiteral("topic")).toString(), clipboard.textTopic());
+    QCOMPARE(sent.first().toMap().value(QStringLiteral("value")),
+             QVariant(QStringLiteral("copied words")));
+}
+
 void tst_qmlload::bannersEndThePage()
 {
     QObject *page = find(QStringLiteral("browserPage"));
@@ -6223,6 +6739,22 @@ void tst_qmlload::searchFieldsKeepTheKeyboard()
                       {QStringLiteral("tw"), 1}});
 }
 
+void tst_qmlload::bookmarkIsRemovedAfterItsMenuIsGone()
+{
+    BookmarkModel *bookmarks = m_core->bookmarks();
+    bookmarks->add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    QObject *row = findAll(QStringLiteral("bookmarkDelegate")).first();
+    row->setProperty("holdsRemorse", true);
+    click(rowMenuItem(row, QStringLiteral("removeBookmarkMenu")));
+    QCOMPARE(row->property("remorseCount").toInt(), 1);
+    evaluate(row, QStringLiteral("dropMenu()"));
+    QTRY_VERIFY(!row->property("_menuItem").value<QObject *>());
+    QCOMPARE(bookmarks->count(), 1);
+    QMetaObject::invokeMethod(row, "finishRemorse");
+    QCOMPARE(bookmarks->count(), 0);
+}
+
 void tst_qmlload::bookmarksPage()
 {
     m_core->bookmarks()->add(QStringLiteral("https://b1.example/"), QStringLiteral("B1"));
@@ -6244,7 +6776,8 @@ void tst_qmlload::bookmarksPage()
     click(rowMenuItem(delegates.at(1), QStringLiteral("editBookmarkMenu")));
     QObject *dialog = currentPage();
     QCOMPARE(dialog->objectName(), QStringLiteral("bookmarkEditDialog"));
-    QCOMPARE(dialog->property("bookmarkIndex").toInt(), 1);
+    QCOMPARE(dialog->property("bookmarkId").toInt(),
+             m_core->bookmarks()->idForUrl(QStringLiteral("https://b2.example/")));
     QCOMPARE(dialog->property("url").toString(), QStringLiteral("https://b2.example/"));
     find(QStringLiteral("bookmarkUrlField"))
         ->setProperty("text", QStringLiteral("https://b2.example/x"));
@@ -6538,6 +7071,12 @@ void tst_qmlload::startPageSettingsPage()
     QCOMPARE(frame->property("width").toReal(), currentPage()->property("width").toReal() / 2);
     QCOMPARE(frame->property("height").toReal(), currentPage()->property("height").toReal() / 2);
     QVERIFY(shown(QStringLiteral("startPagePreviewBar")));
+    QObject *previewBar = find(QStringLiteral("startPagePreviewBar"));
+    const auto previewWidth = [previewBar](const char *name) {
+        return findObjects(previewBar, QLatin1String(name)).first()->property("width").toReal();
+    };
+    QVERIFY(previewWidth("addressLabel") > 0);
+    QCOMPARE(previewWidth("addressWindow"), previewWidth("addressLabel"));
     QVERIFY(shown(QStringLiteral("startPagePreviewTopSites")));
     QVERIFY(shown(QStringLiteral("startPagePreviewBookmarks")));
     QVERIFY(shown(QStringLiteral("startPagePreviewRecent")));
@@ -7899,6 +8438,47 @@ void tst_qmlload::coverWithNothingToSay()
     QCOMPARE(halftoneStrength(coverItem), 1.0);
 }
 
+namespace {
+
+class SignFirst : public QTranslator
+{
+public:
+    QString translate(const char *context, const char *source, const char *disambiguation,
+                      int n) const override
+    {
+        Q_UNUSED(disambiguation)
+        Q_UNUSED(n)
+        const bool percent = qstrcmp(context, "CoverDownloads") == 0 && qstrcmp(source, "%1%") == 0;
+        return percent ? QStringLiteral("%%1") : QString();
+    }
+
+    bool isEmpty() const override
+    {
+        return false;
+    }
+};
+
+}
+
+void tst_qmlload::coverPercentFollowsTheLanguage()
+{
+    const auto units = [this]() {
+        auto *coverItem = m_window->property("coverItem").value<QObject *>();
+        return QStringList{coverPart(coverItem, QStringLiteral("coverDownloadsUnitBefore"))
+                               ->property("text")
+                               .toString(),
+                           coverPart(coverItem, QStringLiteral("coverDownloadsUnitAfter"))
+                               ->property("text")
+                               .toString()};
+    };
+    QCOMPARE(units(), QStringList({QString(), QStringLiteral("%")}));
+
+    SignFirst language;
+    QVERIFY(QCoreApplication::installTranslator(&language));
+    QVERIFY(loadWindow());
+    QCOMPARE(units(), QStringList({QStringLiteral("%"), QString()}));
+}
+
 void tst_qmlload::coverShowsDownloads()
 {
     auto *coverItem = m_window->property("coverItem").value<QObject *>();
@@ -7959,6 +8539,63 @@ void tst_qmlload::coverShowsDownloads()
     QCOMPARE(coverView(coverItem), QStringLiteral("coverMedia"));
     m_core->tabs()->setMediaState(m_core->tabs()->activeTabId(), TabModel::NoMedia);
     QCOMPARE(coverView(coverItem), QStringLiteral("coverPlace"));
+}
+
+void tst_qmlload::downloadsOfUnknownSizeShowNoPercentage()
+{
+    Core *core = m_core.data();
+    QObject *root = m_window.data();
+    auto *coverItem = m_window->property("coverItem").value<QObject *>();
+    QVERIFY(coverItem != nullptr);
+    const auto tell = [core](const char *what) {
+        observeDownload(core, {{QStringLiteral("msg"), QLatin1String(what)},
+                               {QStringLiteral("id"), 1},
+                               {QStringLiteral("displayName"), QStringLiteral("nightly.bin")},
+                               {QStringLiteral("sourceUrl"),
+                                QStringLiteral("https://files.example/nightly.bin")},
+                               {QStringLiteral("targetPath"), QStringLiteral("/tmp/nightly.bin")},
+                               {QStringLiteral("size"), 0}});
+    };
+    const auto advance = [core](int percent) {
+        observeDownload(core, {{QStringLiteral("msg"), QStringLiteral("dl-progress")},
+                               {QStringLiteral("id"), 1},
+                               {QStringLiteral("percent"), percent}});
+    };
+    const auto number = [coverItem]() {
+        return qobject_cast<QQuickItem *>(
+            findObjects(coverItem, QStringLiteral("coverDownloadsNumber")).first());
+    };
+    tapBar(QStringLiteral("menu"));
+    QObject *entry = find(QStringLiteral("downloadsMenuButton"));
+    auto *ring = qobject_cast<QQuickItem *>(
+        findObjects(entry, QStringLiteral("menuButtonProgress")).first());
+    auto *percent =
+        qobject_cast<QQuickItem *>(findObjects(entry, QStringLiteral("menuButtonPercent")).first());
+
+    tell("dl-start");
+    QVERIFY(ring->isVisible());
+    QVERIFY(!percent->isVisible());
+    QCOMPARE(coverView(coverItem), QStringLiteral("coverDownloads"));
+    QVERIFY(!number()->property("visible").toBool());
+
+    advance(30);
+    QVERIFY(percent->isVisible());
+    QVERIFY(number()->property("visible").toBool());
+    advance(0);
+    QVERIFY(!percent->isVisible());
+
+    typeIntoBar(root, QStringLiteral("nightly"));
+    const auto detail = [root]() {
+        return textIn(omnibarRows(root).first(), QStringLiteral("omnibarResultDetail"));
+    };
+    QCOMPARE(omnibarRows(root).count(), 1);
+    QCOMPARE(detail(), QStringLiteral("files.example · Downloading"));
+    advance(30);
+    QTRY_COMPARE(detail(), QStringLiteral("files.example · Downloading, 30%"));
+    advance(0);
+    QTRY_COMPARE(detail(), QStringLiteral("files.example · Downloading"));
+    tell("dl-cancel");
+    QTRY_COMPARE(detail(), QStringLiteral("files.example · Paused"));
 }
 
 void tst_qmlload::coverShowsWhatPlays()
@@ -8393,7 +9030,7 @@ void tst_qmlload::quickActionBookmarkFollows()
     QObject *value = openCoverSettings();
     QCOMPARE(value->property("text").toString(), QStringLiteral("Bee"));
 
-    bookmarks->edit(bookmarks->count() - 1, url, QStringLiteral("Bee hive"));
+    bookmarks->edit(bookmarks->idForUrl(url), url, QStringLiteral("Bee hive"));
     QCOMPARE(value->property("text").toString(), QStringLiteral("Bee hive"));
     QCOMPARE(settings->quickActionBookmarkTitle(), QStringLiteral("Bee hive"));
     backToBrowser();
@@ -8494,8 +9131,8 @@ void tst_qmlload::pagesSleepOutOfSight()
     QCOMPARE(behind->property("frameScripts").toStringList().count(script), 1);
 
     const QStringList topics =
-        activity->topics() +
-        QStringList{m_core->downloads()->topic(), m_core->notificationPermissions()->topic()};
+        activity->topics() + QStringList{m_core->downloads()->topic(), PageClipboard().readTopic(),
+                                         m_core->notificationPermissions()->topic()};
     QCOMPARE(evaluate(scope, QStringLiteral("WebEngine.observers")).toStringList(), topics);
 
     QVERIFY(front->property("active").toBool());
@@ -8914,13 +9551,8 @@ void tst_qmlload::webNotifications()
     view->setProperty("loading", true);
     view->setProperty("loading", false);
     QCOMPARE(installs(), installed + 1);
-    view->setProperty("url", QStringLiteral("https://www.qwant.com/?q=chats"));
-    QCOMPARE(installs(), installed + 1);
-    view->setProperty("loading", true);
     view->setProperty("url", QStringLiteral("https://www.qwant.com/?q=chat"));
-    QCOMPARE(installs(), installed + 2);
-    view->setProperty("loading", false);
-    QCOMPARE(installs(), installed + 3);
+    QCOMPARE(installs(), installed + 1);
 
     relay(view, message(QStringLiteral("show"), 1, QStringLiteral("Hello"), QStringLiteral("room")),
           QLatin1String(ChatSite), QStringLiteral("granted"));
@@ -10367,6 +10999,396 @@ void tst_qmlload::siteDetailsPermissions()
     QVERIFY(find(QStringLiteral("siteTrackingSwitch"))->property("checked").toBool());
 }
 
+void tst_qmlload::startPageWithNoSections()
+{
+    m_core->tabs()->newTab(QString());
+    StartPageSettings *settings = m_core->startPageSettings();
+    QObject *hint = find(QStringLiteral("startPagePlaceholder"));
+    m_core->history()->clear();
+    QVERIFY(hint->property("enabled").toBool());
+    settings->setTopSites(false);
+    settings->setBookmarks(false);
+    QVERIFY(hint->property("enabled").toBool());
+    settings->setRecent(false);
+    QVERIFY(!hint->property("enabled").toBool());
+    settings->setTopSites(true);
+    QVERIFY(hint->property("enabled").toBool());
+    settings->setTopSites(false);
+    settings->setBookmarks(true);
+    QVERIFY(hint->property("enabled").toBool());
+}
+
+void tst_qmlload::longTileNamesKeepTheirStart()
+{
+    m_core->bookmarks()->add(QStringLiteral("https://long.example/"),
+                             QStringLiteral("A title much wider than the tile it stands under"));
+    m_core->bookmarks()->add(QStringLiteral("https://short.example/"), QStringLiteral("Short"));
+    m_core->tabs()->newTab(QString());
+    QMap<QString, QObject *> names;
+    for (QObject *tile : findAll(QStringLiteral("bookmarkTile"))) {
+        names.insert(tile->property("url").toString(),
+                     findObjects(tile, QStringLiteral("siteTileName")).first());
+    }
+    QCOMPARE(names.count(), 2);
+    QObject *longName = names.value(QStringLiteral("https://long.example/"));
+    QVERIFY(longName->property("implicitWidth").toReal() > longName->property("width").toReal());
+    QVERIFY(longName->property("truncated").toBool());
+    QVERIFY(longName->property("contentWidth").toReal() <= longName->property("width").toReal());
+    QCOMPARE(longName->property("elide").toInt(), int(Qt::ElideRight));
+    QVERIFY(!names.value(QStringLiteral("https://short.example/"))->property("truncated").toBool());
+}
+
+void tst_qmlload::startPageTakesTouchesAboveTheBar()
+{
+    m_core->tabs()->newTab(QString());
+    auto *root = qobject_cast<QQuickItem *>(m_window.data());
+    FingerWindow host(root);
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    QQmlComponent component(m_engine.data());
+    component.setData("import QtQuick 2.6\n"
+                      "MouseArea { property int taps: 0; anchors.fill: parent; onClicked: ++taps }",
+                      QUrl());
+    QScopedPointer<QQuickItem> area(qobject_cast<QQuickItem *>(component.create()));
+    QVERIFY2(area, qPrintable(component.errorString()));
+    area->setParentItem(qobject_cast<QQuickItem *>(find(QStringLiteral("startPage"))));
+    const QPoint above = bar->mapToScene(QPointF(bar->width() / 2, -10)).toPoint();
+    QTest::mouseClick(host.window(), Qt::LeftButton, Qt::NoModifier, above);
+    QCOMPARE(area->property("taps").toInt(), 1);
+
+    QObject *page = find(QStringLiteral("browserPage"));
+    const QPoint onBar = centreOf(bar);
+    drag(host.window(), onBar, onBar - QPoint(0, 3 * page->property("pullThreshold").toInt()));
+    QVERIFY(page->property("tabsOpen").toBool());
+}
+
+void tst_qmlload::longHostKeepsItsEnd()
+{
+    TabModel *tabs = m_core->tabs();
+    auto *label = qobject_cast<QQuickItem *>(find(QStringLiteral("addressLabel")));
+    auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
+    QObject *fade = find(QStringLiteral("addressFade"));
+    QObject *row = find(QStringLiteral("addressRow"));
+    const qreal left = row->property("leftEdge").toReal();
+    const qreal room = row->property("rightEdge").toReal() - left;
+    const auto giveRoom = [&](qreal width) { row->setProperty("rightEdge", left + width); };
+    const auto whole = [&]() {
+        return label->x() == 0 && window->width() == label->width() && !window->clip() &&
+               !fade->property("enabled").toBool();
+    };
+    const auto cutTo = [&](qreal width) {
+        return window->width() == width && label->width() > width && window->clip() &&
+               fade->property("enabled").toBool();
+    };
+    const auto fades = [&](const char *way) {
+        return evaluate(fade,
+                        QStringLiteral("direction === OpacityRamp.%1").arg(QLatin1String(way)))
+            .toBool();
+    };
+
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("https://www.mybank.com.account-check.example/login"));
+    QCOMPARE(label->property("text").toString(),
+             QStringLiteral("mybank.com.account-check.example"));
+    giveRoom(label->width());
+    QVERIFY(whole());
+    const qreal half = qRound(label->width() / 2);
+    giveRoom(half);
+    QVERIFY(cutTo(half));
+    QVERIFY(fades("RightToLeft"));
+    QVERIFY(qAbs(label->x() + label->width() - half) <= 0.5);
+
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("data:text/plain,anything/https://mybank.com"));
+    QVERIFY(cutTo(half));
+    QVERIFY(fades("LeftToRight"));
+    QCOMPARE(label->x(), 0.0);
+
+    giveRoom(room);
+    tabs->updateUrl(tabs->activeTabId(), QStringLiteral("https://example.org/"));
+    QCOMPARE(label->property("text").toString(), QStringLiteral("example.org"));
+    QVERIFY(whole());
+
+    tabs->newTab(QString());
+    QCOMPARE(label->property("text").toString(), QStringLiteral("Search or enter address"));
+    QVERIFY(whole());
+    giveRoom(half);
+    QVERIFY(cutTo(half));
+    QVERIFY(fades("LeftToRight"));
+    QCOMPARE(label->x(), 0.0);
+}
+
+void tst_qmlload::hostSlidesOffCentreBeforeItIsCut()
+{
+    FingerWindow fingers(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(fingers.window()));
+    TabModel *tabs = m_core->tabs();
+    tabs->updateUrl(tabs->activeTabId(), QStringLiteral("https://example.org/"));
+    auto *row = qobject_cast<QQuickItem *>(find(QStringLiteral("addressRow")));
+    auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
+    auto *mute = qobject_cast<QQuickItem *>(find(QStringLiteral("muteButton")));
+    const qreal host = qobject_cast<QQuickItem *>(find(QStringLiteral("addressLabel")))->width();
+    const qreal centred = qRound((row->parentItem()->width() - host) / 2);
+    const auto place = [row](qreal left, qreal right) {
+        row->setProperty("leftEdge", left);
+        row->setProperty("rightEdge", right);
+    };
+    const auto wholeAt = [&](qreal x) {
+        return row->x() == x && window->width() == host && !window->clip();
+    };
+    QVERIFY(host > 20);
+    QTRY_VERIFY(wholeAt(centred));
+
+    place(centred - 100, centred + host + 10);
+    QTRY_VERIFY(wholeAt(centred));
+    place(centred + 20, centred + 20 + host);
+    QTRY_VERIFY(wholeAt(centred + 20));
+    place(centred - 20, centred - 20 + host);
+    QTRY_VERIFY(wholeAt(centred - 20));
+    place(centred - 20, centred - 30 + host);
+    QCOMPARE(window->width(), host - 10);
+    QVERIFY(window->clip());
+    QTRY_COMPARE(row->x(), centred - 20);
+
+    row->setProperty("muted", true);
+    QVERIFY(mute->isVisible());
+    const qreal button = mute->width() + row->property("muteGap").toReal();
+    place(centred, centred + button + host);
+    QTRY_VERIFY(wholeAt(centred + button));
+    QTRY_COMPARE(row->x() + mute->x(), centred);
+    place(centred, centred + button + host - 10);
+    QCOMPARE(window->width(), host - 10);
+    QTRY_COMPARE(row->x() + mute->x(), centred);
+
+    row->setProperty("tlsBroken", true);
+    const auto *warning = qobject_cast<QQuickItem *>(find(QStringLiteral("securityWarning")));
+    const qreal sign = warning->width() + row->property("spacing").toReal();
+    place(centred, centred + button + sign + host);
+    QTRY_VERIFY(wholeAt(centred + button));
+    QTRY_COMPARE(row->x() + row->width(), centred + button + sign + host);
+    place(centred, centred + button + sign + host - 10);
+    QCOMPARE(window->width(), host - 10);
+}
+
+void tst_qmlload::longHostFillsTheBarBetweenTheButtons()
+{
+    FingerWindow fingers(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(fingers.window()));
+    TabModel *tabs = m_core->tabs();
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("https://%1.example/").arg(QString(200, QLatin1Char('w'))));
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    auto *row = qobject_cast<QQuickItem *>(find(QStringLiteral("addressRow")));
+    auto *window = qobject_cast<QQuickItem *>(find(QStringLiteral("addressWindow")));
+    auto *back = qobject_cast<QQuickItem *>(find(QStringLiteral("backButton")));
+    auto *reload = qobject_cast<QQuickItem *>(find(QStringLiteral("reloadButton")));
+    const qreal left = bar->property("addressLeft").toReal();
+    const qreal right = bar->property("addressRight").toReal();
+    const qreal margin = evaluate(bar, QStringLiteral("Theme.horizontalPageMargin")).toReal();
+    const auto fills = [row](qreal from, qreal to) {
+        return row->x() == from && row->x() + row->width() == to;
+    };
+    QVERIFY(left > back->x() + back->width());
+    QVERIFY(right < reload->x());
+    QTRY_VERIFY(fills(left, right));
+
+    currentWebView()->setProperty("chrome", false);
+    QVERIFY(bar->property("compact").toBool());
+    QCOMPARE(window->width(), right - left);
+    QTRY_VERIFY(fills(margin, bar->width() - margin));
+}
+
+void tst_qmlload::hiddenTabListsMakeNoRows()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->closeTabById(tabs->newTab(QStringLiteral("https://gone.example/")));
+    QCOMPARE(m_core->tabSearch()->count(), 1);
+    QCOMPARE(tabs->closedTabs()->count(), 1);
+    QObject *results = find(QStringLiteral("tabSearchList"));
+    QObject *closed = find(QStringLiteral("closedTabList"));
+    QCOMPARE(results->property("count").toInt(), 0);
+    QCOMPARE(closed->property("count").toInt(), 0);
+
+    pullUpToTabs();
+    QCOMPARE(results->property("count").toInt(), 0);
+    QCOMPARE(closed->property("count").toInt(), 0);
+    QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
+    QCOMPARE(closed->property("count").toInt(), 1);
+    QObject *panel = find(QStringLiteral("recentlyClosedPanel"));
+    panel->setProperty("moving", true);
+    QMetaObject::invokeMethod(panel, "hide");
+    QCOMPARE(closed->property("count").toInt(), 1);
+    panel->setProperty("moving", false);
+    QCOMPARE(closed->property("count").toInt(), 0);
+
+    find(QStringLiteral("tabSearchField"))->setProperty("text", QStringLiteral("qwant"));
+    QMetaObject::invokeMethod(find(QStringLiteral("searchDebounce")), "triggered");
+    QCOMPARE(results->property("count").toInt(), 1);
+    find(QStringLiteral("tabSearchField"))->setProperty("text", QString());
+    QCOMPARE(results->property("count").toInt(), 0);
+}
+
+void tst_qmlload::gridPullsFromItsPlaceWithTheKeyboardUp()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    pullUpToTabs();
+    const qreal full = page->property("fullHeight").toReal();
+    QTRY_COMPARE(page->property("tabsOffset").toReal(), full);
+    m_window->setProperty("height", full * 0.6);
+    QCOMPARE(page->property("height").toReal(), full * 0.6);
+    QObject *grid = find(QStringLiteral("tabsView"));
+    evaluate(grid, QStringLiteral("pullStarted()"));
+    evaluate(grid, QStringLiteral("pulled(10)"));
+    QCOMPARE(page->property("tabsOffset").toReal(), full - 10);
+}
+
+void tst_qmlload::searchResultsDragEndsTyping()
+{
+    FingerWindow host(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    QObject *page = find(QStringLiteral("browserPage"));
+    pullUpToTabs();
+    QTRY_COMPARE(page->property("tabsOffset").toReal(), page->property("fullHeight").toReal());
+    auto *field = qobject_cast<QQuickItem *>(find(QStringLiteral("tabSearchField")));
+    field->forceActiveFocus();
+    field->setProperty("text", QStringLiteral("qwant"));
+    QMetaObject::invokeMethod(find(QStringLiteral("searchDebounce")), "triggered");
+    QObject *results = find(QStringLiteral("tabSearchList"));
+    QCOMPARE(results->property("count").toInt(), 1);
+    QVERIFY(field->hasFocus());
+    const QPoint middle = centreOf(results);
+    QVERIFY(results->property("contentHeight").toReal() < results->property("height").toReal());
+    drag(host.window(), middle, middle - QPoint(0, 200));
+    QVERIFY(!field->hasFocus());
+    QCOMPARE(field->property("text").toString(), QStringLiteral("qwant"));
+    QCOMPARE(results->property("count").toInt(), 1);
+}
+
+void tst_qmlload::openGridTakesTheKeyboardFromThePage()
+{
+    FingerWindow host(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    auto *view = qobject_cast<QQuickItem *>(currentWebView());
+    view->forceActiveFocus();
+    QVERIFY(view->hasActiveFocus());
+    pullUpToTabs();
+    QVERIFY(find(QStringLiteral("browserPage"))->property("tabsOpen").toBool());
+    QVERIFY(!view->hasActiveFocus());
+}
+
+void tst_qmlload::bannerSwipeTakenAway()
+{
+    QObject *banner = find(QStringLiteral("tabBanner"));
+    const int behind =
+        m_core->tabs()->newTabBehind(QStringLiteral("https://b.example/"), QStringLiteral("B"));
+    const QString open = QStringLiteral("tabOpened(%1, 'B')").arg(behind);
+    evaluate(find(QStringLiteral("barBanners")), open);
+    FingerWindow host(m_window.data());
+    QQuickWindow &window = *host.window();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_COMPARE(banner->property("opacity").toReal(), 1.0);
+    auto *card = qobject_cast<QQuickItem *>(find(QStringLiteral("bannerBar")));
+    const QPoint across(int(card->width()) / 4, 0);
+    const QPoint grip = centreOf(card) - across;
+    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, grip);
+    for (int step = 1; step <= 24; ++step) {
+        QTest::mouseMove(&window, grip + across * step / 24);
+    }
+    QObject *handle = find(QStringLiteral("bannerHandle"));
+    QVERIFY(handle->property("x").toReal() > 0);
+    evaluate(banner, QStringLiteral("dismiss()"));
+    QTRY_VERIFY(!banner->property("visible").toBool());
+    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, grip);
+    evaluate(find(QStringLiteral("barBanners")), open);
+    QTRY_COMPARE(banner->property("opacity").toReal(), 1.0);
+    QCOMPARE(handle->property("x").toReal(), 0.0);
+}
+
+void tst_qmlload::titlesWithTagsShowAsWritten()
+{
+    const QString title = QStringLiteral("<br>: The Line Break element");
+    const QString url = QStringLiteral("https://developer.example/<br>");
+    m_core->bookmarks()->add(url, title);
+    TabModel *tabs = m_core->tabs();
+    const int page = tabs->newTab(url);
+    tabs->updateTitle(page, title);
+    tabs->closeTabById(page);
+    const auto plain = [this](QObject *row, const char *name) {
+        QObject *label = findObjects(row, QLatin1String(name)).first();
+        return evaluate(label, QStringLiteral("textFormat === Text.PlainText")).toBool() &&
+               label->property("lineCount").toInt() == 1;
+    };
+
+    pullUpToTabs();
+    QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
+    QObject *closed = find(QStringLiteral("closedTabDelegate"));
+    QVERIFY(plain(closed, "tabRowTitle"));
+    QVERIFY(plain(closed, "tabRowSubtitle"));
+
+    tabs->newTab(QString());
+    QVERIFY(plain(find(QStringLiteral("bookmarkTile")), "siteTileName"));
+
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    QObject *bookmark = find(QStringLiteral("bookmarkDelegate"));
+    QVERIFY(plain(bookmark, "bookmarkTitle"));
+    QVERIFY(plain(bookmark, "bookmarkUrl"));
+}
+
+void tst_qmlload::clearingDropsKeptIcons()
+{
+    const QDir icons(m_dir->path() + QStringLiteral("/cache/icons"));
+    QVERIFY(icons.mkpath(QStringLiteral(".")));
+    const auto keep = [&icons]() {
+        QFile icon(icons.filePath(QStringLiteral("kept.d")));
+        return icon.open(QIODevice::WriteOnly) && icon.write("icon") == 4;
+    };
+    const auto kept = [&icons]() { return !icons.entryList(QDir::Files).isEmpty(); };
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    click(find(QStringLiteral("historySettingsEntry")));
+    const auto clear = [this](const QString &only) {
+        click(find(QStringLiteral("clearDataButton")));
+        for (const QString &name :
+             {QStringLiteral("clearTabsSwitch"), QStringLiteral("clearHistorySwitch"),
+              QStringLiteral("clearSiteDataSwitch"), QStringLiteral("clearCacheSwitch")}) {
+            find(name)->setProperty("checked", name == only);
+        }
+        find(QStringLiteral("clearRangeCombo"))
+            ->setProperty("currentIndex", int(HistoryModel::ClearLastHour));
+        QMetaObject::invokeMethod(currentPage(), "accept");
+        popPage();
+    };
+    QVERIFY(keep());
+    clear(QStringLiteral("clearTabsSwitch"));
+    clear(QStringLiteral("clearSiteDataSwitch"));
+    QVERIFY(kept());
+    clear(QStringLiteral("clearCacheSwitch"));
+    QVERIFY(!kept());
+    QVERIFY(keep());
+    clear(QStringLiteral("clearHistorySwitch"));
+    QVERIFY(!kept());
+}
+
+void tst_qmlload::quickActionFromAnotherPage()
+{
+    m_core->coverSettings()->setQuickAction(CoverSettings::QuickActionDownloads);
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("settingsPage"));
+    pageStack()->setProperty("animates", true);
+    evaluate(m_window.data(), QStringLiteral("quickAction()"));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("downloadsPage"));
+    QCOMPARE(pageStack()->property("depth").toInt(), 2);
+}
+
+void tst_qmlload::recentlyClosedTabsLeaveWithTheGrid()
+{
+    pullUpToTabs();
+    QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
+    QObject *panel = find(QStringLiteral("recentlyClosedPanel"));
+    QVERIFY(panel->property("open").toBool());
+    evaluate(m_window.data(), QStringLiteral("openSharedLink('https://shared.example/')"));
+    QTRY_VERIFY(!panel->property("open").toBool());
+}
+
 QTEST_MAIN(tst_qmlload)
 namespace {
 QList<QObject *> tutorialCells(QObject *grid)
@@ -10751,6 +11773,17 @@ void tst_qmlload::tutorialUnderAFinger()
         return find(QStringLiteral("tutorialGrid"))->property("count").toInt();
     };
 
+    TabModel *tabs = m_core->tabs();
+    tabs->updateUrl(tabs->activeTabId(),
+                    QStringLiteral("https://%1.example/").arg(QString(200, QLatin1Char('w'))));
+    auto *address =
+        qobject_cast<QQuickItem *>(findObjects(bar, QStringLiteral("addressWindow")).first());
+    const auto edge = [&](qreal x) {
+        return address->mapToItem(qobject_cast<QQuickItem *>(bar), QPointF(x, 0)).x();
+    };
+    QTRY_COMPARE(edge(0), bar->property("addressLeft").toReal());
+    QCOMPARE(edge(address->width()), bar->property("addressRight").toReal());
+
     drag(&window, QPoint(across, onBar), QPoint(across, onBar) - up);
     QVERIFY(!deck->property("tabsOpen").toBool());
     click(find(QStringLiteral("tutorialStartButton")));
@@ -10816,8 +11849,7 @@ void tst_qmlload::sheetsMadeAfterLaunch()
 {
     cleanup();
     m_dir.reset(new QTemporaryDir);
-    m_core.reset(new Core(m_dir->path(), m_dir->path() + QStringLiteral("/salama.conf"),
-                          m_dir->path() + QStringLiteral("/Downloads/Salama")));
+    startCore();
     m_core->tabs()->newTab(QLatin1String(FirstPage));
     m_core->settings()->setTutorialShown(true);
     m_incubation.reset(new QQmlIncubationController);

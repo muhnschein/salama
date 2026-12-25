@@ -163,7 +163,6 @@ Page {
             height: bar.y - y
             visible: tutorialPage.step === "omnibar"
             typed: "sailfishos.org"
-            address: "https://sailfishos.org"
         }
 
         TutorialBar {

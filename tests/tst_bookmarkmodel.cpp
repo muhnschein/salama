@@ -19,6 +19,7 @@ private slots:
     void addAndRoles();
     void removeVariants();
     void edit();
+    void editAfterRemoval();
     void favicons();
     void activeUrl();
     void persistence();
@@ -103,20 +104,20 @@ void tst_bookmarkmodel::edit()
     QTemporaryDir dir;
     Storage storage(dir.path());
     BookmarkModel model(storage);
-    model.add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    const int a = model.add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
     QSignalSpy rowSpy(&model, &BookmarkModel::dataChanged);
 
-    model.edit(0, QStringLiteral("https://a.example/"), QStringLiteral("A"));
-    model.edit(0, QString(), QStringLiteral("A"));
-    model.edit(3, QStringLiteral("https://x.example/"), QStringLiteral("X"));
+    model.edit(a, QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    model.edit(a, QStringLiteral(""), QStringLiteral("A"));
+    model.edit(a + 1, QStringLiteral("https://x.example/"), QStringLiteral("X"));
     QCOMPARE(rowSpy.count(), 0);
 
-    model.edit(0, QStringLiteral("https://a.example/"), QStringLiteral("Alpha"));
+    model.edit(a, QStringLiteral("https://a.example/"), QStringLiteral("Alpha"));
     QCOMPARE(rowSpy.count(), 1);
     QCOMPARE(rowSpy.last().at(2).value<QVector<int>>(),
              QVector<int>{roleId(BookmarkModel::Role::Title)});
 
-    model.edit(0, QStringLiteral("https://alpha.example/"), QStringLiteral("Alpha!"));
+    model.edit(a, QStringLiteral("https://alpha.example/"), QStringLiteral("Alpha!"));
     QCOMPARE(rowSpy.count(), 2);
     QCOMPARE(rowSpy.last().at(2).value<QVector<int>>().count(), 2);
     QVERIFY(model.contains(QStringLiteral("https://alpha.example/")));
@@ -125,6 +126,26 @@ void tst_bookmarkmodel::edit()
     BookmarkModel reloaded(storage);
     QCOMPARE(role(reloaded, 0, roleId(BookmarkModel::Role::Title)).toString(),
              QStringLiteral("Alpha!"));
+}
+
+void tst_bookmarkmodel::editAfterRemoval()
+{
+    QTemporaryDir dir;
+    Storage storage(dir.path());
+    BookmarkModel model(storage);
+    model.add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    const int b = model.add(QStringLiteral("https://b.example/"), QStringLiteral("B"));
+    model.add(QStringLiteral("https://c.example/"), QStringLiteral("C"));
+
+    model.remove(0);
+    model.edit(b, QStringLiteral("https://b.example/new"), QStringLiteral("B new"));
+
+    const BookmarkModel reloaded(storage);
+    QCOMPARE(reloaded.count(), 2);
+    QCOMPARE(reloaded.bookmarks().at(0).url, QStringLiteral("https://b.example/new"));
+    QCOMPARE(reloaded.bookmarks().at(0).title, QStringLiteral("B new"));
+    QCOMPARE(reloaded.bookmarks().at(1).url, QStringLiteral("https://c.example/"));
+    QCOMPARE(reloaded.bookmarks().at(1).title, QStringLiteral("C"));
 }
 
 void tst_bookmarkmodel::favicons()
@@ -203,11 +224,11 @@ void tst_bookmarkmodel::revisionCountsEveryChange()
         return on;
     };
 
-    model.add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
+    const int a = model.add(QStringLiteral("https://a.example/"), QStringLiteral("A"));
     QVERIFY(moved());
     model.add(QStringLiteral("https://b.example/"), QStringLiteral("B"));
     QVERIFY(moved());
-    model.edit(0, QStringLiteral("https://a.example/"), QStringLiteral("Alpha"));
+    model.edit(a, QStringLiteral("https://a.example/"), QStringLiteral("Alpha"));
     QVERIFY(moved());
     model.updateFavicon(QStringLiteral("https://a.example/"), QStringLiteral("a.png"));
     QVERIFY(moved());
@@ -216,10 +237,10 @@ void tst_bookmarkmodel::revisionCountsEveryChange()
     model.clear();
     QVERIFY(moved());
 
-    model.add(QStringLiteral("https://c.example/"), QStringLiteral("C"));
+    const int c = model.add(QStringLiteral("https://c.example/"), QStringLiteral("C"));
     QVERIFY(moved());
     model.add(QStringLiteral("https://c.example/"), QStringLiteral("C again"));
-    model.edit(0, QStringLiteral("https://c.example/"), QStringLiteral("C"));
+    model.edit(c, QStringLiteral("https://c.example/"), QStringLiteral("C"));
     model.updateFavicon(QStringLiteral("https://none.example/"), QStringLiteral("x.png"));
     model.remove(5);
     QCOMPARE(spy.count(), 0);
@@ -247,7 +268,7 @@ void tst_bookmarkmodel::byId()
     QCOMPARE(model.idForUrl(QStringLiteral("https://c.example/")), 0);
     QCOMPARE(model.idForUrl(QString()), 0);
 
-    model.edit(0, QStringLiteral("https://a.example/"), QStringLiteral("Alpha"));
+    model.edit(a, QStringLiteral("https://a.example/"), QStringLiteral("Alpha"));
     QCOMPARE(model.titleOf(a), QStringLiteral("Alpha"));
 
     model.removeByUrl(QStringLiteral("https://a.example/"));

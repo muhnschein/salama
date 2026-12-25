@@ -63,6 +63,7 @@ CoverBackground {
             visible: cover.showsDownloads
             count: DownloadModel.runningCount
             progress: DownloadModel.runningProgress
+            progressKnown: DownloadModel.runningProgressKnown
         }
 
         CoverMedia {

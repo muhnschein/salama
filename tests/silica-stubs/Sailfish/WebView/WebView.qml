@@ -70,6 +70,7 @@ Item {
 
     signal linkClicked(string url)
     signal viewInitialized()
+    signal handleSingleTap(point point)
     signal recvAsyncMessage(string message, var data)
     signal aboutToOpenPopup(var topic, var data)
 
@@ -120,8 +121,12 @@ Item {
 
     function resolve() {
         if (String(url) !== location && WebEngine.files.indexOf(String(url)) < 0) {
-            location = String(url)
-            urlChanged()
+            location = String(url).replace(/^(https?:\/\/[^\/?#]+)(?=[?#]|$)/, "$1/")
+            if (String(url) === location) {
+                urlChanged()
+            } else {
+                url = location
+            }
         }
     }
 
@@ -143,6 +148,10 @@ Item {
     property var messageListeners: []
 
     function sendAsyncMessage(name, data) {
+        if (name === "salama:page-script") {
+            runPageScript(data)
+            return
+        }
         var list = messages
         list.push({ "name": name, "data": data })
         messages = list
@@ -209,20 +218,42 @@ Item {
         return true
     }
 
-    function runJavaScript(script, callback, errorCallback) {
-        lastScript = script
+    property bool holdsScripts: false
+    property var held: []
+    property var said: []
+
+    function answerHeld(index) {
+        answerPageScript(held.splice(index, 1)[0])
+    }
+
+    function runPageScript(asked) {
+        lastScript = asked.script
         var list = scripts
-        list.push(script)
+        list.push(asked.script)
         scripts = list
         var states = activeWhenRun
         states.push(active)
         activeWhenRun = states
+        if (holdsScripts) {
+            held.push(asked)
+        } else {
+            answerPageScript(asked)
+        }
+    }
+
+    function answerPageScript(asked) {
+        var reply = { "id": asked.id }
         if (scriptFails) {
-            if (errorCallback) {
-                errorCallback("stub failure")
-            }
-        } else if (callback) {
-            callback(answer ? answer(script) : scriptResult)
+            reply.error = "stub failure"
+        } else {
+            reply.result = JSON.stringify([answer ? answer(asked.script) : scriptResult])
+        }
+        recvAsyncMessage("salama:page-script-result", reply)
+    }
+
+    Component.onCompleted: {
+        if (!WebEngine.viewsWait) {
+            viewInitialized()
         }
     }
 }

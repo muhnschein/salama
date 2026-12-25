@@ -18,6 +18,7 @@ BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5DBus)
 BuildRequires:  pkgconfig(Qt5Gui)
+BuildRequires:  pkgconfig(Qt5Network)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5Sql)
@@ -31,6 +32,7 @@ Requires:   qt5-plugin-imageformat-ico
 Requires:   qt5-plugin-imageformat-jpeg
 Requires:   qt5-qtgraphicaleffects
 Requires:   nemo-qml-plugin-notifications-qt5
+Requires:   libkeepalive
 
 %description
 Web browser for Sailfish OS with a Silica interface over the platform web engine.

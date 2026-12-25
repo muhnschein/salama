@@ -248,6 +248,7 @@ DockedPanel {
                     width: parent.width
                     busy: DownloadModel.runningCount > 0
                     progress: DownloadModel.runningProgress / 100
+                    progressKnown: DownloadModel.runningProgressKnown
                     iconSource: "image://theme/icon-m-downloads"
                     text: qsTr("Downloads")
                     onClicked: menu.openPage("DownloadsPage.qml")

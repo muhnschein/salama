@@ -5,6 +5,8 @@
 #include "Core.h"
 #include "DateGroup.h"
 #include "downloads/DownloadSearch.h"
+#include "engine/PageClipboard.h"
+#include "engine/PageScripts.h"
 #include "permissions/SiteExceptions.h"
 #include "tabs/ClosedTabModel.h"
 #include "tabs/GroupTabModel.h"
@@ -199,6 +201,22 @@ QObject *pageDocumentProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
     return keepOwnership(registeredCore()->pageDocument());
 }
 
+QObject *pageClipboardProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    static PageClipboard names;
+    return keepOwnership(&names);
+}
+
+QObject *pageScriptsProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    static PageScripts names;
+    return keepOwnership(&names);
+}
+
 QObject *tabHistoryProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
 {
     Q_UNUSED(engine)
@@ -225,6 +243,13 @@ QObject *notificationPermissionsProvider(QQmlEngine *engine, QJSEngine *scriptEn
     Q_UNUSED(engine)
     Q_UNUSED(scriptEngine)
     return keepOwnership(registeredCore()->notificationPermissions());
+}
+
+QObject *iconCacheProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine)
+    Q_UNUSED(scriptEngine)
+    return keepOwnership(registeredCore()->iconCache());
 }
 
 QObject *shareReceiverProvider(QQmlEngine *engine, QJSEngine *scriptEngine)
@@ -286,6 +311,9 @@ void registerQmlTypes(Core *core)
     qmlRegisterSingletonType<PageActivity>(ModuleUri, 1, 0, "PageActivity", &pageActivityProvider);
     qmlRegisterSingletonType<PageDocument>(ModuleUri, 1, 0, "PageDocument", &pageDocumentProvider);
     qmlRegisterSingletonType<PageMedia>(ModuleUri, 1, 0, "PageMedia", &pageMediaProvider);
+    qmlRegisterSingletonType<PageClipboard>(ModuleUri, 1, 0, "PageClipboard",
+                                            &pageClipboardProvider);
+    qmlRegisterSingletonType<PageScripts>(ModuleUri, 1, 0, "PageScripts", &pageScriptsProvider);
     qmlRegisterSingletonType<TabHistory>(ModuleUri, 1, 0, "TabHistory", &tabHistoryProvider);
     qmlRegisterSingletonType<Reader>(ModuleUri, 1, 0, "Reader", &readerProvider);
     qmlRegisterSingletonType<StartPage>(ModuleUri, 1, 0, "StartPage", &startPageProvider);
@@ -293,6 +321,7 @@ void registerQmlTypes(Core *core)
                                                       &notificationPermissionsProvider);
     qmlRegisterSingletonType<ShareReceiver>(ModuleUri, 1, 0, "ShareReceiver",
                                             &shareReceiverProvider);
+    qmlRegisterSingletonType<IconCache>(ModuleUri, 1, 0, "IconCache", &iconCacheProvider);
     qmlRegisterSingletonType<WebNotifications>(ModuleUri, 1, 0, "WebNotifications",
                                                &webNotificationsProvider);
     qmlRegisterSingletonType<SitePermissions>(ModuleUri, 1, 0, "SitePermissions",

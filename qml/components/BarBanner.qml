@@ -69,6 +69,7 @@ Item {
                 }
                 handle.x = 0
             }
+            onCanceled: handle.x = 0
         }
 
         Item {

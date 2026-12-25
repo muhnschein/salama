@@ -77,9 +77,13 @@ class tst_enginemessages : public QObject
 
 private slots:
     void constants();
+    void themeColorFollowsTheColorScheme_data();
+    void themeColorFollowsTheColorScheme();
     void refreshScript();
     void defaultFavicon_data();
     void defaultFavicon();
+    void faviconOfTheDocument_data();
+    void faviconOfTheDocument();
     void resolveFavicon_data();
     void resolveFavicon();
     void themeColor_data();
@@ -126,6 +130,55 @@ void tst_enginemessages::constants()
     QCOMPARE(messages.findMessage(), QStringLiteral("embedui:find"));
     QCOMPARE(messages.findResultMessage(), QStringLiteral("embed:find"));
     QCOMPARE(messages.refreshMessage(), QStringLiteral("salama:refresh"));
+    QCOMPARE(messages.fullscreenMessage(), QStringLiteral("embed:fullscreenchanged"));
+    QCOMPARE(messages.exitFullscreenMessage(), QStringLiteral("embedui:exitFullscreen"));
+}
+
+void tst_enginemessages::themeColorFollowsTheColorScheme_data()
+{
+    QTest::addColumn<QString>("metas");
+    QTest::addColumn<QString>("color");
+
+    const QString light = QStringLiteral("meta('(prefers-color-scheme: light)', '#ffffff')");
+    const QString dark = QStringLiteral("meta('(prefers-color-scheme: dark)', '#111111')");
+    const QString always = QStringLiteral("meta(null, '#222222')");
+    const QString empty = QStringLiteral("meta(null, '')");
+    QTest::newRow("dark one of two")
+        << light + QLatin1Char(',') + dark << QStringLiteral("#111111");
+    QTest::newRow("first that fits")
+        << always + QLatin1Char(',') + dark << QStringLiteral("#222222");
+    QTest::newRow("only the light one") << light << QString();
+    QTest::newRow("empty one passed over")
+        << empty + QLatin1Char(',') + always << QStringLiteral("#222222");
+    QTest::newRow("none") << QString() << QString();
+}
+
+void tst_enginemessages::themeColorFollowsTheColorScheme()
+{
+    QFETCH(QString, metas);
+    QFETCH(QString, color);
+
+    QJSEngine engine;
+    engine.evaluate(QStringLiteral(
+        "var meta = function (media, content) {"
+        "  return { content: content,"
+        "           getAttribute: function (name) { return name === 'media' ? media : null; } };"
+        "};"));
+    engine.evaluate(QStringLiteral("var metas = [") + metas + QStringLiteral("];"));
+    engine.evaluate(QStringLiteral(
+        "var document = {"
+        "  querySelectorAll: function (selector) {"
+        "    return selector === 'meta[name=\"theme-color\"]' ? metas : [];"
+        "  }"
+        "};"
+        "var window = {"
+        "  matchMedia: function (query) { return { matches: query.indexOf('dark') >= 0 }; }"
+        "};"));
+    const QJSValue found =
+        engine.evaluate(QStringLiteral("(function () {") + EngineMessages().themeColorScript() +
+                        QStringLiteral("})()"));
+    QVERIFY2(!found.isError(), qPrintable(found.toString()));
+    QCOMPARE(found.toString(), color);
 }
 
 void tst_enginemessages::refreshScript()
@@ -426,6 +479,45 @@ void tst_enginemessages::defaultFavicon()
     QCOMPARE(messages.defaultFavicon(page), expected);
 }
 
+void tst_enginemessages::faviconOfTheDocument_data()
+{
+    QTest::addColumn<QString>("document");
+    QTest::addColumn<QString>("href");
+    QTest::addColumn<QString>("favicon");
+    const QString page = QStringLiteral("http://a.example/about:x");
+    QTest::newRow("named") << page << QStringLiteral("http://a.example/i.png")
+                           << QStringLiteral("http://a.example/i.png");
+    QTest::newRow("guessed") << page << QString() << QStringLiteral("http://a.example/favicon.ico");
+    QTest::newRow("nothing open yet") << QStringLiteral("about:blank") << QString() << QString();
+    QTest::newRow("https question")
+        << QStringLiteral("about:httpsonlyerror?e=nssFailure2&u=https%3A//a.example/")
+        << QStringLiteral("chrome://global/skin/icons/info.svg") << QString();
+}
+
+void tst_enginemessages::faviconOfTheDocument()
+{
+    QFETCH(QString, document);
+    QFETCH(QString, href);
+    QFETCH(QString, favicon);
+
+    QJSEngine engine;
+    engine.globalObject().setProperty(QStringLiteral("uri"), document);
+    engine.globalObject().setProperty(QStringLiteral("icon"), href);
+    engine.evaluate(QStringLiteral(
+        "var document = {"
+        "  documentURI: uri,"
+        "  querySelector: function (selector) {"
+        "    return selector === 'link[rel~=\"icon\"]' && icon ? { href: icon } : null;"
+        "  }"
+        "};"));
+    const EngineMessages messages;
+    const QJSValue answer = engine.evaluate(QStringLiteral("(function () {") +
+                                            messages.faviconScript() + QStringLiteral("})()"));
+    QVERIFY2(!answer.isError(), qPrintable(answer.toString()));
+    QCOMPARE(messages.resolveFavicon(QStringLiteral("http://a.example/"), answer.toString()),
+             favicon);
+}
+
 void tst_enginemessages::resolveFavicon_data()
 {
     QTest::addColumn<QString>("page");
@@ -447,6 +539,7 @@ void tst_enginemessages::resolveFavicon_data()
     QTest::newRow("javascript") << page << QStringLiteral("javascript:alert(1)")
                                 << QStringLiteral("https://example.org/favicon.ico");
     QTest::newRow("no page") << QString() << QStringLiteral("/i.png") << QString();
+    QTest::newRow("no document") << page << QStringLiteral("about:blank") << QString();
 }
 
 void tst_enginemessages::resolveFavicon()

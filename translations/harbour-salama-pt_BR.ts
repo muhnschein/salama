@@ -278,16 +278,29 @@
     </message>
 </context>
 <context>
+    <name>ClipboardPermissionDialog</name>
+    <message>
+        <source>Allow</source>
+        <extracomment>Lets the site read what was copied, this once</extracomment>
+        <translation>Permitir</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <extracomment>Refuses the site this time; it may ask again</extracomment>
+        <translation>Agora não</translation>
+    </message>
+    <message>
+        <source>Allow %1 to read the clipboard?</source>
+        <extracomment>%1 is the site asking, its host alone. &quot;Read&quot; as in: get the text that was copied last</extracomment>
+        <translation>Permitir que %1 leia a área de transferência?</translation>
+    </message>
+</context>
+<context>
     <name>CoverDownloads</name>
     <message>
         <source>Downloading</source>
         <extracomment>On the cover, over the ring that shows how far the downloads have come</extracomment>
         <translation>Baixando</translation>
-    </message>
-    <message>
-        <source>%</source>
-        <extracomment>The unit after the downloads&apos; progress on the cover, set smaller than the number: &quot;64%&quot;</extracomment>
-        <translation>%</translation>
     </message>
     <message numerus="yes">
         <source>%n file(s)</source>
@@ -296,6 +309,11 @@
             <numerusform>%n arquivo</numerusform>
             <numerusform>%n arquivos</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <extracomment>The downloads&apos; progress on the cover: &quot;64%&quot;. The number is set larger than what stands around it</extracomment>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>
@@ -528,6 +546,7 @@
     </message>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download whose size the site didn&apos;t tell, so that there is no percentage to show</extracomment>
         <translation>Baixando, %1%</translation>
     </message>
     <message>
@@ -548,6 +567,15 @@
         <source>File not found</source>
         <extracomment>A download whose file has been deleted or moved since</extracomment>
         <translation>Arquivo não encontrado</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Baixando</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pausado</translation>
     </message>
 </context>
 <context>
@@ -893,15 +921,12 @@
     <name>OmnibarResultRow</name>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download the address bar found, whose size the site didn&apos;t tell, so that there is no percentage</extracomment>
         <translation>Baixando, %1%</translation>
     </message>
     <message>
         <source>Failed</source>
         <translation>Falhou</translation>
-    </message>
-    <message>
-        <source>Cancelled</source>
-        <translation>Cancelado</translation>
     </message>
     <message numerus="yes">
         <source>%n tab(s)</source>
@@ -923,6 +948,25 @@
         <source>Switch to tab in %1</source>
         <extracomment>An open tab the address bar found, in another group than the one shown: %1 is the group&apos;s name, or how many tabs it has when it has none</extracomment>
         <translation>Mudar para a aba em %1</translation>
+    </message>
+    <message>
+        <source>Paused, %1%</source>
+        <extracomment>A download the address bar found, stopped part way, which can go on: &quot;Paused, 42%&quot;</extracomment>
+        <translation>Pausado, %1%</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <extracomment>A download stopped in an earlier run, which can only start over</extracomment>
+        <translation>Interrompido</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Baixando</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pausado</translation>
     </message>
 </context>
 <context>

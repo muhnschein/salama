@@ -21,6 +21,7 @@ QtObject {
                 DownloadModel.clearSince(since)
                 ClosedTabs.clearSince(since)
                 SearchEngines.forgetFoundEngines()
+                IconCache.clearSince(since)
             }
             if (siteData) {
                 WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
@@ -29,6 +30,7 @@ QtObject {
             if (cache) {
                 WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,
                                           EngineNotices.cachePayload)
+                IconCache.clearSince(0)
             }
             if (passwords) {
                 WebEngine.notifyObservers(EngineNotices.clearPrivateDataTopic,

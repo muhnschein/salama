@@ -16,6 +16,8 @@ class EngineMessages : public QObject
     Q_PROPERTY(QString faviconScript READ faviconScript CONSTANT)
     Q_PROPERTY(QString themeColorScript READ themeColorScript CONSTANT)
     Q_PROPERTY(QString viewportScript READ viewportScript CONSTANT)
+    Q_PROPERTY(QString fullscreenMessage READ fullscreenMessage CONSTANT)
+    Q_PROPERTY(QString exitFullscreenMessage READ exitFullscreenMessage CONSTANT)
     Q_PROPERTY(QString findMessage READ findMessage CONSTANT)
     Q_PROPERTY(QString findResultMessage READ findResultMessage CONSTANT)
     Q_PROPERTY(QString searchOfferedMessage READ searchOfferedMessage CONSTANT)
@@ -38,6 +40,9 @@ public:
     QString viewportScript() const;
 
     Q_INVOKABLE static bool coversCutout(const QString &viewport);
+
+    QString fullscreenMessage() const;
+    QString exitFullscreenMessage() const;
 
     QString findMessage() const;
     QString findResultMessage() const;

@@ -12,6 +12,8 @@ Item {
     property bool highlighted: down
     property bool menuOpen: false
     property int remorseCount: 0
+    property bool holdsRemorse: false
+    property var heldRemorse: null
 
     signal clicked()
     signal pressAndHold()
@@ -29,6 +31,19 @@ Item {
 
     function remorseAction(text, callback) {
         remorseCount += 1
-        callback()
+        if (holdsRemorse) {
+            heldRemorse = callback
+        } else {
+            callback()
+        }
+    }
+
+    function dropMenu() {
+        menuOpen = false
+        _menuItem.destroy()
+    }
+
+    function finishRemorse() {
+        heldRemorse()
     }
 }

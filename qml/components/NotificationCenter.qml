@@ -60,9 +60,13 @@ QtObject {
         }
     }
 
+    function mayAsk(tabId) {
+        return tabId === TabModel.activeTabId && !PageActivity.background
+                && pageStack.currentPage === page && !pageStack.busy && !page.tabsOpen
+    }
+
     function ask(tabId, host) {
-        if (tabId !== TabModel.activeTabId || PageActivity.background
-                || pageStack.currentPage !== page || pageStack.busy || page.tabsOpen) {
+        if (!mayAsk(tabId)) {
             WebNotifications.answer(tabId, WebNotifications.NotNow)
             return
         }
@@ -140,5 +144,6 @@ QtObject {
         WebEngine.addObserver(NotificationPermissions.topic)
         NotificationPermissions.refresh()
         applyRequests()
+        WebEngineSettings.setPreference("dom.webnotifications.serviceworker.enabled", false)
     }
 }

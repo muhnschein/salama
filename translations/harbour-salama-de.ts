@@ -278,16 +278,29 @@
     </message>
 </context>
 <context>
+    <name>ClipboardPermissionDialog</name>
+    <message>
+        <source>Allow</source>
+        <extracomment>Lets the site read what was copied, this once</extracomment>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <extracomment>Refuses the site this time; it may ask again</extracomment>
+        <translation>Nicht jetzt</translation>
+    </message>
+    <message>
+        <source>Allow %1 to read the clipboard?</source>
+        <extracomment>%1 is the site asking, its host alone. &quot;Read&quot; as in: get the text that was copied last</extracomment>
+        <translation>%1 erlauben, die Zwischenablage zu lesen?</translation>
+    </message>
+</context>
+<context>
     <name>CoverDownloads</name>
     <message>
         <source>Downloading</source>
         <extracomment>On the cover, over the ring that shows how far the downloads have come</extracomment>
         <translation>Download läuft</translation>
-    </message>
-    <message>
-        <source>%</source>
-        <extracomment>The unit after the downloads&apos; progress on the cover, set smaller than the number: &quot;64%&quot;</extracomment>
-        <translation>%</translation>
     </message>
     <message numerus="yes">
         <source>%n file(s)</source>
@@ -296,6 +309,11 @@
             <numerusform>%n Datei</numerusform>
             <numerusform>%n Dateien</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <extracomment>The downloads&apos; progress on the cover: &quot;64%&quot;. The number is set larger than what stands around it</extracomment>
+        <translation>%1 %</translation>
     </message>
 </context>
 <context>
@@ -528,6 +546,7 @@
     </message>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download whose size the site didn&apos;t tell, so that there is no percentage to show</extracomment>
         <translation>Download läuft, %1 %</translation>
     </message>
     <message>
@@ -548,6 +567,15 @@
         <source>File not found</source>
         <extracomment>A download whose file has been deleted or moved since</extracomment>
         <translation>Datei nicht gefunden</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Download läuft</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pausiert</translation>
     </message>
 </context>
 <context>
@@ -893,15 +921,12 @@
     <name>OmnibarResultRow</name>
     <message>
         <source>Downloading, %1%</source>
+        <extracomment>A download the address bar found, whose size the site didn&apos;t tell, so that there is no percentage</extracomment>
         <translation>Download läuft, %1 %</translation>
     </message>
     <message>
         <source>Failed</source>
         <translation>Fehlgeschlagen</translation>
-    </message>
-    <message>
-        <source>Cancelled</source>
-        <translation>Abgebrochen</translation>
     </message>
     <message numerus="yes">
         <source>%n tab(s)</source>
@@ -923,6 +948,25 @@
         <source>Switch to tab in %1</source>
         <extracomment>An open tab the address bar found, in another group than the one shown: %1 is the group&apos;s name, or how many tabs it has when it has none</extracomment>
         <translation>Zum Tab in %1 wechseln</translation>
+    </message>
+    <message>
+        <source>Paused, %1%</source>
+        <extracomment>A download the address bar found, stopped part way, which can go on: &quot;Paused, 42%&quot;</extracomment>
+        <translation>Pausiert, %1 %</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <extracomment>A download stopped in an earlier run, which can only start over</extracomment>
+        <translation>Gestoppt</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Download läuft</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <extracomment>A download stopped part way, which can go on. Its size isn&apos;t known, so there is no percentage</extracomment>
+        <translation>Pausiert</translation>
     </message>
 </context>
 <context>

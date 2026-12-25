@@ -30,6 +30,10 @@ add_library(salama-core STATIC
     engine/PageDocument.h
     engine/PageMedia.cpp
     engine/PageMedia.h
+    engine/PageClipboard.cpp
+    engine/PageClipboard.h
+    engine/PageScripts.cpp
+    engine/PageScripts.h
     engine/TabHistory.cpp
     engine/TabHistory.h
     history/HistoryModel.cpp
@@ -79,6 +83,8 @@ add_library(salama-core STATIC
     startpage/SiteListModel.h
     startpage/StartPage.cpp
     startpage/StartPage.h
+    storage/IconCache.cpp
+    storage/IconCache.h
     storage/Storage.cpp
     storage/Storage.h
     tabs/ClosedTabModel.cpp
@@ -99,7 +105,7 @@ add_library(salama-core STATIC
 )
 target_include_directories(salama-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(salama-core PROPERTIES AUTORCC ON)
-target_link_libraries(salama-core PUBLIC Qt5::Core Qt5::DBus Qt5::Gui Qt5::Qml Qt5::Sql)
+target_link_libraries(salama-core PUBLIC Qt5::Core Qt5::DBus Qt5::Gui Qt5::Network Qt5::Qml Qt5::Sql)
 target_compile_definitions(salama-core PUBLIC
     QT_NO_CAST_FROM_ASCII
     QT_NO_CAST_TO_ASCII

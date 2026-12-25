@@ -58,6 +58,7 @@ endfunction()
 
 foreach(test
     tst_storage
+    tst_iconcache
     tst_tabpersistence
     tst_tabmodel
     tst_historymodel
@@ -69,6 +70,8 @@ foreach(test
     tst_searchengines
     tst_omnibarmodel
     tst_enginemessages
+    tst_pageclipboard
+    tst_pagescripts
     tst_tabhistory
     tst_exitwatchdog
     tst_pageactivity
@@ -87,6 +90,7 @@ foreach(test
     salama_add_test(${test})
 endforeach()
 target_link_libraries(tst_qmlload PRIVATE Qt5::Network)
+target_link_libraries(tst_iconcache PRIVATE Qt5::Network)
 add_dependencies(tst_qmlload silicastubsplugin)
 target_compile_definitions(tst_translations PRIVATE
     SALAMA_TRANSLATIONS_DIR="${CMAKE_BINARY_DIR}/translations")

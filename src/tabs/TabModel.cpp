@@ -14,12 +14,23 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QRegularExpression>
 #include <QUrl>
 #include <QtDebug>
 #include <algorithm>
 #include <utility>
 
 namespace Salama {
+
+namespace {
+
+bool lacksPath(const QString &url)
+{
+    static const QRegularExpression bareHost(QStringLiteral("^https?://[^/?#]+(?:[?#]|$)"));
+    return bareHost.match(url).hasMatch();
+}
+
+}
 
 TabModel::TabModel(TabPersistence *persistence, QString thumbnailDirectory, QObject *parent)
     : QAbstractListModel(parent)
@@ -541,7 +552,7 @@ QString TabModel::groupNameOf(int tabId) const
 
 void TabModel::updateUrl(int tabId, const QString &url, bool samePage)
 {
-    if (url.isEmpty() || isExternalUrl(url)) {
+    if (url.isEmpty() || isExternalUrl(url) || lacksPath(url)) {
         return;
     }
     const int index = indexOf(tabId);
@@ -641,7 +652,9 @@ void TabModel::updateFavicon(int tabId, const QString &favicon)
             emit activeTabDataChanged();
         }
     }
-    emit faviconUpdated(tab.url, favicon);
+    if (!favicon.isEmpty()) {
+        emit faviconUpdated(tab.url, favicon);
+    }
 }
 
 void TabModel::showStartPage(int tabId)

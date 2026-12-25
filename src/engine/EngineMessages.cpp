@@ -119,14 +119,22 @@ EngineMessages::EngineMessages(QObject *parent)
 
 QString EngineMessages::faviconScript() const
 {
-    return QStringLiteral(" var link = document.querySelector('link[rel~=\"icon\"]');"
+    return QStringLiteral(" if (/^about:/.test(document.documentURI)) { return 'about:blank'; }"
+                          " var link = document.querySelector('link[rel~=\"icon\"]');"
                           " return link && link.href ? String(link.href) : '';");
 }
 
 QString EngineMessages::themeColorScript() const
 {
-    return QStringLiteral(" var meta = document.querySelector('meta[name=\"theme-color\"]');"
-                          " return meta && meta.content ? String(meta.content) : '';");
+    return QStringLiteral(
+        " var metas = document.querySelectorAll('meta[name=\"theme-color\"]');"
+        " for (var i = 0; i < metas.length; ++i) {"
+        "   var media = metas[i].getAttribute('media');"
+        "   if (metas[i].content && (!media || window.matchMedia(media).matches)) {"
+        "     return String(metas[i].content);"
+        "   }"
+        " }"
+        " return '';");
 }
 
 QString EngineMessages::viewportScript() const
@@ -192,11 +200,24 @@ QString EngineMessages::resolveFavicon(const QString &pageUrl, const QString &hr
 {
     const QUrl page(pageUrl, QUrl::TolerantMode);
     const QUrl candidate = page.resolved(QUrl(href.trimmed(), QUrl::TolerantMode));
+    if (candidate.scheme() == QLatin1String("about")) {
+        return {};
+    }
     if (!href.trimmed().isEmpty() && candidate.isValid() &&
         (isWebScheme(candidate.scheme()) || candidate.scheme() == QLatin1String("data"))) {
         return candidate.toString();
     }
     return defaultFavicon(pageUrl);
+}
+
+QString EngineMessages::fullscreenMessage() const
+{
+    return QStringLiteral("embed:fullscreenchanged");
+}
+
+QString EngineMessages::exitFullscreenMessage() const
+{
+    return QStringLiteral("embedui:exitFullscreen");
 }
 
 QString EngineMessages::findMessage() const

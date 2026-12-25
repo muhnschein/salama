@@ -7,14 +7,21 @@ import harbour.salama 1.0
 Dialog {
     id: dialog
 
-    property int bookmarkIndex: -1
+    property int bookmarkId: 0
     property alias url: urlField.text
     property alias title: titleField.text
+    readonly property string typed: urlField.text.trim()
+    readonly property string address: {
+        if (/^[a-z][a-z0-9+.-]*:\D/i.test(typed)) {
+            return typed
+        }
+        return SearchSettings.isAddress(typed) ? SearchSettings.urlForInput(typed) : ""
+    }
 
     objectName: "bookmarkEditDialog"
     allowedOrientations: Orientation.Portrait
-    canAccept: urlField.text.length > 0
-    onAccepted: BookmarkModel.edit(bookmarkIndex, urlField.text, titleField.text)
+    canAccept: address.length > 0
+    onAccepted: BookmarkModel.edit(bookmarkId, address, titleField.text)
 
     Column {
         width: parent.width
@@ -43,7 +50,8 @@ Dialog {
             label: qsTr("Address")
             placeholderText: label
             inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
-            EnterKey.enabled: text.length > 0
+            errorHighlight: dialog.typed.length > 0 && !dialog.canAccept
+            EnterKey.enabled: dialog.canAccept
             EnterKey.iconSource: "image://theme/icon-m-enter-accept"
             EnterKey.onClicked: dialog.accept()
         }
