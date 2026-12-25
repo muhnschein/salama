@@ -5,6 +5,9 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
+### Fixed
+- A link opened in a new tab could make the address bar show another site's address, by posing as reader view
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

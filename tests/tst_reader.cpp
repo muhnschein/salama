@@ -4,13 +4,17 @@
 #include "settings/ReaderSettings.h"
 
 #include <QColor>
+#include <QCoreApplication>
 #include <QFile>
 #include <QJSEngine>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTextStream>
 #include <QtTest>
 
 using Salama::Reader;
@@ -74,6 +78,15 @@ QVariantMap lightAmbience()
     return ambience;
 }
 
+QString markerOf(const Reader &reader)
+{
+    const QString html = reader.page(article({}), QStringLiteral("https://example.com/a"),
+                                     QString(), QString(), lightAmbience());
+    return QRegularExpression(QStringLiteral("<meta name=\"(salama-reader-[0-9a-f]{32})\""))
+        .match(html)
+        .captured(1);
+}
+
 }
 
 class tst_reader : public QObject
@@ -96,6 +109,8 @@ private slots:
     void keepsWhatThePageSaysOutOfTheMarkup();
     void sourceUrlRoundTrip();
     void sourceUrlOfOtherAddresses();
+    void onlyOwnPagesNameTheirSource();
+    void everyStartHasItsOwnMarker();
     void styleFollowsSettings();
     void readingTime_data();
     void readingTime();
@@ -407,15 +422,49 @@ void tst_reader::sourceUrlOfOtherAddresses()
     QVERIFY(Reader::sourceUrl(QUrl()).isEmpty());
     QVERIFY(Reader::sourceUrl(loaded(QStringLiteral("<p>A page</p>"))).isEmpty());
     QVERIFY(Reader::sourceUrl(QUrl(QStringLiteral("data:text/plain,hello"))).isEmpty());
-    QVERIFY(Reader::sourceUrl(loaded(QStringLiteral("<!DOCTYPE html><html><head><meta "
-                                                    "charset=\"utf-8\"><meta "
-                                                    "name=\"salama-reader\" "
-                                                    "content=\"javascript:x()\">")))
-                .isEmpty());
-    QVERIFY(Reader::sourceUrl(loaded(QStringLiteral("<!DOCTYPE html><html><head><meta "
-                                                    "charset=\"utf-8\"><meta "
-                                                    "name=\"salama-reader\" content=\"https:")))
-                .isEmpty());
+    const QString page = QStringLiteral("https://example.com/story");
+    const QString html =
+        m_reader->page(article({}), page, QStringLiteral("Title"), QString(), lightAmbience());
+    QString other = html;
+    other.replace(QStringLiteral("content=\"") + page + QLatin1Char('"'),
+                  QStringLiteral("content=\"javascript:x()\""));
+    QVERIFY(other != html);
+    QVERIFY(Reader::sourceUrl(loaded(other)).isEmpty());
+    const QString cut = html.left(html.indexOf(page) + 6);
+    QVERIFY(cut.endsWith(QLatin1String("https:")));
+    QVERIFY(Reader::sourceUrl(loaded(cut)).isEmpty());
+}
+
+void tst_reader::onlyOwnPagesNameTheirSource()
+{
+    const QString page = QStringLiteral("https://bank.example/login");
+    const QString html =
+        m_reader->page(article({}), page, QStringLiteral("Title"), QString(), lightAmbience());
+    QCOMPARE(Reader::sourceUrl(loaded(html)), page);
+    const QString marker = markerOf(*m_reader);
+    QVERIFY(!marker.isEmpty());
+    for (const QString &guess :
+         {QStringLiteral("salama-reader"), QStringLiteral("salama-reader-"),
+          QStringLiteral("salama-reader-%1").arg(QString(32, QLatin1Char('0')))}) {
+        QString fake = html;
+        fake.replace(marker, guess);
+        QVERIFY(fake != html);
+        QVERIFY(Reader::sourceUrl(loaded(fake)).isEmpty());
+    }
+}
+
+void tst_reader::everyStartHasItsOwnMarker()
+{
+    const QString marker = markerOf(*m_reader);
+    QVERIFY(!marker.isEmpty());
+    QProcess other;
+    other.start(QCoreApplication::applicationFilePath(),
+                {QStringLiteral("--marker"), m_dir->path()});
+    QVERIFY(other.waitForFinished());
+    const QString otherMarker = QString::fromLatin1(other.readAllStandardOutput());
+    QVERIFY(otherMarker.startsWith(QLatin1String("salama-reader-")));
+    QCOMPARE(otherMarker.length(), marker.length());
+    QVERIFY(otherMarker != marker);
 }
 
 void tst_reader::styleFollowsSettings()
@@ -426,7 +475,9 @@ void tst_reader::styleFollowsSettings()
     QVERIFY(script.contains(QLatin1String("document.body.className = 'light sans-serif';")));
     QVERIFY(script.contains(QLatin1String("setProperty('--font-size', '20px')")));
     QVERIFY(script.contains(QLatin1String("color.content = '#ffffff'")));
-    QVERIFY(script.contains(QLatin1String("meta[name=\"salama-reader\"]")));
+    const QString marker = markerOf(*m_reader);
+    QVERIFY(!marker.isEmpty());
+    QVERIFY(script.contains(QStringLiteral("meta[name=\"%1\"]").arg(marker)));
 
     m_settings->setColors(ReaderSettings::Sepia);
     m_settings->setTypeface(ReaderSettings::Serif);
@@ -490,5 +541,18 @@ void tst_reader::displayHost()
     QCOMPARE(Reader::displayHost(QString()), QString());
 }
 
-QTEST_GUILESS_MAIN(tst_reader)
+int main(int argc, char **argv)
+{
+    const QCoreApplication app(argc, argv);
+    const QStringList arguments = QCoreApplication::arguments();
+    if (arguments.value(1) == QLatin1String("--marker")) {
+        QSettings file(arguments.value(2) + QStringLiteral("/other.conf"), QSettings::IniFormat);
+        ReaderSettings settings(file);
+        QTextStream(stdout) << markerOf(Reader(settings));
+        return 0;
+    }
+    tst_reader test;
+    return QTest::qExec(&test, argc, argv);
+}
+
 #include "tst_reader.moc"

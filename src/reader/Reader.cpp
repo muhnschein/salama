@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QUuid>
 #include <QtMath>
 #include <array>
 
@@ -124,8 +125,19 @@ QString unescapeAttribute(QString value)
     return value;
 }
 
-const char *const HeadStart = R"(<!DOCTYPE html><html><head><meta charset="utf-8">)"
-                              R"(<meta name="salama-reader" content=")";
+QString markerName()
+{
+    static const QString name = QStringLiteral("salama-reader-") +
+                                QString::fromLatin1(QUuid::createUuid().toRfc4122().toHex());
+    return name;
+}
+
+QString headStart()
+{
+    return QStringLiteral(R"(<!DOCTYPE html><html><head><meta charset="utf-8">)"
+                          R"(<meta name="%1" content=")")
+        .arg(markerName());
+}
 
 const int SourceWindow = 16384;
 
@@ -409,7 +421,7 @@ QString Reader::page(const QString &article, const QString &pageUrl, const QStri
         style += property.first + QStringLiteral(": ") + property.second + QStringLiteral("; ");
     }
     QString html;
-    html += QLatin1String(HeadStart) + attribute(pageUrl) + QStringLiteral("\">");
+    html += headStart() + attribute(pageUrl) + QStringLiteral("\">");
     html += QStringLiteral("<meta http-equiv=\"Content-Security-Policy\" content=\"%1\">")
                 .arg(QLatin1String(ContentSecurityPolicy));
     html += QStringLiteral("<meta name=\"viewport\" content=\"width=device-width, "
@@ -443,7 +455,7 @@ QString Reader::sourceUrl(const QUrl &url)
         return {};
     }
     const QString head = QUrl::fromPercentEncoding(url.toEncoded().left(SourceWindow));
-    const QString start = QLatin1String(LoadedPrefix) + QLatin1String(HeadStart);
+    const QString start = QLatin1String(LoadedPrefix) + headStart();
     if (!head.startsWith(start, Qt::CaseInsensitive)) {
         return {};
     }
@@ -468,15 +480,14 @@ QString Reader::styleScript(const QVariantMap &ambience) const
         properties += QStringLiteral(" document.body.style.setProperty('%1', '%2');")
                           .arg(property.first, value);
     }
-    return QStringLiteral(
-               " if (!document.body || !document.querySelector('meta[name=\"salama-reader\"]'))"
-               " { return ''; }"
-               " document.body.className = '%1';"
-               "%2"
-               " var color = document.querySelector('meta[name=\"theme-color\"]');"
-               " if (color) { color.content = '%3'; }"
-               " return '';")
-        .arg(bodyClass(ambience), properties, themeBackground(ambience));
+    return QStringLiteral(" if (!document.body || !document.querySelector('meta[name=\"%4\"]'))"
+                          " { return ''; }"
+                          " document.body.className = '%1';"
+                          "%2"
+                          " var color = document.querySelector('meta[name=\"theme-color\"]');"
+                          " if (color) { color.content = '%3'; }"
+                          " return '';")
+        .arg(bodyClass(ambience), properties, themeBackground(ambience), markerName());
 }
 
 QString Reader::readingTime(int length, const QString &language)
