@@ -25,7 +25,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Downloads whose size the site doesn't tell no longer sit at "0%" until they finish. They say "Downloading", without a percentage (#147)
 - Removing a download that hasn't finished deletes the part that already arrived, instead of leaving it in the Downloads folder under an odd name (#148)
 - Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
-- A website can no longer make the phone load a picture past DNS over HTTPS and HTTPS-Only Mode by putting HTML in its page title or in a message it pops up. Site details and those messages show such text as written (#164)
+- A website can no longer make the phone load a picture past DNS over HTTPS and HTTPS-Only Mode by putting HTML in its page title or in a message it pops up. Site details, those messages, search engine names and the History search show such text as written (#164)
 - DNS over HTTPS and HTTPS-Only Mode cover site icons too. Before, the phone's DNS server learned the names of your top sites and bookmarks from them (#96)
 - DNS over HTTPS and HTTPS-Only Mode cover the picture you hold, the cover art of playing media and search engines you add. Before, the phone's DNS server learned the names of their sites (#160)
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)

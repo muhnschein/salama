@@ -40,6 +40,7 @@
 #include <QUrl>
 #include <QtTest>
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 using Salama::BookmarkModel;
@@ -284,6 +285,7 @@ private slots:
     void siteExceptionsAskEachTime();
     void menuHeadOpensSiteDetails();
     void siteTextIsNeverMarkup();
+    void clearedSearchLeavesNoMarkup();
     void siteDetailsConnection();
     void sitePermissionsReadOnceTheEngineIsUp();
     void brokenConnectionIsMarkedEverywhere_data();
@@ -5404,8 +5406,8 @@ void tst_qmlload::downloadsSearch()
     const QColor highlight =
         evaluate(field, QStringLiteral("Theme.highlightColor")).value<QColor>();
     QObject *row = findAll(QStringLiteral("downloadDelegate")).first();
-    QVERIFY(!styled(row, "downloadName"));
-    QVERIFY(!styled(row, "downloadStatus"));
+    QVERIFY(styled(row, "downloadName"));
+    QVERIFY(styled(row, "downloadStatus"));
 
     field->setProperty("text", QStringLiteral("files.example"));
     QCOMPARE(list->property("count").toInt(), 3);
@@ -5426,7 +5428,7 @@ void tst_qmlload::downloadsSearch()
                                             marked(QStringLiteral("pdf"), highlight));
     QCOMPARE(text(row, "downloadStatus"), QStringLiteral("files.example"));
     QCOMPARE(
-        evaluate(part(row, "downloadName"), QStringLiteral("says.escaped('a<b>&c')")).toString(),
+        evaluate(part(row, "downloadName"), QStringLiteral("marks.escaped('a<b>&c')")).toString(),
         QStringLiteral("a&lt;b&gt;&amp;c"));
     const UrlCatcher files(QStringLiteral("file"));
     click(row);
@@ -6753,11 +6755,10 @@ void tst_qmlload::historyPage()
         return row->findChild<QObject *>(QLatin1String(name));
     };
     const int styledText = evaluate(search, QStringLiteral("Text.StyledText")).toInt();
-    const int plainText = evaluate(search, QStringLiteral("Text.PlainText")).toInt();
     QObject *top = byRow(findAll(QStringLiteral("historyDelegate"))).first();
     QCOMPARE(part(top, "historyTitle")->property("text").toString(), QStringLiteral("Two"));
-    QCOMPARE(part(top, "historyTitle")->property("textFormat").toInt(), plainText);
-    QCOMPARE(part(top, "historyUrl")->property("textFormat").toInt(), plainText);
+    QCOMPARE(part(top, "historyTitle")->property("textFormat").toInt(), styledText);
+    QCOMPARE(part(top, "historyUrl")->property("textFormat").toInt(), styledText);
     QVERIFY(part(top, "historyFavicon") != nullptr);
     QCOMPARE(part(top, "historyFavicon")->property("source").toUrl(),
              QUrl(m_core->siteIcons()->source(icon, 0)));
@@ -10707,6 +10708,58 @@ void tst_qmlload::siteTextIsNeverMarkup()
     QVERIFY(plain("textSwitchDescription"));
 }
 
+void tst_qmlload::clearedSearchLeavesNoMarkup()
+{
+    const QString title = QStringLiteral("two <img src=http://leak.example/x.png>");
+    const QString url = QStringLiteral("https://two.example/?a=1&b=2");
+    const auto formatChanges = [](const QList<QObject *> &labels) {
+        std::vector<std::unique_ptr<QSignalSpy>> spies;
+        for (QObject *label : labels) {
+            const QMetaObject *meta = label->metaObject();
+            spies.push_back(std::make_unique<QSignalSpy>(
+                label, meta->property(meta->indexOfProperty("textFormat")).notifySignal()));
+        }
+        return spies;
+    };
+
+    QQmlComponent component(qmlEngine(m_window.data()),
+                            QUrl::fromLocalFile(QStringLiteral(SALAMA_SOURCE_DIR) +
+                                                QStringLiteral("/qml/components/TabRow.qml")));
+    const QScopedPointer<QObject> row(component.create(qmlContext(m_window.data())));
+    QVERIFY2(!row.isNull(), qPrintable(component.errorString()));
+    row->setProperty("title", title);
+    row->setProperty("subtitle", url);
+    evaluate(row.data(), QStringLiteral("match = /two/i"));
+    const QList<QObject *> lines{row->findChild<QObject *>(QStringLiteral("tabRowTitle")),
+                                 row->findChild<QObject *>(QStringLiteral("tabRowSubtitle"))};
+    QVERIFY(!lines.contains(nullptr));
+    QVERIFY(lines.first()->property("text").toString().startsWith(QLatin1String("<font")));
+    const auto lineChanges = formatChanges(lines);
+    evaluate(row.data(), QStringLiteral("match = null"));
+    QCOMPARE(lines.first()->property("text").toString(), title.toHtmlEscaped());
+    QCOMPARE(lines.last()->property("text").toString(), url.toHtmlEscaped());
+
+    m_core->history()->visit(url, title);
+    openMenuItem(QStringLiteral("historyMenuButton"));
+    QObject *search = find(QStringLiteral("historySearch"));
+    search->setProperty("text", QStringLiteral("two"));
+    QObject *found = find(QStringLiteral("historyDelegate"));
+    const auto historyChanges =
+        formatChanges({findObjects(found, QStringLiteral("historyTitle")).first(),
+                       findObjects(found, QStringLiteral("historyUrl")).first()});
+    search->setProperty("text", QString());
+    QObject *top = byRow(findAll(QStringLiteral("historyDelegate"))).first();
+    QCOMPARE(textOf(top, "historyTitle"), title.toHtmlEscaped());
+    QCOMPARE(textOf(top, "historyUrl"), url.toHtmlEscaped());
+
+    for (const auto *changes : {&lineChanges, &historyChanges}) {
+        for (const auto &spy : *changes) {
+            QVERIFY(spy->isValid());
+            QCOMPARE(spy->count(), 0);
+        }
+    }
+}
+
 void tst_qmlload::siteDetailsConnection()
 {
     QObject *scope = find(QStringLiteral("viewArea"));
@@ -11567,6 +11620,11 @@ void tst_qmlload::titlesWithTagsShowAsWritten()
     const int page = tabs->newTab(url);
     tabs->updateTitle(page, title);
     tabs->closeTabById(page);
+    const auto escaped = [](QObject *row, const char *name) {
+        QObject *label = findObjects(row, QLatin1String(name)).first();
+        return !label->property("text").toString().contains(QLatin1Char('<')) &&
+               label->property("lineCount").toInt() == 1;
+    };
     const auto plain = [this](QObject *row, const char *name) {
         QObject *label = findObjects(row, QLatin1String(name)).first();
         return evaluate(label, QStringLiteral("textFormat === Text.PlainText")).toBool() &&
@@ -11576,8 +11634,8 @@ void tst_qmlload::titlesWithTagsShowAsWritten()
     pullUpToTabs();
     QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
     QObject *closed = find(QStringLiteral("closedTabDelegate"));
-    QVERIFY(plain(closed, "tabRowTitle"));
-    QVERIFY(plain(closed, "tabRowSubtitle"));
+    QVERIFY(escaped(closed, "tabRowTitle"));
+    QVERIFY(escaped(closed, "tabRowSubtitle"));
 
     tabs->newTab(QString());
     QVERIFY(plain(find(QStringLiteral("bookmarkTile")), "siteTileName"));

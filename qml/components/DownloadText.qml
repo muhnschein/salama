@@ -5,6 +5,8 @@ import Sailfish.Silica 1.0
 import harbour.salama 1.0
 
 QtObject {
+    property MatchMarks marks: MatchMarks {}
+
     function progress(size, percent) {
         if (size > 0) {
             //: A download's progress: "3.1 MB of 7.4 MB · 42%"
@@ -15,17 +17,9 @@ QtObject {
         return percent > 0 ? qsTr("Downloading, %1%").arg(percent) : qsTr("Downloading")
     }
 
-    function status(download) {
-        return state(download) || arrived(download, download.site)
-    }
-
     function markedStatus(download, markedSite) {
         var said = state(download)
-        return said ? escaped(said) : arrived(download, markedSite)
-    }
-
-    function escaped(text) {
-        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        return said ? marks.escaped(said) : arrived(download, markedSite)
     }
 
     function arrived(download, site) {

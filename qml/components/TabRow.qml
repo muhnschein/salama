@@ -14,6 +14,10 @@ ListItem {
 
     contentHeight: Theme.itemSizeMedium
 
+    MatchMarks {
+        id: marks
+    }
+
     SiteIcon {
         id: favicon
 
@@ -41,8 +45,8 @@ ListItem {
             objectName: "tabRowTitle"
             width: parent.width
             text: row.match ? Theme.highlightText(row.shownTitle, row.match, Theme.highlightColor)
-                            : row.shownTitle
-            textFormat: row.match ? Text.StyledText : Text.PlainText
+                            : marks.escaped(row.shownTitle)
+            textFormat: Text.StyledText
             truncationMode: TruncationMode.Fade
             color: row.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
@@ -53,8 +57,8 @@ ListItem {
             visible: text.length > 0
             text: row.match ? Theme.highlightText(row.subtitle, row.match,
                                                   Theme.secondaryHighlightColor)
-                            : row.subtitle
-            textFormat: row.match ? Text.StyledText : Text.PlainText
+                            : marks.escaped(row.subtitle)
+            textFormat: Text.StyledText
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall
             color: row.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
