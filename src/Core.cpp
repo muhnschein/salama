@@ -63,6 +63,10 @@ Core::Core(const QString &dataDirectory, const QString &configFilePath,
             });
 
     m_tabs.setLiveTabLimit(TabModel::LiveTabLimit);
+    m_tabs.keepLoaded(
+        [this](const QString &url) { return m_notificationPermissions.isAllowed(url); });
+    connect(&m_notificationPermissions, &NotificationPermissions::sitesChanged, &m_tabs,
+            &TabModel::refreshLive);
 
     connect(&m_pageActivity, &PageActivity::playStateChanged, &m_pageMedia, &PageMedia::refresh);
     connect(&m_pageActivity, &PageActivity::backgroundChanged, &m_pageMedia,
@@ -79,6 +83,7 @@ void Core::clearOnClose()
     m_history.clear();
     m_downloads.clear();
     m_tabs.closedTabs()->clear();
+    m_settings.searchEngines()->forgetFoundEngines();
 }
 
 Storage &Core::storage()
@@ -166,6 +171,11 @@ EngineMessages *Core::engineMessages()
     return &m_engineMessages;
 }
 
+EngineNotices *Core::engineNotices()
+{
+    return &m_engineNotices;
+}
+
 PageActivity *Core::pageActivity()
 {
     return &m_pageActivity;
@@ -174,6 +184,11 @@ PageActivity *Core::pageActivity()
 PageMedia *Core::pageMedia()
 {
     return &m_pageMedia;
+}
+
+PageDocument *Core::pageDocument()
+{
+    return &m_pageDocument;
 }
 
 TabHistory *Core::tabHistory()

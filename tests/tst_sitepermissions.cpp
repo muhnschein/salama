@@ -60,6 +60,8 @@ private slots:
     void askedBySiteAndKind();
     void settingTellsTheEngine();
     void aLocationHasTwoNames();
+    void trackingExceptionsIgnoreTheScheme();
+    void trackingExceptionsStoredUnderHttpAreMoved();
     void removing();
     void adoptingTellsNobody();
     void refreshAsksForTheList();
@@ -324,6 +326,82 @@ void tst_sitepermissions::aLocationHasTwoNames()
     QCOMPARE(permissions.rowCount(), 2);
     QCOMPARE(permissions.count(SitePermissions::Location), 2);
     QCOMPARE(permissions.decision(SitePermissions::Location, Maps), int(SitePermissions::Allow));
+}
+
+void tst_sitepermissions::trackingExceptionsIgnoreTheScheme()
+{
+    const int tracking = SitePermissions::TrackingProtection;
+    const QString plain = QStringLiteral("http://plain.example/page");
+    const QString secure = QStringLiteral("https://plain.example");
+    SitePermissions permissions;
+    QSignalSpy requests(&permissions, &SitePermissions::engineRequest);
+
+    permissions.set(tracking, plain, SitePermissions::Allow);
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(sent(requests, 0).value(QStringLiteral("uri")).toString(), secure);
+    QCOMPARE(permissions.decision(tracking, plain), int(SitePermissions::Allow));
+    QCOMPARE(permissions.decision(tracking, secure), int(SitePermissions::Allow));
+    QCOMPARE(permissions.originCount(plain), 1);
+    QCOMPARE(permissions.originCount(secure), 1);
+
+    permissions.remove(tracking, plain);
+    QCOMPARE(sent(requests, 1).value(QStringLiteral("msg")).toString(), QStringLiteral("remove"));
+    QCOMPARE(sent(requests, 1).value(QStringLiteral("uri")).toString(), secure);
+    QCOMPARE(permissions.rowCount(), 0);
+
+    permissions.adopt(tracking, plain, SitePermissions::Allow);
+    QCOMPARE(permissions.decision(tracking, secure), int(SitePermissions::Allow));
+
+    permissions.set(tracking, QStringLiteral("http://plain.example:8080"), SitePermissions::Allow);
+    QCOMPARE(sent(requests, 2).value(QStringLiteral("uri")).toString(),
+             QStringLiteral("https://plain.example:8080"));
+
+    permissions.set(SitePermissions::Popups, plain, SitePermissions::Allow);
+    QCOMPARE(sent(requests, 3).value(QStringLiteral("uri")).toString(),
+             QStringLiteral("http://plain.example"));
+    QCOMPARE(permissions.decision(SitePermissions::Popups, secure), int(SitePermissions::Default));
+    QCOMPARE(permissions.originCount(plain), 2);
+    QCOMPARE(permissions.originCount(secure), 1);
+
+    permissions.removeAllForOrigin(plain);
+    QCOMPARE(requests.count(), 6);
+    QStringList removed{sent(requests, 4).value(QStringLiteral("uri")).toString(),
+                        sent(requests, 5).value(QStringLiteral("uri")).toString()};
+    removed.sort();
+    QCOMPARE(removed, (QStringList{QStringLiteral("http://plain.example"), secure}));
+    QCOMPARE(permissions.originCount(plain), 0);
+    QCOMPARE(permissions.rowCount(), 1);
+}
+
+void tst_sitepermissions::trackingExceptionsStoredUnderHttpAreMoved()
+{
+    const QString plain = QStringLiteral("http://plain.example");
+    const QString secure = QStringLiteral("https://plain.example");
+    SitePermissions permissions;
+    QSignalSpy requests(&permissions, &SitePermissions::engineRequest);
+
+    permissions.observe(Topic,
+                        QVariantList{permission(QStringLiteral("trackingprotection"), plain, 1),
+                                     permission(QStringLiteral("trackingprotection"), News, 1),
+                                     permission(QStringLiteral("popup"), plain, 1)});
+    QCOMPARE(permissions.rowCount(), 3);
+    QCOMPARE(permissions.data(permissions.index(0), roleId(SitePermissions::Role::Origin)),
+             QVariant(secure));
+    QCOMPARE(requests.count(), 2);
+    QCOMPARE(sent(requests, 0).value(QStringLiteral("msg")).toString(), QStringLiteral("add"));
+    QCOMPARE(sent(requests, 0).value(QStringLiteral("uri")).toString(), secure);
+    QCOMPARE(sent(requests, 0).value(QStringLiteral("type")).toString(),
+             QStringLiteral("trackingprotection"));
+    QCOMPARE(sent(requests, 0).value(QStringLiteral("permission")).toInt(), 1);
+    QCOMPARE(sent(requests, 1).value(QStringLiteral("msg")).toString(), QStringLiteral("remove"));
+    QCOMPARE(sent(requests, 1).value(QStringLiteral("uri")).toString(), plain);
+    QCOMPARE(sent(requests, 1).value(QStringLiteral("type")).toString(),
+             QStringLiteral("trackingprotection"));
+
+    permissions.observe(Topic,
+                        QVariantList{permission(QStringLiteral("trackingprotection"), plain, 1),
+                                     permission(QStringLiteral("trackingprotection"), secure, 1)});
+    QCOMPARE(permissions.rowCount(), 1);
 }
 
 void tst_sitepermissions::removing()

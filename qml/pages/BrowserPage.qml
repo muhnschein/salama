@@ -100,6 +100,7 @@ WebViewPage {
             return
         }
         if (currentView.loading) {
+            currentView.file.settled = true
             currentView.stop()
         } else {
             currentView.reload()
@@ -131,8 +132,8 @@ WebViewPage {
     }
 
     function trimMemory() {
-        WebEngine.notifyObservers(EngineMessages.memoryPressureTopic,
-                                  EngineMessages.heapMinimizePayload)
+        WebEngine.notifyObservers(EngineNotices.memoryPressureTopic,
+                                  EngineNotices.heapMinimizePayload)
     }
 
     function uncover() {
@@ -434,6 +435,7 @@ WebViewPage {
                         || browserPage.status === PageStatus.Deactivating)
             visible: !browserPage.linkPreviewShown
             downloadsEnabled: true
+            desktopMode: desktopVersion && initialized
 
             property ViewChrome viewChrome: ViewChrome {
                 view: webView
@@ -447,15 +449,6 @@ WebViewPage {
                     webView.pageThemeColor = EngineMessages.themeColor(value)
                 }, function () {
                     webView.pageThemeColor = ""
-                })
-            }
-
-            function fetchFavicon() {
-                var pageUrl = reader.active ? reader.source : url
-                runJavaScript(EngineMessages.faviconScript, function (href) {
-                    TabModel.updateFavicon(tabId, EngineMessages.resolveFavicon(pageUrl, href))
-                }, function () {
-                    TabModel.updateFavicon(tabId, EngineMessages.defaultFavicon(pageUrl))
                 })
             }
 
@@ -496,6 +489,8 @@ WebViewPage {
             }
 
             property ReaderMode reader: ReaderMode { view: webView }
+            property PageIdentity identity: PageIdentity { view: webView; pageTabId: tabId }
+            property PageFile file: PageFile { view: webView; onBroughtOnlyFile: startPageBehind ? backToStartPage() : TabModel.leaveTab(tabId) }
             property PageMediaLink media: PageMediaLink { view: webView; pageTabId: tabId }
             property PageNotificationLink notices: PageNotificationLink { view: webView; pageTabId: tabId }
             property PageViewport viewport: PageViewport { view: webView }
@@ -505,6 +500,7 @@ WebViewPage {
             property PageLinkMenu links: PageLinkMenu { view: webView; onRequested: if (isCurrent) linkMenu.get().openFor(target, webView) }
 
             property bool requesting: false
+            property bool initialized: false
 
             function open(address) {
                 requesting = true
@@ -516,10 +512,10 @@ WebViewPage {
                 if (requesting) {
                     TabModel.request(tabId, reader.follow(url))
                 } else {
-                    TabModel.updateUrl(tabId, reader.follow(url))
+                    TabModel.updateUrl(tabId, reader.follow(url), !loading && !identity.failed)
+                    identity.forgetOldTitle()
                 }
             }
-            onTitleChanged: TabModel.updateTitle(tabId, title)
             onLoadingChanged: {
                 if (suspended && PageActivity.asleep) {
                     refreshes.hold()
@@ -529,14 +525,21 @@ WebViewPage {
                     chrome = true
                     pageThemeColor = ""
                 } else {
-                    fetchFavicon()
                     fetchThemeColor()
                     captureThumbnail()
                 }
             }
             Component.onCompleted: {
                 addMessageListener(EngineMessages.findResultMessage)
-                open(initialUrl)
+                if (!desktopVersion) {
+                    open(initialUrl)
+                }
+            }
+            onViewInitialized: {
+                initialized = true
+                if (String(url).length === 0) {
+                    open(initialUrl)
+                }
             }
         }
     }

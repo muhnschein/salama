@@ -72,6 +72,7 @@ foreach(test
     tst_tabhistory
     tst_exitwatchdog
     tst_pageactivity
+    tst_pagedocument
     tst_pagemedia
     tst_webnotifications
     tst_sharereceiver

@@ -18,12 +18,16 @@ add_library(salama-core STATIC
     engine/EngineData.h
     engine/EngineMessages.cpp
     engine/EngineMessages.h
+    engine/EngineNotices.cpp
+    engine/EngineNotices.h
     engine/EnginePermissions.cpp
     engine/EnginePermissions.h
     engine/ExitWatchdog.cpp
     engine/ExitWatchdog.h
     engine/PageActivity.cpp
     engine/PageActivity.h
+    engine/PageDocument.cpp
+    engine/PageDocument.h
     engine/PageMedia.cpp
     engine/PageMedia.h
     engine/TabHistory.cpp

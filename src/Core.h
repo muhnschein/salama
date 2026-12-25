@@ -5,7 +5,9 @@
 #include "bookmarks/BookmarkModel.h"
 #include "downloads/DownloadModel.h"
 #include "engine/EngineMessages.h"
+#include "engine/EngineNotices.h"
 #include "engine/PageActivity.h"
+#include "engine/PageDocument.h"
 #include "engine/PageMedia.h"
 #include "engine/TabHistory.h"
 #include "history/HistoryModel.h"
@@ -51,8 +53,10 @@ public:
     SitePermissionSettings *sitePermissionSettings();
     OmnibarModel *omnibar();
     EngineMessages *engineMessages();
+    EngineNotices *engineNotices();
     PageActivity *pageActivity();
     PageMedia *pageMedia();
+    PageDocument *pageDocument();
     TabHistory *tabHistory();
     Reader *reader();
     StartPage *startPage();
@@ -74,8 +78,10 @@ private:
     SettingsSections m_settings;
     OmnibarModel m_omnibar;
     EngineMessages m_engineMessages;
+    EngineNotices m_engineNotices;
     PageActivity m_pageActivity;
     PageMedia m_pageMedia;
+    PageDocument m_pageDocument;
     TabHistory m_tabHistory;
     Reader m_reader;
     StartPage m_startPage;

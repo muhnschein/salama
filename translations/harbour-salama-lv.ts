@@ -270,6 +270,16 @@
         <extracomment>What clearing the cookies does</extracomment>
         <translation>Izraksta tevi no vairuma vietņu</translation>
     </message>
+    <message>
+        <source>Saved passwords</source>
+        <extracomment>Clears the user names and passwords saved for signing in to sites</extracomment>
+        <translation>Saglabātās paroles</translation>
+    </message>
+    <message>
+        <source>Deletes all saved passwords, whatever the time range</source>
+        <extracomment>What clearing the saved passwords does; &quot;time range&quot; is the setting above</extracomment>
+        <translation>Dzēš visas saglabātās paroles neatkarīgi no laika posma</translation>
+    </message>
 </context>
 <context>
     <name>CoverDownloads</name>

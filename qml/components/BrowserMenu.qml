@@ -11,13 +11,10 @@ DockedPanel {
     property Item view: null
     readonly property bool hasPage: TabModel.activeUrl.length > 0
     readonly property QtObject reader: view !== null && view.reader ? view.reader : null
-    readonly property bool tlsBroken: {
-        if (view === null || TabModel.activeUrl.indexOf("https://") !== 0
-                || (reader !== null && reader.active)) {
-            return false
-        }
-        var security = view.security
-        return !!security && !!security.validState && !security.allGood
+    readonly property bool tlsBroken: connection.broken
+    property ConnectionCheck connection: ConnectionCheck {
+        view: menu.view
+        url: TabModel.activeUrl
     }
     readonly property real pull: 2 * sheet.overscroll
     readonly property real closeDistance: Math.min(height / 3, Theme.itemSizeLarge)
@@ -135,6 +132,7 @@ DockedPanel {
                 favicon: TabModel.activeFavicon
                 shown: menu.open
                 tlsBroken: menu.tlsBroken
+                tlsKnown: menu.connection.known
                 onDetailsRequested: menu.openSiteDetails()
                 onCopyRequested: {
                     menu.hide()
@@ -199,7 +197,7 @@ DockedPanel {
                     iconSource: "image://theme/icon-m-computer"
                     onClicked: {
                         menu.hide()
-                        menu.view.desktopMode = !menu.view.desktopMode
+                        TabModel.setDesktopVersion(TabModel.activeTabId, !checked)
                     }
                 }
 
