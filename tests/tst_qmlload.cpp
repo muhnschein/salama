@@ -164,6 +164,9 @@ private slots:
     void firstStartShowsTheStartPage();
     void startPage();
     void startPageTopSiteRows();
+    void startPageWithNoSections();
+    void longTileNamesKeepTheirStart();
+    void startPageTakesTouchesAboveTheBar();
     void addressBarNavigates();
     void omnibar();
     void omnibarFollowsItsSources();
@@ -172,6 +175,7 @@ private slots:
     void navigationBarDrivesWebView();
     void loadProgressWashesBar();
     void addressShowsHostAndSecurity();
+    void longHostKeepsItsEnd();
     void barDoesNotCoverThePage();
     void editingEndsWithTheKeyboard();
     void thumbnailCapturedOnLoad();
@@ -184,6 +188,10 @@ private slots:
     void tabGroupRows();
     void tabGroupsCarryAndUngroup();
     void tabSearch();
+    void hiddenTabListsMakeNoRows();
+    void gridPullsFromItsPlaceWithTheKeyboardUp();
+    void searchResultsDragEndsTyping();
+    void openGridTakesTheKeyboardFromThePage();
     void tabsDropOntoGroups();
     void previewGestures();
     void gridGesturesUnderAFinger();
@@ -215,6 +223,7 @@ private slots:
     void listsByDate();
     void downloadNotice();
     void barBannerUnderAFinger();
+    void bannerSwipeTakenAway();
     void linkMenuOnALongPress();
     void linkMenuActions();
     void linkMenuForOtherApps();
@@ -225,6 +234,7 @@ private slots:
     void historyPage();
     void searchFieldsKeepTheKeyboard();
     void bookmarksPage();
+    void titlesWithTagsShowAsWritten();
     void settingsPage();
     void appearanceSettingsPage();
     void startPageSettingsPage();
@@ -9562,6 +9572,228 @@ void tst_qmlload::siteDetailsPermissions()
     QVERIFY(!rowShown(SitePermissions::Cookies));
     QCOMPARE(reloads(), afterSwitch + 1);
     QVERIFY(find(QStringLiteral("siteTrackingSwitch"))->property("checked").toBool());
+}
+
+void tst_qmlload::startPageWithNoSections()
+{
+    m_core->tabs()->newTab(QString());
+    StartPageSettings *settings = m_core->startPageSettings();
+    QObject *hint = find(QStringLiteral("startPagePlaceholder"));
+    m_core->history()->clear();
+    QVERIFY(hint->property("enabled").toBool());
+    settings->setTopSites(false);
+    settings->setBookmarks(false);
+    QVERIFY(hint->property("enabled").toBool());
+    settings->setRecent(false);
+    QVERIFY(!hint->property("enabled").toBool());
+    settings->setTopSites(true);
+    QVERIFY(hint->property("enabled").toBool());
+    settings->setTopSites(false);
+    settings->setBookmarks(true);
+    QVERIFY(hint->property("enabled").toBool());
+}
+
+void tst_qmlload::longTileNamesKeepTheirStart()
+{
+    m_core->bookmarks()->add(QStringLiteral("https://long.example/"),
+                             QStringLiteral("A title much wider than the tile it stands under"));
+    m_core->bookmarks()->add(QStringLiteral("https://short.example/"), QStringLiteral("Short"));
+    m_core->tabs()->newTab(QString());
+    QMap<QString, QObject *> names;
+    for (QObject *tile : findAll(QStringLiteral("bookmarkTile"))) {
+        names.insert(tile->property("url").toString(),
+                     findObjects(tile, QStringLiteral("siteTileName")).first());
+    }
+    QCOMPARE(names.count(), 2);
+    QObject *longName = names.value(QStringLiteral("https://long.example/"));
+    QVERIFY(longName->property("implicitWidth").toReal() > longName->property("width").toReal());
+    QVERIFY(longName->property("truncated").toBool());
+    QVERIFY(longName->property("contentWidth").toReal() <= longName->property("width").toReal());
+    QCOMPARE(longName->property("elide").toInt(), int(Qt::ElideRight));
+    QVERIFY(!names.value(QStringLiteral("https://short.example/"))->property("truncated").toBool());
+}
+
+void tst_qmlload::startPageTakesTouchesAboveTheBar()
+{
+    m_core->tabs()->newTab(QString());
+    auto *root = qobject_cast<QQuickItem *>(m_window.data());
+    FingerWindow host(root);
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    auto *bar = qobject_cast<QQuickItem *>(find(QStringLiteral("navigationBar")));
+    QQmlComponent component(m_engine.data());
+    component.setData("import QtQuick 2.6\n"
+                      "MouseArea { property int taps: 0; anchors.fill: parent; onClicked: ++taps }",
+                      QUrl());
+    QScopedPointer<QQuickItem> area(qobject_cast<QQuickItem *>(component.create()));
+    QVERIFY2(area, qPrintable(component.errorString()));
+    area->setParentItem(qobject_cast<QQuickItem *>(find(QStringLiteral("startPage"))));
+    const QPoint above = bar->mapToScene(QPointF(bar->width() / 2, -10)).toPoint();
+    QTest::mouseClick(host.window(), Qt::LeftButton, Qt::NoModifier, above);
+    QCOMPARE(area->property("taps").toInt(), 1);
+
+    QObject *page = find(QStringLiteral("browserPage"));
+    const QPoint onBar = centreOf(bar);
+    drag(host.window(), onBar, onBar - QPoint(0, 3 * page->property("pullThreshold").toInt()));
+    QVERIFY(page->property("tabsOpen").toBool());
+}
+
+void tst_qmlload::longHostKeepsItsEnd()
+{
+    TabModel *tabs = m_core->tabs();
+    QObject *label = find(QStringLiteral("addressLabel"));
+    const auto show = [&](const QString &url) {
+        tabs->updateUrl(tabs->activeTabId(), url);
+        find(QStringLiteral("addressRow"))
+            ->setProperty("maximumWidth", label->property("implicitWidth").toReal() / 2);
+    };
+    show(QStringLiteral("https://www.mybank.com.account-check.example/login"));
+    QCOMPARE(label->property("text").toString(),
+             QStringLiteral("mybank.com.account-check.example"));
+    QVERIFY(label->property("truncated").toBool());
+    QCOMPARE(label->property("elide").toInt(), int(Qt::ElideLeft));
+
+    show(QStringLiteral("data:text/plain,anything/https://mybank.com"));
+    QVERIFY(label->property("truncated").toBool());
+    QCOMPARE(label->property("elide").toInt(), int(Qt::ElideRight));
+
+    tabs->newTab(QString());
+    QCOMPARE(label->property("text").toString(), QStringLiteral("Search or enter address"));
+    QCOMPARE(label->property("elide").toInt(), int(Qt::ElideRight));
+}
+
+void tst_qmlload::hiddenTabListsMakeNoRows()
+{
+    TabModel *tabs = m_core->tabs();
+    tabs->closeTabById(tabs->newTab(QStringLiteral("https://gone.example/")));
+    QCOMPARE(m_core->tabSearch()->count(), 1);
+    QCOMPARE(tabs->closedTabs()->count(), 1);
+    QObject *results = find(QStringLiteral("tabSearchList"));
+    QObject *closed = find(QStringLiteral("closedTabList"));
+    QCOMPARE(results->property("count").toInt(), 0);
+    QCOMPARE(closed->property("count").toInt(), 0);
+
+    pullUpToTabs();
+    QCOMPARE(results->property("count").toInt(), 0);
+    QCOMPARE(closed->property("count").toInt(), 0);
+    QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
+    QCOMPARE(closed->property("count").toInt(), 1);
+    QObject *panel = find(QStringLiteral("recentlyClosedPanel"));
+    panel->setProperty("moving", true);
+    QMetaObject::invokeMethod(panel, "hide");
+    QCOMPARE(closed->property("count").toInt(), 1);
+    panel->setProperty("moving", false);
+    QCOMPARE(closed->property("count").toInt(), 0);
+
+    find(QStringLiteral("tabSearchField"))->setProperty("text", QStringLiteral("qwant"));
+    QMetaObject::invokeMethod(find(QStringLiteral("searchDebounce")), "triggered");
+    QCOMPARE(results->property("count").toInt(), 1);
+    find(QStringLiteral("tabSearchField"))->setProperty("text", QString());
+    QCOMPARE(results->property("count").toInt(), 0);
+}
+
+void tst_qmlload::gridPullsFromItsPlaceWithTheKeyboardUp()
+{
+    QObject *page = find(QStringLiteral("browserPage"));
+    pullUpToTabs();
+    const qreal full = page->property("fullHeight").toReal();
+    QTRY_COMPARE(page->property("tabsOffset").toReal(), full);
+    m_window->setProperty("height", full * 0.6);
+    QCOMPARE(page->property("height").toReal(), full * 0.6);
+    QObject *grid = find(QStringLiteral("tabsView"));
+    evaluate(grid, QStringLiteral("pullStarted()"));
+    evaluate(grid, QStringLiteral("pulled(10)"));
+    QCOMPARE(page->property("tabsOffset").toReal(), full - 10);
+}
+
+void tst_qmlload::searchResultsDragEndsTyping()
+{
+    FingerWindow host(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    QObject *page = find(QStringLiteral("browserPage"));
+    pullUpToTabs();
+    QTRY_COMPARE(page->property("tabsOffset").toReal(), page->property("fullHeight").toReal());
+    auto *field = qobject_cast<QQuickItem *>(find(QStringLiteral("tabSearchField")));
+    field->forceActiveFocus();
+    field->setProperty("text", QStringLiteral("qwant"));
+    QMetaObject::invokeMethod(find(QStringLiteral("searchDebounce")), "triggered");
+    QObject *results = find(QStringLiteral("tabSearchList"));
+    QCOMPARE(results->property("count").toInt(), 1);
+    QVERIFY(field->hasFocus());
+    const QPoint middle = centreOf(results);
+    drag(host.window(), middle, middle - QPoint(0, 200));
+    QVERIFY(!field->hasFocus());
+    QCOMPARE(field->property("text").toString(), QStringLiteral("qwant"));
+    QCOMPARE(results->property("count").toInt(), 1);
+}
+
+void tst_qmlload::openGridTakesTheKeyboardFromThePage()
+{
+    FingerWindow host(m_window.data());
+    QVERIFY(QTest::qWaitForWindowExposed(host.window()));
+    auto *view = qobject_cast<QQuickItem *>(currentWebView());
+    view->forceActiveFocus();
+    QVERIFY(view->hasActiveFocus());
+    pullUpToTabs();
+    QVERIFY(find(QStringLiteral("browserPage"))->property("tabsOpen").toBool());
+    QVERIFY(!view->hasActiveFocus());
+}
+
+void tst_qmlload::bannerSwipeTakenAway()
+{
+    QObject *banner = find(QStringLiteral("tabBanner"));
+    const int behind =
+        m_core->tabs()->newTabBehind(QStringLiteral("https://b.example/"), QStringLiteral("B"));
+    const QString open = QStringLiteral("tabOpened(%1, 'B')").arg(behind);
+    evaluate(find(QStringLiteral("barBanners")), open);
+    FingerWindow host(m_window.data());
+    QQuickWindow &window = *host.window();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_COMPARE(banner->property("opacity").toReal(), 1.0);
+    auto *card = qobject_cast<QQuickItem *>(find(QStringLiteral("bannerBar")));
+    const QPoint across(int(card->width()) / 4, 0);
+    const QPoint grip = centreOf(card) - across;
+    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, grip);
+    for (int step = 1; step <= 24; ++step) {
+        QTest::mouseMove(&window, grip + across * step / 24);
+    }
+    QObject *handle = find(QStringLiteral("bannerHandle"));
+    QVERIFY(handle->property("x").toReal() > 0);
+    evaluate(banner, QStringLiteral("dismiss()"));
+    QTRY_VERIFY(!banner->property("visible").toBool());
+    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, grip);
+    evaluate(find(QStringLiteral("barBanners")), open);
+    QTRY_COMPARE(banner->property("opacity").toReal(), 1.0);
+    QCOMPARE(handle->property("x").toReal(), 0.0);
+}
+
+void tst_qmlload::titlesWithTagsShowAsWritten()
+{
+    const QString title = QStringLiteral("<br>: The Line Break element");
+    const QString url = QStringLiteral("https://developer.example/<br>");
+    m_core->bookmarks()->add(url, title);
+    TabModel *tabs = m_core->tabs();
+    const int page = tabs->newTab(url);
+    tabs->updateTitle(page, title);
+    tabs->closeTabById(page);
+    const auto plain = [this](QObject *row, const char *name) {
+        QObject *label = findObjects(row, QLatin1String(name)).first();
+        return evaluate(label, QStringLiteral("textFormat === Text.PlainText")).toBool() &&
+               label->property("lineCount").toInt() == 1;
+    };
+
+    pullUpToTabs();
+    QMetaObject::invokeMethod(find(QStringLiteral("newTabButton")), "pressAndHold");
+    QObject *closed = find(QStringLiteral("closedTabDelegate"));
+    QVERIFY(plain(closed, "tabRowTitle"));
+    QVERIFY(plain(closed, "tabRowSubtitle"));
+
+    tabs->newTab(QString());
+    QVERIFY(plain(find(QStringLiteral("bookmarkTile")), "siteTileName"));
+
+    openMenuItem(QStringLiteral("bookmarksMenuButton"));
+    QObject *bookmark = find(QStringLiteral("bookmarkDelegate"));
+    QVERIFY(plain(bookmark, "bookmarkTitle"));
+    QVERIFY(plain(bookmark, "bookmarkUrl"));
 }
 
 void tst_qmlload::clearingDropsKeptIcons()

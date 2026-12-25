@@ -197,7 +197,7 @@ Item {
         height: parent.height - headRow.height - footRow.height
         visible: tabsView.searching
         clip: true
-        model: TabSearch
+        model: tabsView.searching ? TabSearch : null
 
         delegate: TabSearchDelegate {
             match: tabsView.searchMatch
@@ -208,6 +208,8 @@ Item {
             enabled: TabSearch.count === 0
             text: qsTr("No matching tabs")
         }
+
+        onDragStarted: searchField.focus = false
 
         VerticalScrollDecorator {}
     }

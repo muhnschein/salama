@@ -68,7 +68,8 @@ BackgroundItem {
         }
         horizontalAlignment: Text.AlignHCenter
         text: tile.title.length > 0 ? tile.title : tile.host
-        truncationMode: TruncationMode.Fade
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
         font.pixelSize: Theme.fontSizeExtraSmall
         color: tile.highlighted ? Theme.highlightColor : Theme.primaryColor
     }

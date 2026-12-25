@@ -8,6 +8,16 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 ### Changed
 - Site icons in the start page, History, bookmarks and tab lists are kept on the phone for 30 days instead of being fetched again after every start. Clear browsing data removes them (#96)
 
+### Fixed
+- Salama no longer contacts the sites of open and recently closed tabs at every start to load icons for lists nobody sees (#97)
+- A long site name in the address bar is cut at its start, not its end, so the part that says whose site it is stays visible (#98)
+- Long names under start page tiles end in "…" instead of losing both ends (#83)
+- Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
+- Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)
+- Taps and scrolls just above the address bar work on the start page (#105)
+- The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
+- With every section switched off, the start page stays empty instead of saying "Nothing here yet" (#122)
+
 ## [0.10.0] - 2026-12-10
 
 ### Added

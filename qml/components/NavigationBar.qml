@@ -322,7 +322,7 @@ Item {
 
         objectName: "navigationBarGesture"
         bar: navigationBar
-        reaching: !navigationBar.paneUp
+        reaching: !navigationBar.paneUp && navigationBar.view !== null
         anchors {
             left: parent.left
             right: parent.right

@@ -20,6 +20,8 @@ Item {
     property real iconSize: Theme.iconSizeSmallPlus
     readonly property real spacing: Theme.paddingSmall
     readonly property real muteGap: Theme.paddingMedium
+    readonly property string shownAddress: SearchSettings.displayAddress(url)
+    readonly property bool showsHost: shownAddress !== url
 
     width: row.width
     height: row.height
@@ -64,9 +66,9 @@ Item {
             width: Math.min(implicitWidth, address.maximumWidth
                             - (securityIcon.visible ? securityIcon.width + address.spacing : 0)
                             - (muteIcon.visible ? 2 * (muteIcon.width + address.muteGap) : 0))
-            text: address.url.length > 0 ? SearchSettings.displayAddress(address.url)
+            text: address.url.length > 0 ? address.shownAddress
                                          : qsTr("Search or enter address")
-            truncationMode: TruncationMode.Fade
+            elide: address.showsHost ? Text.ElideLeft : Text.ElideRight
             color: address.pressed ? Theme.highlightColor : Theme.primaryColor
             font.pixelSize: address.fontSize
         }
