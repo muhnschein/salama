@@ -45,8 +45,8 @@ private slots:
     void closeAllTabs();
     void urlUpdatesAndVisits();
     void requestedUrlIsNoVisit();
-    void bareHostIsItsRootPage_data();
-    void bareHostIsItsRootPage();
+    void addressWithoutPathIsNoVisit_data();
+    void addressWithoutPathIsNoVisit();
     void titleAndFavicon();
     void persistenceRoundTrip();
     void thumbnailsAreCapturedPerTab();
@@ -405,32 +405,35 @@ void tst_tabmodel::urlUpdatesAndVisits()
     QCOMPARE(model.activeUrl(), QStringLiteral("https://b.example/next"));
 }
 
-void tst_tabmodel::bareHostIsItsRootPage_data()
+void tst_tabmodel::addressWithoutPathIsNoVisit_data()
 {
-    QTest::addColumn<QString>("reported");
+    QTest::addColumn<QString>("typed");
     QTest::addColumn<QString>("page");
     QTest::newRow("host") << QStringLiteral("https://example.org")
                           << QStringLiteral("https://example.org/");
+    QTest::newRow("upgraded") << QStringLiteral("http://example.org")
+                              << QStringLiteral("https://example.org/");
+    QTest::newRow("redirected") << QStringLiteral("http://example.org")
+                                << QStringLiteral("https://www.example.org/en");
     QTest::newRow("port") << QStringLiteral("http://nas:5000")
                           << QStringLiteral("http://nas:5000/");
     QTest::newRow("query") << QStringLiteral("https://example.org?q=a/b")
                            << QStringLiteral("https://example.org/?q=a/b");
     QTest::newRow("fragment") << QStringLiteral("https://example.org#a")
                               << QStringLiteral("https://example.org/#a");
-    QTest::newRow("path") << QStringLiteral("https://example.org/a")
-                          << QStringLiteral("https://example.org/a");
-    QTest::newRow("file") << QStringLiteral("file:///a") << QStringLiteral("file:///a");
 }
 
-void tst_tabmodel::bareHostIsItsRootPage()
+void tst_tabmodel::addressWithoutPathIsNoVisit()
 {
-    QFETCH(QString, reported);
+    QFETCH(QString, typed);
     QFETCH(QString, page);
     TabModel model(nullptr);
     QSignalSpy visitedSpy(&model, &TabModel::visited);
     const int tab = model.newTab(QString());
-    model.request(tab, reported);
-    model.updateUrl(tab, reported);
+    model.request(tab, typed);
+    model.updateUrl(tab, typed);
+    QCOMPARE(visitedSpy.count(), 0);
+    QCOMPARE(model.activeUrl(), typed);
     model.updateUrl(tab, page);
     QCOMPARE(visitedSpy.count(), 1);
     QCOMPARE(visitedSpy.first().first().toString(), page);

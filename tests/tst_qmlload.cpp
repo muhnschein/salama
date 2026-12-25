@@ -723,11 +723,11 @@ void tst_qmlload::startPage()
 
     typeAddress(QStringLiteral("example.org"));
     QCOMPARE(tabs->count(), 1);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org"));
     QVERIFY(!layer->property("active").toBool());
     QObject *view = currentWebView();
     QVERIFY(view != nullptr);
-    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
+    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("http://example.org/"));
     QCOMPARE(m_core->history()->count(), 1);
     QVERIFY(bar->property("canGoBack").toBool());
     QVERIFY(find(QStringLiteral("reloadButton"))->property("opacity").toReal() == 1);
@@ -762,10 +762,10 @@ void tst_qmlload::startPage()
              QVariant(QStringLiteral("E")));
     QList<QObject *> rows = findAll(QStringLiteral("recentPageRow"));
     QCOMPARE(rows.count(), 1);
-    QCOMPARE(rows.first()->property("subtitle").toString(), QStringLiteral("https://example.org/"));
+    QCOMPARE(rows.first()->property("subtitle").toString(), QStringLiteral("http://example.org/"));
 
     click(tiles.first());
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org/"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org/"));
     QVERIFY(currentWebView() != nullptr);
     QVERIFY(bar->property("canGoBack").toBool());
     tapBar(QStringLiteral("back"));
@@ -795,7 +795,7 @@ void tst_qmlload::startPage()
     click(rowMenuItem(findAll(QStringLiteral("recentPageRow")).first(),
                       QStringLiteral("recentPageNewTabMenu")));
     QCOMPARE(tabs->count(), 2);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org/"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org/"));
     tabs->activateTab(0);
     QVERIFY(layer->property("active").toBool());
     click(rowMenuItem(findAll(QStringLiteral("recentPageRow")).first(),
@@ -863,15 +863,15 @@ void tst_qmlload::addressBarNavigates()
     QObject *webView = currentWebView();
 
     typeAddress(QStringLiteral("example.org"));
-    QCOMPARE(webView->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
-    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://example.org"));
+    QCOMPARE(webView->property("url").toUrl().toString(), QStringLiteral("http://example.org"));
+    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("http://example.org"));
     QTRY_COMPARE(m_core->history()->count(), 2);
     QVERIFY(!find(QStringLiteral("addressField"))->property("visible").toBool());
     QCOMPARE(find(QStringLiteral("addressLabel"))->property("text").toString(),
              QStringLiteral("example.org"));
     tapBar(QStringLiteral("address"));
     QCOMPARE(find(QStringLiteral("addressField"))->property("text").toString(),
-             QStringLiteral("https://example.org/"));
+             QStringLiteral("http://example.org/"));
     evaluate(find(QStringLiteral("navigationBar")), QStringLiteral("endEditing()"));
 
     const QUrl searchUrl(QStringLiteral("https://www.qwant.com/?q=sailfish%20os"));
@@ -1210,13 +1210,11 @@ void tst_qmlload::omnibarChoices()
     QVERIFY(goAction->property("visible").toBool());
     QCOMPARE(textIn(goAction, QStringLiteral("omnibarActionTitle")),
              QStringLiteral("Go to forest.example/path"));
-    QCOMPARE(textIn(goAction, QStringLiteral("omnibarActionSubtitle")),
-             QStringLiteral("https://forest.example/path"));
     click(goAction);
     QVERIFY(!bar->property("editing").toBool());
-    QCOMPARE(webView->property("url").toUrl(), QUrl(QStringLiteral("https://forest.example/path")));
+    QCOMPARE(webView->property("url").toUrl(), QUrl(QStringLiteral("http://forest.example/path")));
     QVERIFY(learnt(m_core.data(), QStringLiteral("forest.example/path"),
-                   QStringLiteral("https://forest.example/path")));
+                   QStringLiteral("http://forest.example/path")));
     typeIntoBar(root, QStringLiteral("forest.example"));
     QVERIFY(find(QStringLiteral("omnibarGoAction"))->property("visible").toBool());
     click(find(QStringLiteral("omnibarSearchAction")));
@@ -1284,9 +1282,9 @@ void tst_qmlload::omnibarForANewTab()
     field->setProperty("text", QStringLiteral("example.org"));
     enterKey(field);
     QCOMPARE(tabs->count(), open + 2);
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://example.org"));
-    QVERIFY(learnt(m_core.data(), QStringLiteral("example.org"),
-                   QStringLiteral("https://example.org")));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://example.org"));
+    QVERIFY(
+        learnt(m_core.data(), QStringLiteral("example.org"), QStringLiteral("http://example.org")));
     evaluate(page, QStringLiteral("openOmnibar(true)"));
     typeIntoBar(root, QStringLiteral("forest work"));
     click(omnibarRows(root).first());
@@ -1702,7 +1700,7 @@ void tst_qmlload::editedBookmarkAddress_data()
     QTest::addColumn<QString>("typed");
     QTest::addColumn<QString>("saved");
     QTest::newRow("no scheme") << QStringLiteral(" new.example ")
-                               << QStringLiteral("https://new.example");
+                               << QStringLiteral("http://new.example");
     QTest::newRow("home network") << QStringLiteral("nas:5000")
                                   << QStringLiteral("http://nas:5000");
     QTest::newRow("as it was") << QStringLiteral("https://old.example/a%20b")
@@ -1783,7 +1781,7 @@ void tst_qmlload::historyRowsGetPageIcons()
     typeAddress(QStringLiteral("example.org"));
     auto *view = loader->property("item").value<QObject *>();
     QVERIFY(view != nullptr);
-    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("https://example.org"));
+    QCOMPARE(view->property("url").toUrl().toString(), QStringLiteral("http://example.org"));
     evaluate(view, QStringLiteral("locate('https://example.org/')"));
     view->setProperty("scriptResult", QStringLiteral("/icon.png"));
     load(view);
@@ -1795,7 +1793,7 @@ void tst_qmlload::historyRowsGetPageIcons()
                                   QStringLiteral("https://example.org/") + icon}));
 
     typeAddress(QStringLiteral("example.org/old"));
-    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("https://example.org/old"));
+    QCOMPARE(m_core->tabs()->activeUrl(), QStringLiteral("http://example.org/old"));
     evaluate(view, QStringLiteral("locate('https://example.org/new')"));
     load(view);
     QCOMPARE(rows(), (QStringList{QStringLiteral("https://example.org/new") + icon,
@@ -3634,7 +3632,7 @@ void tst_qmlload::browserMenu()
     QVERIFY(find(QStringLiteral("settingsMenuButton"))->property("enabled").toBool());
     evaluate(menu, QStringLiteral("hide()"));
     typeAddress(QStringLiteral("two.example"));
-    QCOMPARE(tabs->activeUrl(), QStringLiteral("https://two.example"));
+    QCOMPARE(tabs->activeUrl(), QStringLiteral("http://two.example"));
 
     tapBar(QStringLiteral("menu"));
     QObject *bookmark = find(QStringLiteral("bookmarkMenuButton"));

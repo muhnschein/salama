@@ -44,6 +44,14 @@ bool isDomain(const QString &host)
     return named.match(host).hasMatch();
 }
 
+bool isHomeDomain(const QString &host)
+{
+    static const QRegularExpression home(
+        QStringLiteral("\\.(?:home|home\\.arpa|internal|lan|local)$"),
+        QRegularExpression::CaseInsensitiveOption);
+    return home.match(host).hasMatch();
+}
+
 bool isMachineName(const QString &host)
 {
     static const QRegularExpression name(QStringLiteral("^(?![0-9]+$|0[xX][0-9a-fA-F]*$)[^.]+$"));
@@ -184,10 +192,10 @@ QString SearchSettings::addressFor(const QString &text)
     if (host.isEmpty() || (!port.isEmpty() && port.toInt() == 0)) {
         return {};
     }
-    if (isDomain(host)) {
+    if (isDomain(host) && !port.isEmpty() && !isHomeDomain(host)) {
         return QUrl(QStringLiteral("https://") + text, QUrl::TolerantMode).toString();
     }
-    if (isIpAddress(host) || host == QLatin1String("localhost") ||
+    if (isDomain(host) || isIpAddress(host) || host == QLatin1String("localhost") ||
         (!port.isEmpty() && isMachineName(host))) {
         return QUrl(QStringLiteral("http://") + text, QUrl::TolerantMode).toString();
     }

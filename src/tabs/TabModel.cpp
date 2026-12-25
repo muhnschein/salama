@@ -23,14 +23,10 @@ namespace Salama {
 
 namespace {
 
-QString withRootPath(const QString &url)
+bool lacksPath(const QString &url)
 {
-    static const QRegularExpression bareHost(QStringLiteral("^https?://[^/?#]+(?=[?#]|$)"));
-    const QRegularExpressionMatch match = bareHost.match(url);
-    if (!match.hasMatch()) {
-        return url;
-    }
-    return match.captured() + QLatin1Char('/') + url.mid(match.capturedEnd());
+    static const QRegularExpression bareHost(QStringLiteral("^https?://[^/?#]+(?:[?#]|$)"));
+    return bareHost.match(url).hasMatch();
 }
 
 }
@@ -539,20 +535,19 @@ QString TabModel::groupNameOf(int tabId) const
 
 void TabModel::updateUrl(int tabId, const QString &url)
 {
-    if (url.isEmpty() || isExternalUrl(url)) {
+    if (url.isEmpty() || isExternalUrl(url) || lacksPath(url)) {
         return;
     }
     const int index = indexOf(tabId);
     if (index < 0) {
         return;
     }
-    const QString page = withRootPath(url);
     const bool awaited = m_awaitingVisit.removeAll(tabId) > 0;
-    if (!awaited && m_tabs.at(index).url == page) {
+    if (!awaited && m_tabs.at(index).url == url) {
         return;
     }
-    showUrl(index, page);
-    emit visited(page);
+    showUrl(index, url);
+    emit visited(url);
 }
 
 void TabModel::request(int tabId, const QString &url)

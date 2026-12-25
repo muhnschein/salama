@@ -14,6 +14,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 - Searching History finds words in any script regardless of upper or lower case, and several words in any order, like the address bar (#92)
 - Typing a number such as 1984 or 3.14, or an e-mail address, now searches instead of opening a strange address (#93)
 - Home network names with a port, such as nas:5000, IPv6 addresses in brackets, and addresses with ? or # right after the name now open instead of going to the search engine (#113)
+- A site without HTTPS, such as a router's page, can be opened by typing its name. HTTPS is still tried first, and HTTPS-Only Mode asks before going on without it (#139)
 - A site's front page is no longer listed twice in History, with and without the final slash (#84)
 
 ## [0.10.0] - 2026-12-10

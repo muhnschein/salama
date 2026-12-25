@@ -177,9 +177,9 @@ void tst_settings::urlForInput_data()
     QTest::newRow("http") << QStringLiteral("http://example.org")
                           << QStringLiteral("http://example.org");
     QTest::newRow("about") << QStringLiteral("about:blank") << QStringLiteral("about:blank");
-    QTest::newRow("host") << QStringLiteral("example.org") << QStringLiteral("https://example.org");
+    QTest::newRow("host") << QStringLiteral("example.org") << QStringLiteral("http://example.org");
     QTest::newRow("host path") << QStringLiteral("example.org/path?q=1")
-                               << QStringLiteral("https://example.org/path?q=1");
+                               << QStringLiteral("http://example.org/path?q=1");
     QTest::newRow("host port") << QStringLiteral("example.org:8443")
                                << QStringLiteral("https://example.org:8443");
     QTest::newRow("localhost") << QStringLiteral("localhost:8080")
@@ -187,7 +187,7 @@ void tst_settings::urlForInput_data()
     QTest::newRow("ipv4") << QStringLiteral("192.168.1.1/admin")
                           << QStringLiteral("http://192.168.1.1/admin");
     QTest::newRow("trimmed") << QStringLiteral("  example.org  ")
-                             << QStringLiteral("https://example.org");
+                             << QStringLiteral("http://example.org");
     QTest::newRow("word") << QStringLiteral("sailfish")
                           << QStringLiteral("https://www.qwant.com/?q=sailfish");
     QTest::newRow("words") << QStringLiteral("jolla phone 2026")
@@ -224,12 +224,18 @@ void tst_settings::urlForInput_data()
     QTest::newRow("domain port") << QStringLiteral("nas.example:5000")
                                  << QStringLiteral("https://nas.example:5000");
     QTest::newRow("host query") << QStringLiteral("example.org?q=1")
-                                << QStringLiteral("https://example.org?q=1");
+                                << QStringLiteral("http://example.org?q=1");
     QTest::newRow("host fragment")
-        << QStringLiteral("example.org#a") << QStringLiteral("https://example.org#a");
+        << QStringLiteral("example.org#a") << QStringLiteral("http://example.org#a");
     QTest::newRow("ipv6") << QStringLiteral("[::1]:80") << QStringLiteral("http://[::1]:80");
     QTest::newRow("at in path") << QStringLiteral("example.org/@me")
-                                << QStringLiteral("https://example.org/@me");
+                                << QStringLiteral("http://example.org/@me");
+    QTest::newRow("home name port")
+        << QStringLiteral("octopi.local:5000") << QStringLiteral("http://octopi.local:5000");
+    QTest::newRow("home domain port")
+        << QStringLiteral("tv.home.arpa:8123/a") << QStringLiteral("http://tv.home.arpa:8123/a");
+    QTest::newRow("public name like home")
+        << QStringLiteral("local.example:8443") << QStringLiteral("https://local.example:8443");
 }
 
 void tst_settings::urlForInput()

@@ -111,8 +111,12 @@ Item {
 
     function resolve() {
         if (String(url) !== location) {
-            location = String(url)
-            urlChanged()
+            location = String(url).replace(/^(https?:\/\/[^\/?#]+)(?=[?#]|$)/, "$1/")
+            if (String(url) === location) {
+                urlChanged()
+            } else {
+                url = location
+            }
         }
     }
 

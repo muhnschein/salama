@@ -679,7 +679,7 @@ void tst_searchengines::typedTextWithAnAddedEngine()
              QStringLiteral("https://www.seek.example/look/forest%20fires/"));
     QVERIFY(!search->isAddress(QStringLiteral("forest fires")));
     QCOMPARE(search->urlForInput(QStringLiteral("example.org/page")),
-             QStringLiteral("https://example.org/page"));
+             QStringLiteral("http://example.org/page"));
     QVERIFY(search->isAddress(QStringLiteral("example.org/page")));
 
     QVERIFY(list->addFoundEngine(
