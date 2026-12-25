@@ -689,11 +689,10 @@ void DownloadModel::removeLeftovers(const QString &path) const
         return;
     }
     const QFileInfo target(path);
-    QStringList leftovers = partialFiles(target);
-    if (target.isFile() && target.size() == 0) {
-        leftovers.append(path);
-    }
-    for (const QString &leftover : qAsConst(leftovers)) {
+    const bool placeholder = target.isFile() && target.size() == 0;
+    const QStringList leftovers =
+        partialFiles(target) + (placeholder ? QStringList(path) : QStringList());
+    for (const QString &leftover : leftovers) {
         if (!QFile::remove(leftover)) {
             qWarning() << "DownloadModel: cannot delete" << leftover;
         }
