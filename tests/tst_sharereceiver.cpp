@@ -27,6 +27,8 @@ private slots:
     void noBusNoService();
     void openUrl_data();
     void openUrl();
+    void linkFromAnotherAppKeepsOddCharacters_data();
+    void linkFromAnotherAppKeepsOddCharacters();
     void openHeldUntilReady();
     void openWithoutUrlsRaises();
     void openAdaptorAnswersDesktopMethod();
@@ -173,6 +175,29 @@ void tst_sharereceiver::openUrl()
     }
     QCOMPARE(got, expected);
     QCOMPARE(raises.count(), 0);
+}
+
+void tst_sharereceiver::linkFromAnotherAppKeepsOddCharacters_data()
+{
+    QTest::addColumn<QString>("tapped");
+
+    QTest::newRow("space") << QStringLiteral("https://files.example/Annual%20report.pdf");
+    QTest::newRow("bar") << QStringLiteral("https://fonts.example/css?family=Roboto|Open+Sans");
+    QTest::newRow("braces") << QStringLiteral("https://shop.example/?filter={red}");
+    QTest::newRow("percent") << QStringLiteral("https://shop.example/?q=100%&page=2");
+}
+
+void tst_sharereceiver::linkFromAnotherAppKeepsOddCharacters()
+{
+    QFETCH(QString, tapped);
+    ShareReceiver receiver;
+    receiver.setReady();
+    QSignalSpy spy(&receiver, &ShareReceiver::linkShared);
+    receiver.open({QUrl(tapped).toString()});
+    receiver.receive(browserShare(tapped));
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(QUrl(spy.at(0).first().toString()), QUrl(tapped));
+    QCOMPARE(QUrl(spy.at(1).first().toString()), QUrl(tapped));
 }
 
 void tst_sharereceiver::openHeldUntilReady()
