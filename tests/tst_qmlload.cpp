@@ -266,6 +266,10 @@ private slots:
     void siteExceptionsAskEachTime();
     void menuHeadOpensSiteDetails();
     void siteDetailsConnection();
+    void brokenConnectionIsMarkedEverywhere_data();
+    void brokenConnectionIsMarkedEverywhere();
+    void certificateWithoutANameIsSecure();
+    void siteDetailsInReaderView();
     void siteDetailsTrackingProtection();
     void siteDetailsPermissions();
     void tutorialOnFirstStart();
@@ -1467,7 +1471,7 @@ void tst_qmlload::addressShowsHostAndSecurity()
 
     auto *security = webView->property("security").value<QObject *>();
     QVERIFY(security != nullptr);
-    security->setProperty("allGood", false);
+    security->setProperty("isBroken", true);
     QVERIFY(bar->property("tlsBroken").toBool());
     QVERIFY(warning->property("visible").toBool());
 
@@ -1487,7 +1491,7 @@ void tst_qmlload::addressShowsHostAndSecurity()
     m_core->tabs()->newTab(QStringLiteral("http://plain.example/"));
     QObject *plainView = currentWebView();
     QVERIFY(plainView != webView);
-    plainView->property("security").value<QObject *>()->setProperty("allGood", false);
+    plainView->property("security").value<QObject *>()->setProperty("isBroken", true);
     QCOMPARE(find(QStringLiteral("addressLabel"))->property("text").toString(),
              QStringLiteral("plain.example"));
     QVERIFY(!bar->property("tlsBroken").toBool());
@@ -3871,13 +3875,13 @@ void tst_qmlload::menuNamesThePage()
     tabs->updateTitle(front, title);
 
     auto *security = currentWebView()->property("security").value<QObject *>();
-    security->setProperty("allGood", false);
+    security->setProperty("isBroken", true);
     QVERIFY(menu->property("tlsBroken").toBool());
     QCOMPARE(item("menuPageSecurity")->property("source").toString(),
              QStringLiteral("image://theme/icon-s-filled-warning"));
     QCOMPARE(item("menuPageSecurity")->property("color").value<QColor>(),
              evaluate(menu, QStringLiteral("Theme.errorColor")).value<QColor>());
-    security->setProperty("allGood", true);
+    security->setProperty("isBroken", false);
     QVERIFY(!menu->property("tlsBroken").toBool());
 
     QObject *copy = find(QStringLiteral("copyAddressButton"));
@@ -4291,7 +4295,7 @@ void tst_qmlload::readerView()
     QCOMPARE(tabs->activeUrl(), story);
     QCOMPARE(m_core->history()->count(), visits);
     QObject *bar = find(QStringLiteral("navigationBar"));
-    evaluate(webView, QStringLiteral("security.allGood = false"));
+    evaluate(webView, QStringLiteral("security.isSecure = false"));
     QVERIFY(!bar->property("tlsBroken").toBool());
     const int checks = runs(engine->readerableScript());
     load();
@@ -4316,7 +4320,7 @@ void tst_qmlload::readerView()
     QVERIFY(!reader->property("active").toBool());
     QVERIFY(!button->property("checked").toBool());
     QVERIFY(bar->property("tlsBroken").toBool());
-    evaluate(webView, QStringLiteral("security.allGood = true"));
+    evaluate(webView, QStringLiteral("security.isSecure = true"));
     QVERIFY(!bar->property("tlsBroken").toBool());
     QVERIFY(!reader->property("readerable").toBool());
     tapBar(QStringLiteral("menu"));
@@ -6207,10 +6211,6 @@ void tst_qmlload::searchEnginesFound()
     QVERIFY(!find(QStringLiteral("searchSettingsPulley"))->property("visible").toBool());
 }
 
-void tst_qmlload::searchEnginesAdd()
-{
-    SearchSettings *search = m_core->searchSettings();
-    SearchEngines *list = m_core->searchEngines();
 void tst_qmlload::searchEnginesNotFoundWithoutHistory()
 {
     const auto offer = [this]() {
@@ -6225,6 +6225,10 @@ void tst_qmlload::searchEnginesNotFoundWithoutHistory()
     QCOMPARE(offer(), QStringList{QStringLiteral("Find")});
 }
 
+void tst_qmlload::searchEnginesAdd()
+{
+    SearchSettings *search = m_core->searchSettings();
+    SearchEngines *list = m_core->searchEngines();
     QObject *view = currentWebView();
     DescriptionServer server(descriptions());
     QVERIFY(server.isListening());
@@ -7089,10 +7093,6 @@ void tst_qmlload::clearDataDialog()
     QCOMPARE(notification(3, QStringLiteral("value")), QStringLiteral("cache"));
 }
 
-void tst_qmlload::coverSettingsPage()
-{
-    openMenuItem(QStringLiteral("settingsMenuButton"));
-    QObject *entry = find(QStringLiteral("coverSettingsEntry"));
 void tst_qmlload::clearingARangeTakesItsClosedTabs()
 {
     {
@@ -7159,6 +7159,10 @@ void tst_qmlload::clearingHistoryForgetsOfferedEngines()
     QCOMPARE(foundTitles(m_core->searchEngines()), QStringList());
 }
 
+void tst_qmlload::coverSettingsPage()
+{
+    openMenuItem(QStringLiteral("settingsMenuButton"));
+    QObject *entry = find(QStringLiteral("coverSettingsEntry"));
     click(entry);
     QObject *page = currentPage();
     QCOMPARE(page->objectName(), QStringLiteral("coverSettingsPage"));
@@ -9328,7 +9332,7 @@ void tst_qmlload::siteDetailsConnection()
     security()->setProperty("subjectDisplayName", QStringLiteral("www.qwant.com"));
 
     const QColor error = evaluate(page, QStringLiteral("Theme.errorColor")).value<QColor>();
-    security()->setProperty("allGood", false);
+    security()->setProperty("isBroken", true);
     security()->setProperty("notValidAtThisTime", true);
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
     QCOMPARE(textOf(page, "siteSecurityDetail"),
@@ -9359,7 +9363,7 @@ void tst_qmlload::siteDetailsConnection()
     security()->setProperty("validState", false);
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
     security()->setProperty("validState", true);
-    security()->setProperty("allGood", true);
+    security()->setProperty("isBroken", false);
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
     popPage();
 
@@ -9388,6 +9392,106 @@ void tst_qmlload::siteDetailsConnection()
     QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
     QVERIFY(!shownIn(page, "siteConnectionDetails"));
     popPage();
+}
+
+void tst_qmlload::brokenConnectionIsMarkedEverywhere_data()
+{
+    QTest::addColumn<QByteArray>("flag");
+    QTest::addColumn<bool>("value");
+
+    QTest::newRow("not secure") << QByteArray("isSecure") << false;
+    QTest::newRow("broken") << QByteArray("isBroken") << true;
+    QTest::newRow("another site") << QByteArray("domainMismatch") << true;
+    QTest::newRow("expired") << QByteArray("notValidAtThisTime") << true;
+    QTest::newRow("untrusted") << QByteArray("untrusted") << true;
+    QTest::newRow("weak cipher") << QByteArray("usesWeakCrypto") << true;
+    QTest::newRow("mixed scripts") << QByteArray("loadedMixedActiveContent") << true;
+    QTest::newRow("mixed pictures") << QByteArray("loadedMixedDisplayContent") << true;
+}
+
+void tst_qmlload::brokenConnectionIsMarkedEverywhere()
+{
+    QFETCH(QByteArray, flag);
+    QFETCH(bool, value);
+    QObject *bar = find(QStringLiteral("navigationBar"));
+    QObject *menu = find(QStringLiteral("browserMenu"));
+    auto *security = currentWebView()->property("security").value<QObject *>();
+    QCOMPARE(security->property(flag.constData()), QVariant(!value));
+    QVERIFY(!bar->property("tlsBroken").toBool());
+    security->setProperty(flag.constData(), value);
+    QVERIFY(bar->property("tlsBroken").toBool());
+    QVERIFY(menu->property("tlsBroken").toBool());
+    tapBar(QStringLiteral("menu"));
+    click(find(QStringLiteral("menuHeaderDetails")));
+    QObject *page = currentPage();
+    QCOMPARE(page->objectName(), QStringLiteral("siteDetailsPage"));
+    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
+    security->setProperty(flag.constData(), !value);
+    QVERIFY(!bar->property("tlsBroken").toBool());
+    QVERIFY(!menu->property("tlsBroken").toBool());
+    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is secure"));
+}
+
+void tst_qmlload::certificateWithoutANameIsSecure()
+{
+    auto *security = currentWebView()->property("security").value<QObject *>();
+    security->setProperty("subjectDisplayName", QStringLiteral("www.qwant.com"));
+    QVERIFY(security->property("allGood").toBool());
+    security->setProperty("subjectDisplayName", QString());
+    QVERIFY(!security->property("allGood").toBool());
+
+    QVERIFY(!find(QStringLiteral("navigationBar"))->property("tlsBroken").toBool());
+    QVERIFY(!find(QStringLiteral("browserMenu"))->property("tlsBroken").toBool());
+    tapBar(QStringLiteral("menu"));
+    click(find(QStringLiteral("menuHeaderDetails")));
+    QCOMPARE(currentPage()->objectName(), QStringLiteral("siteDetailsPage"));
+    QCOMPARE(textOf(currentPage(), "siteSecurityTitle"), QStringLiteral("Connection is secure"));
+}
+
+void tst_qmlload::siteDetailsInReaderView()
+{
+    QObject *view = currentWebView();
+    const auto details = [this]() {
+        tapBar(QStringLiteral("menu"));
+        click(find(QStringLiteral("menuHeaderDetails")));
+        return currentPage();
+    };
+    const auto read = [this, view](const QString &address) {
+        evaluate(view, QStringLiteral(
+                           "locate('data:text/html;charset=utf-8,' + encodeURIComponent("
+                           "Reader.page(JSON.stringify({ content: '<p>Words</p>', length: 5 }),"
+                           " '%1', 'A story', '', {})))")
+                           .arg(address));
+        QVERIFY(view->property("reader").value<QObject *>()->property("active").toBool());
+        QCOMPARE(m_core->tabs()->activeUrl(), address);
+    };
+    auto *security = view->property("security").value<QObject *>();
+    security->setProperty("isSecure", false);
+    for (const char *flag : {"domainMismatch", "notValidAtThisTime", "untrusted"}) {
+        security->setProperty(flag, true);
+    }
+    security->setProperty("cipherName", QStringLiteral("TLS_AES_128_GCM_SHA256"));
+
+    read(QStringLiteral("https://example.com/story"));
+    QObject *page = details();
+    QCOMPARE(page->objectName(), QStringLiteral("siteDetailsPage"));
+    QCOMPARE(page->property("url").toString(), QStringLiteral("https://example.com/story"));
+    QVERIFY(!shownIn(page, "siteSecurityHero"));
+    QVERIFY(!shownIn(page, "siteConnectionDetails"));
+    QVERIFY(shownIn(page, "siteTrackingProtection"));
+    popPage();
+
+    read(QStringLiteral("http://example.com/story"));
+    page = details();
+    QVERIFY(shownIn(page, "siteSecurityHero"));
+    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
+    popPage();
+
+    evaluate(view, QStringLiteral("locate('https://example.com/story')"));
+    page = details();
+    QVERIFY(shownIn(page, "siteSecurityHero"));
+    QVERIFY(shownIn(page, "siteConnectionDetails"));
+    QCOMPARE(textOf(page, "siteSecurityTitle"), QStringLiteral("Connection is not secure"));
 }
 
 void tst_qmlload::siteDetailsTrackingProtection()

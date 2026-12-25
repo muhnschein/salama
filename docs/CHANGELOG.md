@@ -8,6 +8,8 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 ### Fixed
 - Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
 - Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
+- Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
+- Site details opened from reader view no longer warn about the connection of a site that is fine (#101)
 
 ## [0.10.0] - 2026-12-10
 
