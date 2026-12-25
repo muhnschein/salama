@@ -7,6 +7,7 @@
 #include "TabGroupModel.h"
 #include "TabPersistence.h"
 #include "ThumbnailWriter.h"
+#include "engine/EnginePermissions.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -551,9 +552,12 @@ void TabModel::updateUrl(int tabId, const QString &url, bool samePage)
     if (!awaited && m_tabs.at(index).url == url) {
         return;
     }
+    const bool withinPage =
+        samePage && !awaited &&
+        EnginePermissions::originOf(m_tabs.at(index).url) == EnginePermissions::originOf(url);
     showUrl(index, url);
     emit visited(url);
-    if (samePage) {
+    if (withinPage) {
         const Tab &tab = m_tabs.at(index);
         emit titleUpdated(url, tab.title);
         if (!tab.favicon.isEmpty()) {

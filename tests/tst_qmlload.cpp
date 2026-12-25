@@ -207,6 +207,8 @@ private slots:
     void deletingTheOnlyGroupWithTabs();
     void restoredTabsLoadLazily();
     void placesInsideAPageKeepItsNameAndIcon();
+    void addressReportedAfterAFailedLoad_data();
+    void addressReportedAfterAFailedLoad();
     void errorPageKeepsNameAndIcon_data();
     void errorPageKeepsNameAndIcon();
     void browserMenu();
@@ -3668,6 +3670,34 @@ void tst_qmlload::placesInsideAPageKeepItsNameAndIcon()
     view->setProperty("url", next);
     QTRY_COMPARE(newestVisit(HistoryModel::Role::Url), next);
     QCOMPARE(newestVisit(HistoryModel::Role::Title), next);
+    QCOMPARE(newestVisit(HistoryModel::Role::Favicon), QString());
+}
+
+void tst_qmlload::addressReportedAfterAFailedLoad_data()
+{
+    QTest::addColumn<QString>("address");
+    QTest::addColumn<bool>("asked");
+    QTest::newRow("typed, other site") << QStringLiteral("https://other.example/") << true;
+    QTest::newRow("typed, same site") << QStringLiteral("https://forum.example/other") << true;
+    QTest::newRow("link to another site") << QStringLiteral("https://other.example/") << false;
+}
+
+void tst_qmlload::addressReportedAfterAFailedLoad()
+{
+    QFETCH(QString, address);
+    QFETCH(bool, asked);
+    visitPage(QStringLiteral("https://forum.example/t/battery-life/123"),
+              QStringLiteral("Battery life"), QStringLiteral("https://forum.example/icon.png"));
+    QObject *view = currentWebView();
+    serveFile(address);
+    if (asked) {
+        evaluate(find(QStringLiteral("browserPage")), QStringLiteral("openUrl('%1')").arg(address));
+    }
+    view->setProperty("loading", true);
+    view->setProperty("loading", false);
+    evaluate(view, QStringLiteral("locate('%1')").arg(address));
+    QCOMPARE(newestVisit(HistoryModel::Role::Url), address);
+    QCOMPARE(newestVisit(HistoryModel::Role::Title), address);
     QCOMPARE(newestVisit(HistoryModel::Role::Favicon), QString());
 }
 
