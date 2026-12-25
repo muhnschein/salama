@@ -3,7 +3,6 @@
 #pragma once
 
 #include <QJSEngine>
-#include <QObject>
 #include <QString>
 #include <QUrl>
 #include <QVariant>
@@ -108,7 +107,21 @@ var Components = {
 };
 var blocked = false, undecodable = false, alpha = 255;
 var natural = { width: 64, height: 32 }, loads = [], parsed = null, viewBox = null;
-function btoa(text) { return Bytes.base64(text); }
+function btoa(text) {
+    if (text.length > 1000000) {
+        return "large";
+    }
+    var digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+    var encoded = [];
+    for (var i = 0; i < text.length; i += 3) {
+        var second = i + 1 < text.length, third = i + 2 < text.length;
+        var bits = text.charCodeAt(i) << 16 | (second ? text.charCodeAt(i + 1) << 8 : 0)
+            | (third ? text.charCodeAt(i + 2) : 0);
+        encoded.push(digits[bits >> 18] + digits[bits >> 12 & 63]
+            + digits[second ? bits >> 6 & 63 : 64] + digits[third ? bits & 63 : 64]);
+    }
+    return encoded.join("");
+}
 function addMessageListener(name, listener) { listeners[name] = listener; }
 function sendAsyncMessage(name, data) { sent.push({ name: name, data: data }); }
 function pageAt(address, icon, uri) {
@@ -177,24 +190,11 @@ function settle() {
 }
 )js";
 
-class Bytes : public QObject
-{
-    Q_OBJECT
-
-public:
-    Q_INVOKABLE static QString base64(const QString &text)
-    {
-        return QString::fromLatin1(text.toLatin1().toBase64());
-    }
-};
-
 class FakeFrame
 {
 public:
     FakeFrame()
     {
-        m_engine.globalObject().setProperty(QStringLiteral("Bytes"),
-                                            m_engine.newQObject(new Bytes));
         run(QString::fromUtf8(FakeFrameCode));
     }
 

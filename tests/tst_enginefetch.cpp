@@ -319,5 +319,4 @@ void tst_enginefetch::answersCarryTheirNumber()
 }
 
 QTEST_GUILESS_MAIN(tst_enginefetch)
-#include "moc_FakeFrame.cpp"
 #include "tst_enginefetch.moc"

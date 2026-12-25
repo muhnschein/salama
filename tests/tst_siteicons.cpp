@@ -516,5 +516,4 @@ void tst_siteicons::scriptForgetsLeftPages()
 }
 
 QTEST_GUILESS_MAIN(tst_siteicons)
-#include "moc_FakeFrame.cpp"
 #include "tst_siteicons.moc"
