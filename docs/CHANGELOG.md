@@ -5,79 +5,57 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
-### Added
+## [0.11.0] - 2026-12-26
+
+### Security
+- A link opened in a new tab could make the address bar show another site's address. Salama 0.8.0 to 0.10.0 are affected, so please update (#156)
+
+### Privacy
+- DNS over HTTPS and HTTPS-Only Mode now also cover site icons, the picture you hold, the cover art of playing media, search engines you add, and pictures a site puts in its page title or pop-up messages. Before, the phone's DNS server could learn the names of those sites (#96, #160, #164)
+- Site icons are fetched while you visit a site, no longer when you open the start page, History or bookmarks. Icons and search engines found before this update come back on your next visit to their site (#96, #97, #160)
 - "Clear browsing data" can delete saved passwords. The switch is off at first (#145)
+- Clearing the history also empties "Found while browsing" under Settings > Search, and clearing the last hours or today also takes the tabs closed in that time (#94, #95)
 
-### Changed
-- Site icons are fetched while you visit the site, about once a week, and kept on the phone. Opening the start page, History or bookmarks no longer contacts those sites, and icons show without a connection too. Icons of sites you visited before this update come back on your next visit (#96)
-- Search engines under "Found while browsing" are ready to add at once, without a connection too. Sites whose search Salama can't use are no longer listed. Those found before this update come back on your next visit to their site (#160)
-- Pictures and links saved from the long-press sheet show their size and the right icon in Downloads (#114)
-- Files a page makes itself, such as bank statements or tickets, show the site they came from instead of a technical address. "Download again" is only offered where it can work (#115)
-- The cover writes the download percentage the way your language does (#33)
-- The download is about a sixth of its size: it no longer carries the store's screenshots (#123)
-- The History list goes on past the newest 500 pages, to the oldest one kept (#112)
-
-### Fixed
-- A link opened in a new tab could make the address bar show another site's address, by posing as reader view (#156)
-- "Download again" and "Retry" no longer overwrite or delete a file that has taken the old name since. The new download gets a free name (#87)
-- "Save image", "Save link" and "Download again" say that the download failed when the site sent an error page instead of a picture, video, PDF or archive. They no longer keep that page as the file (#88)
-- The address bar no longer suggests downloads whose file was deleted (#107), and says "Paused" or "Stopped" instead of "Cancelled" (#116)
-- Downloads whose size the site doesn't tell no longer sit at "0%" until they finish. They say "Downloading", without a percentage (#147)
-- Removing a download that hasn't finished deletes the part that already arrived, instead of leaving it in the Downloads folder under an odd name (#148)
+### Web pages
+- Links that ask for a new tab open in one, and so do pages a site opens when you tap a button (#135)
+- Full-screen video fills the screen, and the display stays on while a video with sound plays and during video calls (#142, #143)
 - Files on a memory card can be uploaded to websites. Salama needs one more permission for it, so Sailfish OS asks you to accept its permissions again after the update (#153)
-- A website can no longer make the phone load a picture past DNS over HTTPS and HTTPS-Only Mode by putting HTML in its page title or in a message it pops up. Site details, those messages, search engine names and the History search show such text as written (#164)
-- DNS over HTTPS and HTTPS-Only Mode cover site icons too. Before, the phone's DNS server learned the names of your top sites and bookmarks from them (#96)
-- DNS over HTTPS and HTTPS-Only Mode cover the picture you hold, the cover art of playing media and search engines you add. Before, the phone's DNS server learned the names of their sites (#160)
-- Clearing browsing data for the last hours or today also takes the recently closed tabs of that time (#94)
-- Clearing the history, now or when Salama closes, also empties "Found while browsing" under Settings > Search. With "Remember browsing history" off, sites are no longer listed there (#95)
-- Sites with a valid certificate that names no owner are no longer marked as not secure (#100)
-- Site details opened from reader view no longer warn about the connection of a site that is fine (#101)
-- A search engine you already added is no longer offered again (#118)
-- Turning tracking protection off for a site without https works (#119)
-- The menu and site details no longer call a connection secure when nothing is known about it, as after a cancelled load or in reader view (#101)
-- The page warning about a bad certificate no longer calls every certificate expired in its site details (#146)
-- Deleting a tab group that holds all open tabs no longer leaves new tabs in a group that is gone, where nothing leads to them (#91)
-- "Desktop version" stays on for a tab when you come back to it after using many others (#106)
-- A link opened from another app no longer loads another page of the first tab group next to it (#108)
-- Closing a tab no longer loads an older tab again in the background (#109)
-- Pages opened as "Background tab" and first read after a restart of Salama are in the history (#110)
-- Tabs of an ungrouped tab group get their lasting place in the grid right away, and don't jump later (#111)
-- Sites allowed to send notifications keep running in the background after a restart of Salama too, once their page is open (#136)
-- Sites allowed to send notifications stay loaded after you use five other tabs, for the three most recent of their tabs (#137)
-- A page that fails to load, such as without a connection, keeps its name and icon in the history and bookmarks (#138)
-- Places inside a page, such as a chapter or a post in a forum topic, are in the history with the page's name and icon (#140)
-- A link to a file opened in a new tab or from another app leaves no empty tab, and the file isn't downloaded again at the next start. Holding a link to a file no longer downloads it for the preview (#152)
-- Long words and web addresses wrap in reader view instead of running off the side of the screen (#103)
-- One tap on the reader button leaves reader view again, also after you tapped a footnote (#117)
-- Links from other apps open even if their address holds a space or another unusual character. They were dropped without a word (#149)
-- Czech and Latvian no longer promise that DNS over HTTPS hides which site you open, Finnish certificate details say "Valid until" again, and stray formal wording is gone from nine languages (#124)
-- Salama no longer contacts the sites of open and recently closed tabs at every start to load icons for lists nobody sees (#97)
-- A long site name in the address bar uses all the room between the buttons, and is cut at its start, not its end, so the part that says whose site it is stays visible (#98)
-- Long names under start page tiles end in "…" instead of losing both ends (#83)
-- Page titles with an HTML tag in them show as written in tab lists, bookmarks and on the start page (#99)
-- Opening the tab grid closes the keyboard, and scrolling the tab search results does too. The grid no longer jumps when pulled down with the keyboard up (#102)
-- Taps and scrolls just above the address bar work on the start page (#105)
-- The cover follows the song when a web radio names the next one without a pause in the sound (#165)
-- The cover's Downloads, History and Bookmarks buttons open their page also when Salama was left on another page, such as Settings (#144)
-- The "Opened in a new tab" banner no longer comes back shifted and faded after a swipe that was cut short (#121)
-- The last pages under "Recently visited" no longer show through the tab grid, where they looked like search results (#161)
-- With every section switched off, the start page stays empty instead of saying "Nothing here yet" (#122)
-- Removing a bookmark from the Bookmarks page works again. The bookmark used to come back (#154)
-- Editing a bookmark right after removing another one no longer overwrites the wrong bookmark (#89)
-- A bookmark address typed without https://, such as example.com, now opens the site instead of a missing file. Text that is no address can't be saved (#90)
-- Searching History finds words in any script regardless of upper or lower case, and several words in any order, like the address bar (#92)
-- Typing a number such as 1984 or 3.14, or an e-mail address, now searches instead of opening a strange address (#93)
-- Home network names with a port, such as nas:5000, IPv6 addresses in brackets, and addresses with ? or # right after the name now open instead of going to the search engine (#113)
-- A site without HTTPS, such as a router's page, can be opened by typing its name. HTTPS is still tried first, and HTTPS-Only Mode asks before going on without it (#139)
-- A site's front page is no longer listed twice in History, with and without the final slash (#84)
-- Salama no longer crashes when a site you allowed sends a notification while its page is still loading, for example right after Salama starts, or sends one from the background (#155)
-- Reader view, the mute button, web notifications, site icons and page colours work on sites with a strict security policy, such as GitHub and the Sailfish OS forum (#134)
-- Links that ask for a new tab open in one, and so do pages a site opens when you tap a button. Before, nothing happened (#135)
-- The display stays on while a video with sound plays, and during video calls (#142)
-- Full-screen video fills the screen: the address bar and the band beside the camera cutout go away. Tap for a button that leaves full screen (#143)
-- The address bar no longer covers a field at the bottom of a page, such as a chat box, while you type in it: the keyboard now covers the bar (#150)
 - "Paste" buttons on websites work. Salama asks first whether the site may read the clipboard (#151)
-- The band beside the camera cutout takes the page's dark colour when the page is dark (#120)
+- Reader view, the mute button, web notifications, site icons and page colours work on sites with a strict security policy, such as GitHub and the Sailfish OS forum (#134)
+- The address bar no longer covers a field at the bottom of a page, such as a chat box, while you type in it (#150)
+- Salama no longer crashes when a site you allowed sends a notification while its page is loading or in the background (#155). Allowed sites keep running after a restart of Salama and while you use other tabs (#136, #137)
+- Site details no longer warn about valid certificates that name no owner, call every bad certificate expired, or call a connection secure when nothing is known about it (#100, #101, #146). Turning tracking protection off works for sites without HTTPS (#119)
+- Long words wrap in reader view, and one tap on its button always leaves it (#103, #117)
+- The band beside the camera cutout is dark when the page is dark (#120)
+
+### Address bar, history and bookmarks
+- Sites without HTTPS, such as a router's page, open by typing their name. HTTPS is still tried first (#139). Names with a port, such as nas:5000, and IPv6 addresses open too (#113). Numbers and e-mail addresses are searched for (#93)
+- A long site name is cut at its start, so the part that says whose site it is stays visible (#98)
+- The History list goes past the newest 500 pages, and its search finds words in any order and any script (#92, #112)
+- History lists a site's front page once, includes pages opened as "Background tab", and keeps names and icons when a page fails to load (#84, #110, #138, #140)
+- Removing a bookmark works again, and editing one right after no longer overwrites the wrong bookmark (#89, #154). Bookmark addresses typed without https:// open the site (#90)
+- A search engine you already added is no longer offered again (#118)
+
+### Downloads
+- "Download again" and "Retry" no longer overwrite a file that has taken the old name since (#87)
+- A download fails visibly when the site sends an error page instead of the file (#88)
+- Removing an unfinished download deletes the part that already arrived (#148)
+- Downloads of unknown size say "Downloading" instead of "0%" (#147). Saved pictures and links show their size and icon, and files a page makes itself show the site they came from (#114, #115)
+- The address bar no longer suggests deleted files, and says "Paused" or "Stopped" correctly (#107, #116)
+
+### Tabs, start page and cover
+- Links from other apps no longer load an unrelated page next to them, and open even with a space or another unusual character in the address (#108, #149)
+- Links to files leave no empty tab behind, and holding one no longer downloads it (#152)
+- "Desktop version" stays on for a tab (#106). Closing a tab no longer loads an older one in the background (#109)
+- Tab groups: deleting the group with all open tabs no longer strands new tabs, and ungrouped tabs keep their place (#91, #111)
+- The tab grid closes the keyboard and no longer shows the start page behind it (#102, #161)
+- Start page: taps just above the address bar work, long names end in "…", and it stays empty when every section is off (#83, #105, #122)
+- The cover follows the song of a web radio, its buttons work from every page, and its download percentage is written your language's way (#33, #144, #165)
+- Page titles with an HTML tag in them show as written (#99), and the "Opened in a new tab" banner no longer comes back shifted (#121)
+
+### App
+- The download is about a sixth of its size (#123)
+- Corrected wording in Czech, Latvian, Finnish and other languages (#124)
 
 ## [0.10.0] - 2026-12-10
 

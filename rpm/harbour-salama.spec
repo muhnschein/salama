@@ -6,7 +6,7 @@
 
 Name:       harbour-salama
 Summary:    Web browser
-Version:    0.10.0
+Version:    0.11.0
 Release:    1
 License:    MPL-2.0
 URL:        https://github.com/muhnschein/salama
