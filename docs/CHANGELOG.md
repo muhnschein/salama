@@ -5,7 +5,7 @@ Each version's section is its GitHub release text, cut by `ci/release-notes.sh` 
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-26
+## [0.11.0] - 2026-12-27
 
 ### Security
 - A link opened in a new tab could make the address bar show another site's address. Salama 0.8.0 to 0.10.0 are affected, so please update (#156)
